@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { EmailSuggestion } from '../../components/ui/EmailSuggestion'
 import './enquiry-review.css'
 
 interface ContactBrief {
@@ -30,7 +31,7 @@ export function ProjectEnquiryReview<T extends ContactBrief>({ service, data, fi
     <section className="lifestyle-form__section"><h3>06 — CONTACT DETAILS</h3>
       <div className="lifestyle-form__grid">
         <label>Your name <b>*</b><input value={data.name} required minLength={2} maxLength={120} placeholder="Your full name" autoComplete="name" onChange={event => onChange('name', event.target.value)} /></label>
-        <label>Email address <b>*</b><input type="email" value={data.email} required maxLength={254} placeholder="name@company.com" autoComplete="email" onChange={event => onChange('email', event.target.value)} /></label>
+        <label>Email address <b>*</b><input type="email" value={data.email} required maxLength={254} placeholder="name@company.com" autoComplete="email" onChange={event => onChange('email', event.target.value)} /><EmailSuggestion email={data.email} onAccept={email => onChange('email', email)} /></label>
         <label>Company / brand name<input value={data.company} maxLength={160} placeholder="e.g. Studio Brand" autoComplete="organization" onChange={event => onChange('company', event.target.value)} /></label>
       </div>
       <label className="lifestyle-form__privacy"><input type="checkbox" required /> I agree to the <Link to="/privacy" target="_blank" rel="noreferrer">Privacy Policy</Link>.</label>

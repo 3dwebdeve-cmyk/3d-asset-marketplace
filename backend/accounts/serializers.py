@@ -2,6 +2,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
+from accounts.email_checks import email_problem
 from accounts.models import User, UserProfile
 from accounts.legal_service import LegalAcceptanceError, LegalAcceptanceService
 from accounts.services import (
@@ -33,7 +34,11 @@ class RegisterSerializer(serializers.Serializer):
         return normalized
 
     def validate_email(self, value: str) -> str:
-        return value.strip().lower()
+        value = value.strip().lower()
+        problem = email_problem(value)
+        if problem:
+            raise serializers.ValidationError(problem)
+        return value
 
     def validate(self, attrs: dict) -> dict:
         if attrs["password"] != attrs["password_confirm"]:

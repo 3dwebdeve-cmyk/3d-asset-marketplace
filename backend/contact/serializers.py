@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from accounts.email_checks import email_problem
+
 
 class ContactSubmissionSerializer(serializers.Serializer):
     name = serializers.CharField(min_length=2, max_length=120)
@@ -9,6 +11,12 @@ class ContactSubmissionSerializer(serializers.Serializer):
     attachments = serializers.ListField(
         child=serializers.FileField(), required=False, max_length=10,
     )
+
+    def validate_email(self, value: str) -> str:
+        problem = email_problem(value)
+        if problem:
+            raise serializers.ValidationError(problem)
+        return value
 
     def validate_attachments(self, files):
         from pathlib import Path
