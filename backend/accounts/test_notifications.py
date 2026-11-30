@@ -18,7 +18,6 @@ from products.models import Product
 
 
 @override_settings(
-    PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
     ADMIN_REVIEW_REMINDER_EMAIL="3dwebdeve@gmail.com", ADMIN_REVIEW_REMINDER_DAYS=3,
     FRONTEND_BASE_URL="https://assethive3d.com", BACKGROUND_JOBS_TEST_EAGER=False,
