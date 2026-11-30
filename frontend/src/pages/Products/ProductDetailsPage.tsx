@@ -100,7 +100,7 @@ function PurchaseDialog({ children }: { children: ReactNode }) {
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        {signedIn ? 'Choose packages' : 'Sign in to buy'}
+        {signedIn ? 'Choose packages' : 'See packages & prices'}
       </button>
       <dialog
         ref={dialogRef}

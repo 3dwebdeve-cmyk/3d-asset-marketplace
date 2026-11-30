@@ -528,7 +528,8 @@ describe('ProductDetailsPage', () => {
       ).toBeInTheDocument()
     })
 
-    const trigger = screen.getByRole('button', { name: 'Sign in to buy' })
+    expect(screen.queryByRole('button', { name: 'Sign in to buy' })).not.toBeInTheDocument()
+    const trigger = screen.getByRole('button', { name: 'See packages & prices' })
     expect(screen.queryByRole('checkbox', { name: 'Whole File' })).not.toBeInTheDocument()
     await user.click(trigger)
     const dialog = screen.getByRole('dialog', { name: 'Product packages' })

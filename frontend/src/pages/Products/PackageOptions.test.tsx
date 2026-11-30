@@ -170,11 +170,11 @@ describe('PackageOptions', () => {
     expect(within(singlesFooter()).getByRole('button', { name: 'Buy now' })).toBeEnabled()
   })
 
-  it('asks a visitor to sign in once a package is ticked', async () => {
+  it('asks a visitor to sign in before and after a package is ticked', async () => {
     const user = userEvent.setup()
     renderOptions({ product: product(), isFree: false })
 
-    expect(screen.queryByRole('button', { name: 'Sign in to buy' })).not.toBeInTheDocument()
+    expect(within(singlesFooter()).getByRole('button', { name: 'Sign in to buy' })).toBeInTheDocument()
     await user.click(screen.getByRole('checkbox', { name: 'GLB Only' }))
     expect(within(singlesFooter()).getByRole('button', { name: 'Sign in to buy' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Buy now' })).not.toBeInTheDocument()
