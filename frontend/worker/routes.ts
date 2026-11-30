@@ -39,6 +39,7 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/reset-password/:uid/:token',
   '/verify-email/resend',
   '/verify-email/:uid/:token',
+  '/account/delete/confirm',
   '/dashboard',
   '/dashboard/orders',
   '/dashboard/downloads',

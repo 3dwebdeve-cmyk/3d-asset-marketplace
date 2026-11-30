@@ -51,6 +51,9 @@ class Order(models.Model):
     # version they agreed to. Set by the checkout API; blank on orders made another way.
     withdrawal_waiver_at = models.DateTimeField(null=True, blank=True)
     refund_policy_version = models.CharField(max_length=64, blank=True)
+    # The buyer's email when the order was placed, printed on the invoice. Kept as a tax record
+    # after the buyer deletes their account, when user.email is anonymised.
+    customer_email = models.EmailField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

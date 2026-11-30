@@ -100,6 +100,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     mfa_enabled_at = models.DateTimeField(null=True, blank=True, editable=False)
     # Highest time step already accepted; a code cannot be replayed.
     mfa_last_counter = models.BigIntegerField(default=0, editable=False)
+    # Set when the buyer deleted their own account (accounts.account_deletion). The row stays,
+    # anonymised and disabled, because orders and invoices must be kept for tax law.
+    deleted_at = models.DateTimeField(null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

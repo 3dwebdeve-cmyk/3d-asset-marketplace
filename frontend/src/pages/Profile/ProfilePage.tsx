@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Spinner } from '../../components/ui/Spinner'
 import { useChangePasswordForm } from '../Dashboard/useChangePasswordForm'
+import { AccountDataSection } from './AccountDataSection'
 import { AVATAR_ALLOWED_EXTENSIONS, AVATAR_MAX_BYTES } from './avatarRules'
 import { useAvatarUpload } from './useAvatarUpload'
 import { useProfileForm } from './useProfileForm'
@@ -463,6 +464,8 @@ export function ProfilePage() {
               </button>
             </div>
           </form>
+
+          <AccountDataSection />
         </>
       )}
     </main>

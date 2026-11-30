@@ -201,8 +201,10 @@ function PrivacyBody() {
         <h2>4. Retention</h2>
         <p>
           We keep account, order, and entitlement records as long as needed for the service, legal
-          obligations, and dispute resolution. You may request account-related changes via contact
-          channels.
+          obligations, and dispute resolution. When you delete your account, we remove your
+          personal details but keep your orders and invoices, including the email used for each
+          order, because tax law requires it. Your reviews stay, shown as &ldquo;Former
+          customer&rdquo;.
         </p>
       </section>
       <section>
@@ -216,8 +218,9 @@ function PrivacyBody() {
       <section>
         <h2>6. Your choices</h2>
         <p>
-          You can update profile information while signed in, and contact us about access or
-          deletion requests where applicable law requires.
+          You can update profile information while signed in. On your profile page you can also
+          download a copy of your data and delete your account. Deleting asks you to confirm by
+          email. For anything else about your data, contact us.
         </p>
       </section>
       <section>

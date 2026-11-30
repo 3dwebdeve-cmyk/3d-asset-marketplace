@@ -239,3 +239,39 @@ def send_mfa_enabled_task(self, user_id: str) -> None:
 def send_review_reminders_task(notification_ids: list[str]) -> None:
     from accounts.notifications import deliver_review_reminders
     deliver_review_reminders(notification_ids)
+
+
+@shared_task(
+    bind=True,
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+    retry_backoff_max=600,
+    retry_jitter=True,
+    max_retries=5,
+    queue="email",
+    name="accounts.send_account_deletion_link",
+)
+def send_account_deletion_link_task(self, user_id: str) -> None:
+    # The signed link is built here, so it never travels in the queue payload.
+    from accounts.account_deletion import AccountDeletionService
+
+    user = _load_user(user_id, "account_deletion_link")
+    if user is not None:
+        AccountDeletionService.deliver_link(user)
+
+
+@shared_task(
+    bind=True,
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+    retry_backoff_max=600,
+    retry_jitter=True,
+    max_retries=5,
+    queue="email",
+    name="accounts.send_account_deleted_notice",
+)
+def send_account_deleted_notice_task(self, email: str) -> None:
+    # Takes the old address: the account no longer has it once this runs.
+    from accounts.account_deletion import AccountDeletionService
+
+    AccountDeletionService.deliver_deleted_notice(email)
