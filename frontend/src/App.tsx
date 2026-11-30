@@ -9,6 +9,7 @@ import { SiteBenefitsBanner } from './components/SiteBenefitsBanner'
 import { SiteFooter } from './components/SiteFooter'
 import { CartDrawer } from './components/cart/CartDrawer'
 import { AuthModal } from './components/auth/AuthModal'
+import { CookieNotice } from './components/CookieNotice'
 import { Preloader } from './components/ui/Preloader'
 import {
   ADMIN_BASE,
@@ -339,6 +340,7 @@ function AppRoutes() {
       {!hideNavbar ? <Navbar /> : null}
       {!isNotFound ? <CartDrawer /> : null}
       {!isNotFound ? <AuthModal /> : null}
+      {!isAdminConsole && !isNotFound ? <CookieNotice /> : null}
       <div className={`app-shell${isDashboardChrome ? ' app-shell--dashboard' : ''}`}>
         <Suspense fallback={<Preloader />}>
           <Routes>
