@@ -80,6 +80,23 @@ export function ReviewsSection({
   const currentUser = useAuthStore((state) => state.user)
   const [page, setPage] = useState(1)
   const [ordering, setOrdering] = useState<ReviewOrdering>('-created_at')
+  const [sortOpen, setSortOpen] = useState(false)
+  const sortRef = useRef<HTMLDivElement>(null)
+  const sortTriggerRef = useRef<HTMLButtonElement>(null)
+  const sortLabel = SORT_OPTIONS.find((option) => option.value === ordering)?.label
+
+  useEffect(() => {
+    if (!sortOpen) return
+
+    const dismissOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !sortRef.current?.contains(event.target)) {
+        setSortOpen(false)
+      }
+    }
+
+    document.addEventListener('pointerdown', dismissOutside)
+    return () => document.removeEventListener('pointerdown', dismissOutside)
+  }, [sortOpen])
   const [replyingTo, setReplyingTo] = useState<string | null>(null)
   const [replyParentId, setReplyParentId] = useState<string | null>(null)
   const [replyText, setReplyText] = useState('')
@@ -669,23 +686,53 @@ export function ReviewsSection({
           )}
         </h2>
         {isHub ? (
-          <label className="product-detail-reviews__sort">
+          <div
+            className="product-detail-reviews__sort"
+            ref={sortRef}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setSortOpen(false)
+            }}
+            onKeyDown={(event) => {
+              if (!sortOpen || event.key !== 'Escape') return
+              event.stopPropagation()
+              sortTriggerRef.current?.focus()
+              setSortOpen(false)
+            }}
+          >
             <span>Sort by:</span>
-            <select
-              value={ordering}
-              onChange={(event) => {
-                setOrdering(event.target.value as ReviewOrdering)
-                setPage(1)
-              }}
-              aria-label="Sort reviews"
+            <button
+              className="product-detail-reviews__sort-trigger"
+              type="button"
+              ref={sortTriggerRef}
+              aria-label={`Sort reviews: ${sortLabel}`}
+              aria-expanded={sortOpen}
+              onClick={() => setSortOpen(!sortOpen)}
             >
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              {sortLabel}
+            </button>
+            {sortOpen ? (
+              <div className="product-detail-reviews__sort-options" role="group" aria-label="Sort options">
+                {SORT_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={option.value === ordering}
+                    onClick={() => {
+                      if (option.value !== ordering) {
+                        setOrdering(option.value)
+                        setPage(1)
+                      }
+                      sortTriggerRef.current?.focus()
+                      setSortOpen(false)
+                    }}
+                  >
+                    {option.label}
+                    {option.value === ordering ? <span aria-hidden="true">{'\u2713'}</span> : null}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
         ) : (
           <p className="product-detail-reviews__summary">
             {reviewCount > 0 && ratingNumber > 0
