@@ -114,12 +114,17 @@ class CheckoutService:
         """``withdrawal_waiver_at``: when the buyer ticked the immediate-access box. The checkout
         API requires it; it is recorded on the order with the current Refund Policy version."""
         with session_advisory_lock(f"checkout-user:{user.pk}"):
-            return cls._create_checkout_session_locked(
+            result = cls._create_checkout_session_locked(
                 user,
                 accepted_legal=accepted_legal,
                 selected=selected,
                 withdrawal_waiver_at=withdrawal_waiver_at,
             )
+        from analytics.funnel import Event, record_funnel_event
+
+        # Counted once the buyer is sent to a payment page (a retry counts again).
+        record_funnel_event(Event.CHECKOUT_START)
+        return result
 
     @classmethod
     def _create_checkout_session_locked(

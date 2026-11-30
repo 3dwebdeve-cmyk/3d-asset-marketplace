@@ -9,6 +9,11 @@ function toAnalyticsQuery(params: AdminAnalyticsParams = {}): string {
   return encoded ? `?${encoded}` : ''
 }
 
+/** Adds one to today's product page view count. Sends nothing about the visitor. */
+export async function recordProductView(): Promise<void> {
+  await apiClient.post('/api/v1/analytics/events/', { event: 'product_view' })
+}
+
 export async function getAdminAnalytics(
   params: AdminAnalyticsParams = {},
 ): Promise<AdminAnalytics> {

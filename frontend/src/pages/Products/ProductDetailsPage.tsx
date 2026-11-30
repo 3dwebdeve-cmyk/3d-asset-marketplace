@@ -20,6 +20,7 @@ import { formatMoney } from '../../lib/format'
 import { discountPercent, formatSaleEnd } from '../../lib/pricing'
 import { NOINDEX_CATEGORY_SLUGS, categoryPath } from '../../lib/categorySeo'
 import { buildBreadcrumbJsonLd, buildProductJsonLd } from '../../lib/seo'
+import { useTrackProductView } from '../../lib/trackProductView'
 import { useAuthStore } from '../../store/authStore'
 import { useAuthUiStore } from '../../store/authUiStore'
 import { NotFoundPage } from '../NotFound/NotFoundPage'
@@ -130,6 +131,7 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
       ? discountPercent(product.price, product.discount_price)
       : null
   const browseCategoryHref = categoryPath(product.category.slug)
+  useTrackProductView(product.id)
 
   const relatedQuery = useQuery({
     queryKey: ['public-products-related', product.category.id, product.id],

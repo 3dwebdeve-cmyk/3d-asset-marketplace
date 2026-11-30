@@ -35,6 +35,15 @@ export interface AdminAnalyticsGatewayBreakdown {
   revenue: string
 }
 
+/** One step of the cookie-free shop funnel, totalled over the date range. */
+export interface AdminAnalyticsFunnelStep {
+  event: 'product_view' | 'add_to_cart' | 'checkout_start' | 'purchase' | string
+  label: string
+  count: number
+  /** Share of the step before that reached this step, as "12.5"; null for the first step. */
+  percent_of_previous: string | null
+}
+
 export interface AdminAnalytics {
   filters: AdminAnalyticsFilters
   currency: string
@@ -43,6 +52,8 @@ export interface AdminAnalytics {
   top_products: AdminAnalyticsTopItem[]
   top_plugins: AdminAnalyticsTopItem[]
   gateway_breakdown: AdminAnalyticsGatewayBreakdown[]
+  /** Missing from an older backend. */
+  funnel?: AdminAnalyticsFunnelStep[]
 }
 
 export interface AdminAnalyticsParams {

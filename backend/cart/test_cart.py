@@ -196,6 +196,21 @@ class CartAPITests(APITestCase):
         self.assertEqual(first.data["id"], second.data["id"])
         self.assertEqual(second.data["quantity"], 4)
 
+    def test_add_counts_one_funnel_step_per_new_line(self) -> None:
+        from analytics.models import FunnelDailyCount
+
+        self.authenticate()
+        payload = {
+            "product_type": "product",
+            "product_id": str(self.published_product.pk),
+            "package_kind": "glb_only",
+        }
+        self.client.post(self.cart_url, payload, format="json")
+        self.client.post(self.cart_url, payload, format="json")  # Same line: more quantity.
+
+        row = FunnelDailyCount.objects.get(event="add_to_cart")
+        self.assertEqual(row.count, 1)
+
     def test_add_rejects_draft_archived_and_missing_items(self) -> None:
         self.authenticate()
         cases = [

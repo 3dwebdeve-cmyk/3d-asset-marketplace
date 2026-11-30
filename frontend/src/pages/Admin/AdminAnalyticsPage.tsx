@@ -10,7 +10,7 @@ import { ErrorState } from '../../components/ui/ErrorState'
 import { Input } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
 import { getApiErrorMessage } from '../../lib/apiError'
-import type { AdminAnalyticsTopItem } from '../../types/analytics'
+import type { AdminAnalyticsFunnelStep, AdminAnalyticsTopItem } from '../../types/analytics'
 import { formatMoney } from '../../lib/format'
 
 function formatPeriod(period: string): string {
@@ -79,6 +79,45 @@ function TopItemsTable({
         </tbody>
       </table>
     </div>
+  )
+}
+
+/** Product view -> cart -> checkout -> paid, from the site's own cookie-free daily counts. */
+function FunnelSection({ steps }: { steps: AdminAnalyticsFunnelStep[] }) {
+  const top = Math.max(steps[0]?.count ?? 0, 1)
+  const hasData = steps.some((step) => step.count > 0)
+  return (
+    <section className="admin-dashboard__section" aria-labelledby="shop-funnel-title">
+      <span className="analytics-section-icon"><AdminIcon name="cart" size={23} /></span>
+      <h2 id="shop-funnel-title">Shop funnel</h2>
+      {hasData ? (
+        <ol className="analytics-funnel">
+          {steps.map((step) => (
+            <li className="analytics-funnel__step" key={step.event}>
+              <span>{step.label}</span>
+              <span className="analytics-funnel__track" aria-hidden="true">
+                <span
+                  className="analytics-funnel__bar"
+                  style={{ width: `${Math.min((step.count / top) * 100, 100)}%` }}
+                />
+              </span>
+              <span className="analytics-funnel__value">
+                {step.count.toLocaleString()}
+                {step.percent_of_previous !== null ? (
+                  <span className="analytics-funnel__rate">
+                    ({step.percent_of_previous}% of previous step)
+                  </span>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="home-page__subtitle" role="status">
+          No shop activity counted in this date range yet.
+        </p>
+      )}
+    </section>
   )
 }
 
@@ -253,6 +292,8 @@ export function AdminAnalyticsPage() {
                 </p>
               )}
             </section>
+
+            {data.funnel?.length ? <FunnelSection steps={data.funnel} /> : null}
 
             <section
               className="admin-dashboard__section"
