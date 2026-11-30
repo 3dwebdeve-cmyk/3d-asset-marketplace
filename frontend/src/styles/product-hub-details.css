@@ -1370,21 +1370,11 @@ body:has(.product-purchase-dialog[open]) {
   cursor: pointer;
 }
 
-.product-purchase-dialog .product-hub-detail__purchase {
-  padding: 0;
-  border: 0;
-  box-shadow: none;
-}
-
 .product-hub-detail__purchase-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(11.5rem, 0.95fr);
   gap: 1rem 1.25rem;
   align-items: center;
-}
-
-.product-purchase-dialog .product-hub-detail__purchase-row {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .product-hub-detail__purchase-info {
