@@ -314,7 +314,7 @@ class CreateCheckoutSessionTests(PaymentsTestMixin, APITestCase):
                 **CHECKOUT_WAIVER,
                 "accepted_legal": {
                     "terms": "2026-09-18",
-                    "privacy": "2026-09-18",
+                    "privacy": "2026-11-30",
                 },
             },
             format="json",

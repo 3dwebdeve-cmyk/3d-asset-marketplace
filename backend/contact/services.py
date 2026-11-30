@@ -37,7 +37,7 @@ def project_detail_rows(message: str) -> list[dict[str, str]]:
     """Keep multiline values and URLs intact while separating known brief fields."""
     labels = (
         "Services", "Project", "Specifications", "Links", "Budget", "Delivery",
-        "Company", "Phone", "Purposes", "Output formats", "Delivery date",
+        "Company", "Purposes", "Output formats", "Delivery date",
         "NDA requested", "30% payment acknowledged", "Attached reference files",
     )
     canonical = {label.lower(): label for label in labels}

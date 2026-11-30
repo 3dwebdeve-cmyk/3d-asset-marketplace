@@ -1,6 +1,6 @@
 import { useState, type InputHTMLAttributes, type ReactNode } from 'react'
 
-type AuthFieldIcon = 'user' | 'mail' | 'lock' | 'phone' | 'globe'
+type AuthFieldIcon = 'user' | 'mail' | 'lock' | 'globe'
 
 interface AuthIconFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
   id: string
@@ -35,19 +35,6 @@ function FieldIcon({ name }: { name: AuthFieldIcon }) {
           stroke="currentColor"
           strokeWidth="1.75"
           d="M4 6h16v12H4V6Zm0 0 8 7 8-7"
-        />
-      </svg>
-    )
-  }
-
-  if (name === 'phone') {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true" className="auth-icon-field__svg">
-        <path
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          d="M7 3h4l1.2 3.2-1.8 1.8a12 12 0 0 0 5.6 5.6l1.8-1.8L21 13v4a2 2 0 0 1-2.2 2 16 16 0 0 1-13.6-13.6A2 2 0 0 1 7 3Z"
         />
       </svg>
     )

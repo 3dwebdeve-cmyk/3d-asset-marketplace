@@ -3,7 +3,6 @@ export interface RegisterPayload {
   email: string
   password: string
   password_confirm: string
-  phone?: string
   country?: string
   accepted_legal: Record<string, string>
 }
@@ -12,7 +11,6 @@ export interface RegisteredUser {
   id: string
   full_name: string
   email: string
-  phone: string
   country: string
   avatar?: string
   role: string
@@ -99,7 +97,6 @@ export interface UserProfile {
   id: string
   full_name: string
   email: string
-  phone: string
   role: string
   avatar: string
   company_name: string
@@ -150,7 +147,6 @@ export interface AdminUser {
   id: string
   full_name: string
   email: string
-  phone: string
   country: string
   avatar: string
   role: string
@@ -169,13 +165,11 @@ export interface AdminUserCreatePayload {
   password: string
   password_confirm: string
   role: 'Customer' | 'Administrator'
-  phone?: string
   country?: string
 }
 
 export interface AdminUserUpdatePayload {
   full_name?: string
-  phone?: string
   country?: string
   role?: 'Customer' | 'Administrator'
   is_active?: boolean

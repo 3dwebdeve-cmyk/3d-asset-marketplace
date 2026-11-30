@@ -178,19 +178,6 @@ export function AuthRegisterPanel({
         />
 
         <AuthIconField
-          id="auth-phone"
-          label="Phone Number"
-          type="tel"
-          autoComplete="tel"
-          placeholder="+1 (555) 000-0000"
-          hasError={Boolean(errors.phone)}
-          error={errors.phone?.message}
-          aria-invalid={Boolean(errors.phone)}
-          aria-describedby={errors.phone ? 'auth-phone-error' : undefined}
-          {...register('phone')}
-        />
-
-        <AuthIconField
           id="auth-country"
           label="Country (optional)"
           type="text"

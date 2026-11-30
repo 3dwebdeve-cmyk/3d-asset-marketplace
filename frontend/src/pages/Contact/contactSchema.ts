@@ -1,13 +1,5 @@
 import { z } from 'zod'
 
-import { getPhoneCountryByIso, PHONE_COUNTRY_CODES } from './phoneCountryCodes'
-
-export { PHONE_COUNTRY_CODES } from './phoneCountryCodes'
-export {
-  getPhoneCountryByIso,
-  getPhoneCountryFlagUrl,
-} from './phoneCountryCodes'
-
 export const ENQUIRY_TYPES = [
   '3D Model Information',
   'Plugins & Tools',
@@ -19,10 +11,6 @@ export const ENQUIRY_TYPES = [
 
 export type EnquiryType = (typeof ENQUIRY_TYPES)[number]
 
-const VALID_PHONE_COUNTRY_ISOS = new Set<string>(
-  PHONE_COUNTRY_CODES.map((item) => item.iso),
-)
-
 export const contactSchema = z.object({
   name: z
     .string()
@@ -31,14 +19,6 @@ export const contactSchema = z.object({
     .max(120, 'Name must be at most 120 characters.'),
   company: z.string().trim().max(160, 'Company must be at most 160 characters.'),
   email: z.email('Enter a valid email address.'),
-  phoneCountryCode: z
-    .string()
-    .trim()
-    .min(1, 'Select a country code.')
-    .refine((value) => VALID_PHONE_COUNTRY_ISOS.has(value), {
-      message: 'Select a valid country code.',
-    }),
-  phone: z.string().trim().max(40, 'Phone must be at most 40 characters.'),
   enquiryType: z
     .string()
     .refine(
@@ -66,9 +46,6 @@ export type ContactFormValues = {
   name: string
   company: string
   email: string
-  /** ISO 3166-1 alpha-2 country key used to look up dial code + flag. */
-  phoneCountryCode: string
-  phone: string
   enquiryType: EnquiryType | ''
   subject: string
   message: string
@@ -80,8 +57,6 @@ export const defaultContactValues: ContactFormValues = {
   name: '',
   company: '',
   email: '',
-  phoneCountryCode: 'IN',
-  phone: '',
   enquiryType: '',
   subject: '',
   message: '',
@@ -93,18 +68,13 @@ export function composeContactMessage(
   values: {
     enquiryType: string
     company: string
-    phoneCountryCode: string
-    phone: string
     message: string
   },
   attachmentNames: string[],
 ): string {
-  const dialCode = getPhoneCountryByIso(values.phoneCountryCode)?.code ?? values.phoneCountryCode
-  const phone = values.phone.trim() ? `${dialCode} ${values.phone.trim()}` : ''
   const lines = [
     `Enquiry type: ${values.enquiryType}`,
     values.company.trim() ? `Company / Studio: ${values.company.trim()}` : null,
-    phone ? `Phone: ${phone}` : null,
     '',
     values.message.trim(),
   ]

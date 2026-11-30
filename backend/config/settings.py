@@ -547,7 +547,7 @@ CELERY_TASK_ROUTES = {
 # Bump a version string when Terms/Privacy change; clients must re-accept.
 LEGAL_DOCUMENT_VERSIONS = {
     "terms": config("LEGAL_TERMS_VERSION", default="2026-09-18"),
-    "privacy": config("LEGAL_PRIVACY_VERSION", default="2026-09-18"),
+    "privacy": config("LEGAL_PRIVACY_VERSION", default="2026-11-30"),
 }
 # Refund Policy shown at checkout. Not part of LEGAL_DOCUMENT_VERSIONS: buyers agree to it by
 # clicking Buy now / Checkout under the immediate-access notice, and each order records this

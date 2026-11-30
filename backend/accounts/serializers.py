@@ -19,7 +19,6 @@ class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField(max_length=254)
     password = serializers.CharField(write_only=True, min_length=8, max_length=128)
     password_confirm = serializers.CharField(write_only=True, min_length=8, max_length=128)
-    phone = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
     country = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     accepted_legal = serializers.DictField(
         child=serializers.CharField(max_length=64),
@@ -65,7 +64,6 @@ class RegisterSerializer(serializers.Serializer):
             full_name=validated_data["full_name"],
             email=validated_data["email"],
             password=validated_data["password"],
-            phone=validated_data.get("phone", ""),
             country=validated_data.get("country", ""),
             accepted_legal=validated_data.get("accepted_legal") or {},
         )
@@ -256,7 +254,6 @@ class UserResponseSerializer(serializers.ModelSerializer):
             "id",
             "full_name",
             "email",
-            "phone",
             "country",
             "avatar",
             "role",
@@ -275,7 +272,6 @@ class AdminUserResponseSerializer(serializers.ModelSerializer):
             "id",
             "full_name",
             "email",
-            "phone",
             "country",
             "avatar",
             "role",
@@ -295,7 +291,6 @@ class AdminUserCreateSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True, min_length=8, max_length=128)
     password_confirm = serializers.CharField(write_only=True, min_length=8, max_length=128)
     role = serializers.ChoiceField(choices=["Customer", "Administrator"])
-    phone = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
     country = serializers.CharField(
         max_length=100, required=False, allow_blank=True, default=""
     )
@@ -330,12 +325,6 @@ class AdminUserUpdateSerializer(serializers.Serializer):
         required=False,
         trim_whitespace=True,
     )
-    phone = serializers.CharField(
-        max_length=20,
-        required=False,
-        allow_blank=True,
-        trim_whitespace=True,
-    )
     country = serializers.CharField(
         max_length=100,
         required=False,
@@ -360,7 +349,6 @@ class ProfileResponseSerializer(serializers.Serializer):
     id = serializers.UUIDField(source="user.id", read_only=True)
     full_name = serializers.CharField(source="user.full_name", read_only=True)
     email = serializers.EmailField(source="user.email", read_only=True)
-    phone = serializers.CharField(source="user.phone", read_only=True)
     role = serializers.CharField(source="user.role.role_name", read_only=True)
     avatar = serializers.URLField(source="user.avatar", read_only=True, allow_blank=True)
     company_name = serializers.CharField(read_only=True)

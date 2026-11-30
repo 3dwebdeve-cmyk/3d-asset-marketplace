@@ -8,7 +8,6 @@ interface ContactBrief {
   name: string
   email: string
   company: string
-  phone: string
 }
 
 interface Props<T extends ContactBrief> {
@@ -33,7 +32,6 @@ export function ProjectEnquiryReview<T extends ContactBrief>({ service, data, fi
         <label>Your name <b>*</b><input value={data.name} required minLength={2} maxLength={120} placeholder="Your full name" autoComplete="name" onChange={event => onChange('name', event.target.value)} /></label>
         <label>Email address <b>*</b><input type="email" value={data.email} required maxLength={254} placeholder="name@company.com" autoComplete="email" onChange={event => onChange('email', event.target.value)} /></label>
         <label>Company / brand name<input value={data.company} maxLength={160} placeholder="e.g. Studio Brand" autoComplete="organization" onChange={event => onChange('company', event.target.value)} /></label>
-        <label>Phone / WhatsApp<input type="tel" value={data.phone} maxLength={160} placeholder="Include your country code" autoComplete="tel" onChange={event => onChange('phone', event.target.value)} /></label>
       </div>
       <label className="lifestyle-form__privacy"><input type="checkbox" required /> I agree to the <Link to="/privacy" target="_blank" rel="noreferrer">Privacy Policy</Link>.</label>
     </section>

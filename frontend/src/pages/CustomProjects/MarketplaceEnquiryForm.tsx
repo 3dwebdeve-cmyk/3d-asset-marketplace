@@ -8,7 +8,7 @@ import { ColorField, Choices, MultiChoices } from './LifestyleEnquiryForm'
 import './lifestyle-enquiry.css'
 
 const DRAFT_KEY = 'marketplace-enquiry-draft'
-const EMPTY = { project: '', category: '', products: '1', existingListing: '', outputs: '', brief: '', benefits: '', features: '', audience: '', competitor: '', images: '', marketplace: '', color: '', highlights: '', dimensions: '', copy: '', name: '', email: '', company: '', phone: '' }
+const EMPTY = { project: '', category: '', products: '1', existingListing: '', outputs: '', brief: '', benefits: '', features: '', audience: '', competitor: '', images: '', marketplace: '', color: '', highlights: '', dimensions: '', copy: '', name: '', email: '', company: '' }
 type Brief = typeof EMPTY
 function readDraft(): Brief {
   try {
@@ -56,7 +56,6 @@ export function MarketplaceEnquiryForm({ onBack }: { onBack: () => void }) {
     `Image dimensions / specs: ${orNotSpecified(data.dimensions)}`,
     `Required text / copy: ${orNotSpecified(data.copy)}`,
     `Company / brand: ${orNotSpecified(data.company)}`,
-    `Phone / WhatsApp: ${orNotSpecified(data.phone)}`,
     `Reference files to request by email: ${files.map(file => file.name).join(', ') || 'None'}`,
   ].join('\n')
   async function submit(event: FormEvent<HTMLFormElement>) {

@@ -176,9 +176,10 @@ function PrivacyBody() {
       <section>
         <h2>1. Information we collect</h2>
         <p>
-          Account details (name, email, optional phone/country), authentication data, order and
-          payment metadata (not full card numbers — Stripe handles card data), project messages and
-          files you submit, and basic technical logs needed to run and secure the service.
+          Account details (name, email, optional country), authentication data, order and payment
+          metadata (not full card numbers — Stripe handles card data), project messages and files
+          you submit, and basic technical logs needed to run and secure the service. We do not ask
+          for your phone number; we contact you only by email.
         </p>
       </section>
       <section>

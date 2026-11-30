@@ -69,7 +69,7 @@ class AuthThrottleAPITests(APITestCase):
             "country": "India",
             "accepted_legal": {
                 "terms": "2026-09-18",
-                "privacy": "2026-09-18",
+                "privacy": "2026-11-30",
             },
         }
         first = self.client.post(self.register_url, payload, format="json")

@@ -8,7 +8,7 @@ import { ColorField, Choices, MultiChoices } from './LifestyleEnquiryForm'
 import './lifestyle-enquiry.css'
 
 const DRAFT_KEY = 'furniture-enquiry-draft'
-const EMPTY = { project: '', category: '', products: '1', visualization: '', brief: '', style: '', existingModel: '', roomRequired: '', customEnvironment: '', lightingTime: '', setting: '', dimensions: '', material: '', variants: '', renders: '', camera: '', roomDimensions: '', color: '', lighting: '', resolution: '', formats: '', name: '', email: '', company: '', phone: '' }
+const EMPTY = { project: '', category: '', products: '1', visualization: '', brief: '', style: '', existingModel: '', roomRequired: '', customEnvironment: '', lightingTime: '', setting: '', dimensions: '', material: '', variants: '', renders: '', camera: '', roomDimensions: '', color: '', lighting: '', resolution: '', formats: '', name: '', email: '', company: '' }
 type Brief = typeof EMPTY
 function readDraft(): Brief {
   try {
@@ -61,7 +61,6 @@ export function FurnitureEnquiryForm({ onBack }: { onBack: () => void }) {
     `Render resolution: ${orNotSpecified(data.resolution)}`,
     `Required file formats: ${orNotSpecified(data.formats)}`,
     `Company / brand: ${orNotSpecified(data.company)}`,
-    `Phone / WhatsApp: ${orNotSpecified(data.phone)}`,
     `Reference files to request by email: ${files.map(file => file.name).join(', ') || 'None'}`,
   ].join('\n')
   async function submit(event: FormEvent<HTMLFormElement>) {
