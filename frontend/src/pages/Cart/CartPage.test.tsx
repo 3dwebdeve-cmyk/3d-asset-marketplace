@@ -170,7 +170,6 @@ describe('CartPage', () => {
     renderCartPage()
     await screen.findByRole('link', { name: /oak chair/i })
 
-    await user.click(screen.getByRole('checkbox', { name: /immediate access/i }))
     await user.click(screen.getByRole('button', { name: 'Checkout selected (1)' }))
 
     await waitFor(() => {
@@ -189,23 +188,15 @@ describe('CartPage', () => {
     })
   })
 
-  it('does not start checkout until the immediate-access box is ticked', async () => {
-    const user = userEvent.setup()
+  it('names the checkout button in the immediate-access notice, with no box to tick', async () => {
     renderCartPage()
     await screen.findByRole('link', { name: /oak chair/i })
 
-    const waiver = screen.getByRole('checkbox', { name: /immediate access/i })
-    expect(waiver).not.toBeChecked()
+    expect(
+      screen.getByText(/by clicking checkout selected, you ask for instant access to your files and give up your 14-day right to cancel/i),
+    ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Refund Policy' })).toHaveAttribute('href', '/refunds')
-
-    await user.click(screen.getByRole('button', { name: 'Checkout selected (1)' }))
-
-    expect(paymentsApi.createCheckoutSession).not.toHaveBeenCalled()
-    expect(screen.getByRole('alert')).toHaveTextContent(/tick this box/i)
-    expect(waiver).toHaveFocus()
-
-    await user.click(waiver)
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /instant access|immediate access/i })).not.toBeInTheDocument()
   })
 
   it('shows empty state when cart has no items', async () => {

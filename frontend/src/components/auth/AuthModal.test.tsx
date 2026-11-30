@@ -21,9 +21,19 @@ vi.mock('../../api/authApi', async () => {
   return {
     ...actual,
     loginUser: vi.fn(),
+    loginWithGoogle: vi.fn(),
     registerUser: vi.fn(),
   }
 })
+
+// The real button loads Google's script; this stand-in hands over a token on click.
+vi.mock('./GoogleSignInButton', () => ({
+  GoogleSignInButton: ({ onCredential }: { onCredential: (token: string) => void }) => (
+    <button type="button" onClick={() => onCredential('google-token')}>
+      Continue with Google
+    </button>
+  ),
+}))
 
 function renderAuthModal() {
   const queryClient = createTestQueryClient()
@@ -67,6 +77,26 @@ describe('AuthModal', () => {
 
     expect(useAuthUiStore.getState().isOpen).toBe(false)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('never points a refused Google sign-in to the admin login', async () => {
+    const user = userEvent.setup()
+    // Even the old wording, which named the admin sign-in page, must not bring the link back.
+    vi.mocked(authApi.loginWithGoogle).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 401, data: { detail: 'Administrators must use the admin sign-in page.' } },
+    })
+    useAuthUiStore.getState().open({ mode: 'login' })
+
+    renderAuthModal()
+    await user.click(screen.getByRole('button', { name: /continue with google/i }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toBeInTheDocument()
+    })
+    expect(screen.queryByRole('link', { name: /admin/i })).not.toBeInTheDocument()
+    expect(document.querySelector('a[href*="/console"]')).toBeNull()
+    expect(useAuthStore.getState().isAuthenticated).toBe(false)
   })
 
   it('switches between login and register tabs', async () => {

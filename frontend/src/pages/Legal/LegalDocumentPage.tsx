@@ -321,6 +321,11 @@ function CookiesBody() {
           browser&apos;s localStorage so you can continue later. Selected files are not stored.
           Clearing your browser data removes these drafts.
         </p>
+        <p>
+          When you close the cookie notice, we keep a small marker (<code>cookie_notice_seen</code>)
+          in localStorage so the notice does not show again on that browser. It stays until you
+          clear your browser data.
+        </p>
       </section>
       <section>
         <h2>4. No tracking or advertising cookies</h2>

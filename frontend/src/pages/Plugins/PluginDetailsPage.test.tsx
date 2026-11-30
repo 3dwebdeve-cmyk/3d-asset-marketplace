@@ -475,7 +475,7 @@ describe('PluginDetailsPage', () => {
       ).toBeInTheDocument()
     })
 
-    await user.click(screen.getByRole('checkbox', { name: /immediate access/i }))
+    expect(screen.getByText(/by clicking buy now, you ask for instant access/i)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^buy now$/i }))
 
     await waitFor(() => {

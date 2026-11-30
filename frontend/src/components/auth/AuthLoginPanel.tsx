@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 
 import { AuthIconField } from './AuthIconField'
 import { AuthModeTabs } from './AuthModeTabs'
@@ -53,10 +53,6 @@ export function AuthLoginPanel({
       replace: true,
     })
   }, [closeAuthModal, isGoogleSuccess, isSuccess, navigate, returnTo])
-
-  const showAdminLoginHint =
-    Boolean(serverError || googleError) &&
-    (serverError ?? googleError)?.toLowerCase().includes('admin sign-in')
 
   const handleForgotPassword = () => {
     closeAuthModal()
@@ -112,14 +108,6 @@ export function AuthLoginPanel({
           >
             Resend verification email
           </button>
-        </p>
-      ) : null}
-
-      {showAdminLoginHint ? (
-        <p className="auth-card__footer">
-          <Link className="auth-link" to="/console/login" onClick={closeAuthModal}>
-            Go to admin sign in
-          </Link>
         </p>
       ) : null}
 

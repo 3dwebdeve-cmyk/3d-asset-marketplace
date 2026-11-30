@@ -11,8 +11,9 @@ import type {
 } from '../types/payment'
 
 /**
- * Without `items` the whole cart is bought; with it, only those cart lines. Call it only after
- * the buyer ticked the immediate-access box (useWithdrawalWaiver): it sends that consent.
+ * Without `items` the whole cart is bought; with it, only those cart lines. Call it only from a
+ * button that shows the immediate-access notice (WithdrawalWaiverNotice) naming it: clicking
+ * that button is the consent this request sends.
  */
 export async function createCheckoutSession(
   acceptedLegal: Record<string, string> = currentAcceptedLegalPayload(),

@@ -23,6 +23,14 @@ export default defineConfig({
     video: 'retain-on-failure',
     // Never capture or print auth cookies / Stripe secrets in custom logging.
     actionTimeout: 20_000,
+    // Start with the cookie notice already closed so its corner card never covers a button a
+    // test clicks. The notice itself is covered by frontend/src/components/CookieNotice.test.tsx.
+    storageState: {
+      cookies: [],
+      origins: [
+        { origin: new URL(baseURL).origin, localStorage: [{ name: 'cookie_notice_seen', value: '1' }] },
+      ],
+    },
   },
   projects: [
     {
