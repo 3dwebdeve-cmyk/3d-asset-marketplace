@@ -1,6 +1,7 @@
 import { CUSTOM_PROJECTS_SEO } from '../../lib/seoPages'
 import { buildCustomProjectsJsonLd } from '../../lib/customProjectSeo'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
+import { CUSTOM_PROJECTS_HERO_IMAGE_SRC, SiteHeroImage } from '../../components/SiteHeroImage'
 import { BriefServiceSelector } from './BriefServiceSelector'
 
 export function CustomProjectsLandingPage() {
@@ -8,6 +9,7 @@ export function CustomProjectsLandingPage() {
   return <main className="custom-studio">
     <div>
       <section className="hero" aria-labelledby="hero-title">
+        <SiteHeroImage src={CUSTOM_PROJECTS_HERO_IMAGE_SRC} width={4224} height={992} />
         <div className="hero-content">
           <h1 id="hero-title">
             <span style={{ whiteSpace: 'nowrap' }}>Can&rsquo;t find the model?</span>
