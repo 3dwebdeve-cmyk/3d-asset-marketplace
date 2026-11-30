@@ -11,8 +11,9 @@ class Migration(migrations.Migration):
 
     initial = True
 
+    # Payment.coupon (and the dependency on the removed coupons app) was taken out of this
+    # migration; 0008 used to drop that column.
     dependencies = [
-        ('coupons', '0001_initial'),
         ('orders', '0001_initial'),
     ]
 
@@ -42,7 +43,6 @@ class Migration(migrations.Migration):
                 ('status', models.CharField(choices=[('pending', 'Pending'), ('succeeded', 'Succeeded'), ('failed', 'Failed'), ('expired', 'Expired'), ('refunded', 'Refunded')], db_index=True, default='pending', max_length=16)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
-                ('coupon', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='coupons.coupon')),
                 ('order', models.OneToOneField(on_delete=django.db.models.deletion.PROTECT, related_name='payment', to='orders.order')),
             ],
             options={

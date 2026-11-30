@@ -86,7 +86,6 @@ INSTALLED_APPS = [
     'cart',
     'reviews',
     'downloads',
-    'coupons',
     'contact',
     'payments',
     'search',
