@@ -565,7 +565,17 @@ describe('ModelsBrowsePage', () => {
       expect(screen.getByText('Oak Chair')).toBeInTheDocument()
     })
 
-    await user.selectOptions(screen.getByLabelText(/sort by/i), 'price')
+    const sort = screen.getByRole('button', { name: /sort by/i })
+    await user.click(sort)
+    expect(screen.getByRole('button', { name: 'Newest First', pressed: true })).toBeInTheDocument()
+    await user.tab()
+    await user.keyboard('{Escape}')
+    expect(sort).toHaveFocus()
+    expect(sort).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(sort)
+    await user.click(screen.getByRole('button', { name: 'Price: Low to High' }))
+    expect(sort).toHaveAccessibleName('Sort by: Price: Low to High')
 
     await waitFor(() => {
       expect(productsApi.listPublicProducts).toHaveBeenCalledWith(

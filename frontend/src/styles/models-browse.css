@@ -111,3 +111,74 @@
 .models-browse .custom-select-option--child.custom-select-option--active {
   color: var(--action-color);
 }
+.model-sort__control {
+  position: relative;
+  width: 10rem;
+  color: var(--text-main);
+  font-size: 0.875rem;
+}
+
+.model-sort__trigger,
+.model-sort__options button {
+  display: grid;
+  grid-template-columns: 0.8rem minmax(0, 1fr) 0.65rem;
+  align-items: center;
+  gap: 0.2rem;
+  box-sizing: border-box;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.model-sort__control svg {
+  display: block;
+  width: 100%;
+}
+
+.model-sort__trigger {
+  min-height: 2.5rem;
+  padding: 0 0.38rem;
+  border: 1px solid #afc5ec;
+  border-radius: 0;
+  background: #fff;
+}
+
+.model-sort__options {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: calc(100% + 2px);
+  inset-inline: 0;
+  padding: 0.2rem;
+  border: 1px solid #e0e7f1;
+  border-radius: 0.85rem;
+  background: #fff;
+  box-shadow: 0 0.4rem 1rem rgb(15 23 42 / 18%);
+}
+
+.model-sort__options button {
+  min-height: 1.75rem;
+  padding: 0 0.15rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+}
+
+.model-sort__control button span {
+  white-space: nowrap;
+}
+
+.model-sort__options button:hover {
+  background: #eef4ff;
+}
+
+.model-sort__options button[aria-pressed='true'] {
+  background: #205fd3;
+  color: #fff;
+}
+
+.model-sort__control button:focus-visible {
+  outline: 2px solid #205fd3;
+  outline-offset: 1px;
+}
