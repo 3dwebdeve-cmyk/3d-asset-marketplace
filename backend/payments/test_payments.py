@@ -516,6 +516,16 @@ class StripeWebhookTests(PaymentsTestMixin, APITestCase):
         self.assertEqual(second.status_code, status.HTTP_200_OK)
         self.assertEqual(StripeWebhookEvent.objects.count(), 1)
 
+    def test_a_paid_order_counts_one_purchase_even_if_reported_twice(self) -> None:
+        from analytics.models import FunnelDailyCount
+
+        # Two different events for the same session (e.g. completed + async succeeded).
+        for event_id in ("evt_funnel_1", "evt_funnel_2"):
+            event = _FakeEvent(event_id, "checkout.session.completed", self._paid_checkout_session())
+            self.assertEqual(self._post_webhook(event).status_code, status.HTTP_200_OK)
+
+        self.assertEqual(FunnelDailyCount.objects.get(event="purchase").count, 1)
+
     def test_documented_webhook_event_types_match_handlers(self) -> None:
         from payments.webhook_service import STRIPE_WEBHOOK_EVENT_TYPES
 

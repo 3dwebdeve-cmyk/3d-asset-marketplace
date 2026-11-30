@@ -166,6 +166,11 @@ class WebhookService:
         if purchased_keys:
             CartService.remove_items(order.user, purchased_keys, before=order.created_at)
 
+        from analytics.funnel import Event, record_funnel_event
+
+        # Reached once per payment: a repeat delivery returns early at SUCCEEDED above.
+        record_funnel_event(Event.PURCHASE)
+
         # After commit: Stripe fulfillment stays in-process; email is async.
         enqueue_payment_receipt(order)
 

@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 
 from accounts.models import User
+from analytics.funnel import funnel_summary
 from categories.models import Category
 from orders.models import Order, OrderItem
 from payments.models import Payment
@@ -355,6 +356,7 @@ class AnalyticsService:
             "top_plugins": top_plugins,
             # Stable shape for post–Feature 15 gateway reporting (Stripe / PayPal / Razorpay).
             "gateway_breakdown": gateway_breakdown,
+            "funnel": funnel_summary(start=start, end=end),
         }
 
     @classmethod

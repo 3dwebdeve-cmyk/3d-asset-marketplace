@@ -168,6 +168,12 @@ class CategoryClickRateThrottle(IPRateThrottle):
     scope = "category_click"
 
 
+class FunnelEventRateThrottle(IPRateThrottle):
+    """Anonymous product-view counts; caps how far one client can inflate them."""
+
+    scope = "funnel_event"
+
+
 class CatalogSearchRateThrottle(IPRateThrottle):
     scope = "catalog_search"
 

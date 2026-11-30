@@ -188,6 +188,25 @@ class AdminAnalyticsAPITests(APITestCase):
         self.assertEqual(response.data["gateway_breakdown"][0]["payment_count"], 1)
         self.assertEqual(response.data["gateway_breakdown"][0]["revenue"], "100.00")
 
+    def test_analytics_includes_the_funnel_for_the_range(self) -> None:
+        from analytics.models import FunnelDailyCount
+
+        FunnelDailyCount.objects.create(day=self.range_start, event="product_view", count=50)
+        FunnelDailyCount.objects.create(day=self.range_start, event="add_to_cart", count=5)
+        self._authenticate_as_admin()
+
+        response = self.client.get(
+            self.analytics_url,
+            {"start_date": self.range_start, "end_date": self.range_end},
+        )
+
+        funnel = response.data["funnel"]
+        self.assertEqual([step["event"] for step in funnel],
+                         ["product_view", "add_to_cart", "checkout_start", "purchase"])
+        self.assertEqual(funnel[0]["count"], 50)
+        self.assertEqual(funnel[1]["percent_of_previous"], "10.0")
+        self.assertIsNone(funnel[0]["percent_of_previous"])
+
     def test_analytics_date_filters_exclude_out_of_range(self) -> None:
         self._authenticate_as_admin()
         old_day = timezone.localdate() - timedelta(days=60)

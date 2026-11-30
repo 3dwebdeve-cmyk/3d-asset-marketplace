@@ -160,6 +160,10 @@ class CartService:
             package_kind=package_kind,
             defaults={"quantity": quantity},
         )
+        if created:
+            from analytics.funnel import Event, record_funnel_event
+
+            record_funnel_event(Event.ADD_TO_CART)
         if not created and package_kind == BUNDLE_KIND:
             # All variations is bought once: adding it again changes nothing.
             return item, False

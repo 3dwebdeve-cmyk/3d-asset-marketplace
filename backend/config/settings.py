@@ -611,6 +611,7 @@ REST_FRAMEWORK = {
         "license_verify": "30/min",
         "contact_form": "5/hour",
         "category_click": "60/min",
+        "funnel_event": "60/min",
         "payment_checkout": "10/min",
         # Limits a user's Stripe API activity over a full day, not only bursts.
         "payment_checkout_daily": "30/day",
