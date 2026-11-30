@@ -42,6 +42,18 @@ describe('ContactPage', () => {
     expect(screen.getByLabelText(/enquiry type/i)).toHaveValue('Custom 3D Modeling')
   })
 
+  it('offers to fix a mistyped email domain', async () => {
+    const user = userEvent.setup()
+    renderContactPage()
+    const email = screen.getByLabelText(/email address/i)
+
+    await user.type(email, 'alex@gmial.com')
+    await user.click(screen.getByRole('button', { name: 'alex@gmail.com' }))
+
+    expect(email).toHaveValue('alex@gmail.com')
+    expect(screen.queryByText(/did you mean/i)).not.toBeInTheDocument()
+  })
+
   it('renders the enquiry layout and form', () => {
     renderContactPage()
 

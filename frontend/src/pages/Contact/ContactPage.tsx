@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
+import { EmailSuggestion } from '../../components/ui/EmailSuggestion'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
 import {
@@ -123,6 +124,8 @@ export function ContactPage() {
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     errors,
     isSubmitting,
     serverError,
@@ -226,6 +229,10 @@ export function ContactPage() {
                       aria-invalid={Boolean(errors.email)}
                       aria-describedby={errors.email ? 'email-error' : undefined}
                       {...register('email')}
+                    />
+                    <EmailSuggestion
+                      email={watch('email') ?? ''}
+                      onAccept={(email) => setValue('email', email, { shouldValidate: true })}
                     />
                   </FormField>
 

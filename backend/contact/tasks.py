@@ -39,3 +39,20 @@ def send_contact_submission_task(
             attachments=attachments or [],
         )
     )
+
+
+@shared_task(
+    bind=True,
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+    retry_backoff_max=600,
+    retry_jitter=True,
+    max_retries=5,
+    queue="email",
+    name="contact.send_acknowledgement",
+)
+def send_contact_acknowledgement_task(self, email: str) -> None:
+    """Tell the visitor their enquiry arrived. Retries on provider failure."""
+    from contact.services import ContactService
+
+    ContactService.acknowledge(email)

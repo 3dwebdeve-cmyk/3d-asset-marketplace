@@ -40,13 +40,62 @@ class ContactSubmissionAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["detail"], ContactService.SUCCESS_DETAIL)
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 2)  # the enquiry, then the visitor's confirmation
         email = mail.outbox[0]
         self.assertEqual(email.to, ["admin-inbox@example.com"])
         self.assertIn("Contact form:", email.subject)
         self.assertIn("Alex Creator", email.body)
         self.assertIn("alex@example.com", email.body)
         self.assertIn("custom project process", email.body)
+
+    def test_visitor_gets_a_fixed_confirmation_without_anything_they_typed(self) -> None:
+        payload = {
+            **self.valid_payload,
+            "name": "Visit spam.example now",
+            "subject": "Cheap pills at spam.example",
+            "message": "Click https://spam.example to win a prize today.",
+        }
+        response = self.client.post(self.url, payload, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        confirmation = mail.outbox[1]
+        self.assertEqual(confirmation.to, ["alex@example.com"])
+        self.assertEqual(confirmation.subject, "We received your enquiry")
+        html = confirmation.alternatives[0][0]
+        for text in (confirmation.subject, confirmation.body, html):
+            self.assertNotIn("spam.example", text)
+        self.assertIn("reply to this email address", confirmation.body)
+
+    @patch("contact.services.send_text_mail")
+    def test_confirmation_failure_does_not_resend_the_enquiry(self, send) -> None:
+        def fail_for_visitor(**kwargs):
+            if kwargs["recipients"] == ["alex@example.com"]:
+                raise RuntimeError("provider down")
+
+        send.side_effect = fail_for_visitor
+        response = self.client.post(self.url, self.valid_payload, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        to_admin = [c for c in send.call_args_list if c.kwargs["recipients"] == ["admin-inbox@example.com"]]
+        self.assertEqual(len(to_admin), 1)
+
+    def test_throwaway_email_is_refused(self) -> None:
+        payload = {**self.valid_payload, "email": "someone@mailinator.com"}
+        response = self.client.post(self.url, payload, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("permanent email address", str(response.data["email"][0]))
+        self.assertEqual(len(mail.outbox), 0)
+
+    @override_settings(EMAIL_DOMAIN_CHECK_ENABLED=True)
+    @patch("accounts.email_checks._lookup", return_value=False)
+    def test_email_whose_domain_takes_no_mail_is_refused(self, _lookup) -> None:
+        payload = {**self.valid_payload, "email": "someone@gmial.con"}
+        response = self.client.post(self.url, payload, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("can't receive mail", str(response.data["email"][0]))
+        self.assertEqual(len(mail.outbox), 0)
 
     def test_missing_fields_return_400(self) -> None:
         response = self.client.post(self.url, {"name": "A"}, format="json")
@@ -59,7 +108,7 @@ class ContactSubmissionAPITests(APITestCase):
         response = self.client.post(self.url, self.valid_payload, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 2)  # the enquiry, then the visitor's confirmation
         email = mail.outbox[0]
         self.assertEqual(email.to, ["3dwebdeve@gmail.com"])
         self.assertIn(self.valid_payload["name"], email.body)
@@ -108,7 +157,7 @@ class ContactSubmissionAPITests(APITestCase):
         response = self.client.post(self.url, self.valid_payload, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 2)  # the enquiry, then the visitor's confirmation
         self.assertEqual(mail.outbox[0].to, ["studio-admin@example.com"])
 
     @override_settings(
@@ -119,5 +168,5 @@ class ContactSubmissionAPITests(APITestCase):
         response = self.client.post(self.url, self.valid_payload, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 2)  # the enquiry, then the visitor's confirmation
         self.assertEqual(mail.outbox[0].to, ["project-inbox@example.com"])
