@@ -92,6 +92,11 @@ const EmailVerificationPage = lazy(() =>
     default: module.EmailVerificationPage,
   })),
 )
+const AccountDeletionConfirmPage = lazy(() =>
+  import('./pages/AccountDeletion/AccountDeletionConfirmPage').then((module) => ({
+    default: module.AccountDeletionConfirmPage,
+  })),
+)
 
 const EmailVerificationResendPage = lazy(() =>
   import('./pages/EmailVerification/EmailVerificationResendPage').then((module) => ({
@@ -373,6 +378,7 @@ function AppRoutes() {
             />
             <Route path="/verify-email/resend" element={<EmailVerificationResendPage />} />
             <Route path="/verify-email/:uid/:token" element={<EmailVerificationPage />} />
+            <Route path="/account/delete/confirm" element={<AccountDeletionConfirmPage />} />
             <Route element={<ProtectedRoute />}>
               <Route element={<DashboardLayout />}>
                 <Route path="/dashboard" element={<DashboardHomePage />} />

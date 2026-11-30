@@ -196,13 +196,22 @@ function PrivacyBody() {
           for assets, and optional error monitoring. They process data only as needed to provide
           those services.
         </p>
+        <p>
+          We measure visits with Cloudflare Web Analytics, which sets no cookies and does not
+          identify you: it reports totals such as page views, referring sites, countries and page
+          speed. We also keep our own daily totals of product page views, items added to carts,
+          checkouts started and orders paid. These totals contain no information about who you
+          are.
+        </p>
       </section>
       <section>
         <h2>4. Retention</h2>
         <p>
           We keep account, order, and entitlement records as long as needed for the service, legal
-          obligations, and dispute resolution. You may request account-related changes via contact
-          channels.
+          obligations, and dispute resolution. When you delete your account, we remove your
+          personal details but keep your orders and invoices, including the email used for each
+          order, because tax law requires it. Your reviews stay, shown as &ldquo;Former
+          customer&rdquo;.
         </p>
       </section>
       <section>
@@ -216,8 +225,9 @@ function PrivacyBody() {
       <section>
         <h2>6. Your choices</h2>
         <p>
-          You can update profile information while signed in, and contact us about access or
-          deletion requests where applicable law requires.
+          You can update profile information while signed in. On your profile page you can also
+          download a copy of your data and delete your account. Deleting asks you to confirm by
+          email. For anything else about your data, contact us.
         </p>
       </section>
       <section>
@@ -316,7 +326,8 @@ function CookiesBody() {
         <h2>4. No tracking or advertising cookies</h2>
         <p>
           We do not use analytics, advertising, or social media tracking cookies. If we add any, we
-          will update this policy and ask for your consent before setting them.
+          will update this policy and ask for your consent before setting them. We count visits
+          with Cloudflare Web Analytics, which works without cookies (see the Privacy Policy).
         </p>
       </section>
       <section>

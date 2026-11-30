@@ -98,6 +98,42 @@ describe('AdminAnalyticsPage', () => {
     )
   })
 
+  it('shows the shop funnel with each step and its rate', async () => {
+    vi.mocked(analyticsApi.getAdminAnalytics).mockResolvedValue({
+      ...sampleAnalytics,
+      funnel: [
+        { event: 'product_view', label: 'Product page viewed', count: 200, percent_of_previous: null },
+        { event: 'add_to_cart', label: 'Added to cart', count: 40, percent_of_previous: '20.0' },
+        { event: 'checkout_start', label: 'Checkout started', count: 10, percent_of_previous: '25.0' },
+        { event: 'purchase', label: 'Order paid', count: 3, percent_of_previous: '30.0' },
+      ],
+    })
+
+    renderAnalyticsPage()
+
+    expect(await screen.findByRole('heading', { name: 'Shop funnel' })).toBeInTheDocument()
+    expect(screen.getByText('Product page viewed')).toBeInTheDocument()
+    expect(screen.getByText('(20.0% of previous step)')).toBeInTheDocument()
+    expect(screen.getByText('(30.0% of previous step)')).toBeInTheDocument()
+  })
+
+  it('explains an empty funnel and hides it for an older backend', async () => {
+    vi.mocked(analyticsApi.getAdminAnalytics).mockResolvedValue({
+      ...sampleAnalytics,
+      funnel: [
+        { event: 'product_view', label: 'Product page viewed', count: 0, percent_of_previous: null },
+      ],
+    })
+    const { unmount } = renderAnalyticsPage()
+    expect(await screen.findByText(/no shop activity counted/i)).toBeInTheDocument()
+    unmount()
+
+    vi.mocked(analyticsApi.getAdminAnalytics).mockResolvedValue(sampleAnalytics)
+    renderAnalyticsPage()
+    await screen.findByText('From 2 paid orders')
+    expect(screen.queryByRole('heading', { name: 'Shop funnel' })).not.toBeInTheDocument()
+  })
+
   it('shows empty states when there is no sales data', async () => {
     vi.mocked(analyticsApi.getAdminAnalytics).mockResolvedValue({
       ...sampleAnalytics,

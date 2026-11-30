@@ -130,6 +130,31 @@ export async function changePassword(payload: ChangePasswordPayload): Promise<vo
   await apiClient.post('/api/v1/auth/change-password/', payload)
 }
 
+/** Emails the signed-in buyer a link that confirms deleting their account. */
+export async function requestAccountDeletion(): Promise<{ detail: string }> {
+  const response = await apiClient.post<{ detail: string }>('/api/v1/auth/me/delete-request/', {})
+  return response.data
+}
+
+/** Deletes the account named by the emailed link's token. Works without being signed in. */
+export async function confirmAccountDeletion(token: string): Promise<{ detail: string }> {
+  const response = await apiClient.post<{ detail: string }>('/api/v1/auth/me/delete-confirm/', {
+    token,
+  })
+  return response.data
+}
+
+/** Saves a JSON copy of everything the site holds about the signed-in buyer. */
+export async function downloadAccountData(): Promise<void> {
+  const { data } = await apiClient.get<Blob>('/api/v1/auth/me/export/', { responseType: 'blob' })
+  const objectUrl = URL.createObjectURL(data)
+  const anchor = document.createElement('a')
+  anchor.href = objectUrl
+  anchor.download = `assethive3d-my-data-${new Date().toISOString().slice(0, 10)}.json`
+  anchor.click()
+  URL.revokeObjectURL(objectUrl)
+}
+
 export async function requestPasswordReset(
   payload: PasswordResetRequestPayload,
 ): Promise<{ detail: string }> {

@@ -472,6 +472,7 @@ class OrderService:
                 with transaction.atomic():
                     return Order.objects.create(
                         user=user,
+                        customer_email=user.email,
                         invoice_number=invoice_number,
                         total_amount=total_amount,
                         currency=currency,

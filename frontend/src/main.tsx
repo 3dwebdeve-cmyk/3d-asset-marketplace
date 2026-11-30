@@ -7,10 +7,12 @@ import './styles/toast.css'
 import App from './App.tsx'
 import { Toaster } from './components/ui/Toaster'
 import { initFrontendSentry, reactRootErrorHandlers } from './lib/sentry'
+import { loadCloudflareAnalytics } from './lib/cloudflareAnalytics'
 import { LegalVersionBootstrap } from './components/LegalVersionBootstrap'
 import { StartupPreloader } from './components/ui/Preloader'
 
 initFrontendSentry()
+loadCloudflareAnalytics()
 
 const queryClient = new QueryClient({
   defaultOptions: {

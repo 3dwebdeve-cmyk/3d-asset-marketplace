@@ -13,6 +13,7 @@ import { getApiErrorMessage, isHttpNotFound } from '../../lib/apiError'
 import { formatMoney } from '../../lib/format'
 import { discountPercent } from '../../lib/pricing'
 import { buildBreadcrumbJsonLd, buildPluginPageTitle, buildPluginMetaDescription, buildPluginJsonLd } from '../../lib/seo'
+import { useTrackProductView } from '../../lib/trackProductView'
 import { NotFoundPage } from '../NotFound/NotFoundPage'
 import type { PluginLicenseType, PublicPluginDetail } from '../../types/plugin'
 import { ProductImageGallery } from '../Products/ProductImageGallery'
@@ -69,6 +70,7 @@ function PluginDetailContent({ plugin }: { plugin: PublicPluginDetail }) {
       ? discountPercent(plugin.price, plugin.discount_price)
       : null
   const browseCategoryHref = `/plugins?category=${encodeURIComponent(plugin.category.id)}`
+  useTrackProductView(plugin.id)
 
   const relatedQuery = useQuery({
     queryKey: ['public-plugins-related', plugin.category.id, plugin.id],

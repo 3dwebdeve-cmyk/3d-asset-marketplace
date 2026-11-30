@@ -113,6 +113,9 @@ class AdminUserService:
         data: AdminUserUpdateData,
     ) -> User:
         target = User.objects.select_for_update().select_related("role").get(pk=target.pk)
+        if target.deleted_at is not None:
+            # The buyer deleted this account; it stays only as an anonymous record for orders.
+            raise AdminUserError("This account was deleted by its owner and cannot be changed.")
         previous_security_state = (target.role_id, target.is_active, target.email_verified)
         update_fields: list[str] = ["updated_at"]
 

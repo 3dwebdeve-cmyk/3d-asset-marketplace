@@ -110,6 +110,16 @@ class AdminAnalyticsGatewaySerializer(serializers.Serializer):
     revenue = serializers.DecimalField(max_digits=12, decimal_places=2)
 
 
+class AdminAnalyticsFunnelStepSerializer(serializers.Serializer):
+    event = serializers.CharField()
+    label = serializers.CharField()
+    count = serializers.IntegerField(min_value=0)
+    # Share of the step before that reached this one; null for the first step or after a zero.
+    percent_of_previous = serializers.DecimalField(
+        max_digits=7, decimal_places=1, allow_null=True
+    )
+
+
 class AdminAnalyticsSerializer(serializers.Serializer):
     filters = AdminAnalyticsFiltersSerializer()
     currency = serializers.CharField(max_length=3)
@@ -118,6 +128,7 @@ class AdminAnalyticsSerializer(serializers.Serializer):
     top_products = AdminAnalyticsTopItemSerializer(many=True)
     top_plugins = AdminAnalyticsTopItemSerializer(many=True)
     gateway_breakdown = AdminAnalyticsGatewaySerializer(many=True)
+    funnel = AdminAnalyticsFunnelStepSerializer(many=True)
 
     @classmethod
     def from_service(cls, payload: dict) -> "AdminAnalyticsSerializer":

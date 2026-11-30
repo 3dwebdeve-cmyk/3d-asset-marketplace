@@ -1,5 +1,4 @@
 from django.core.cache import cache
-from django.test import override_settings
 from rest_framework.test import APITestCase
 
 from accounts.models import Role, User
@@ -9,7 +8,6 @@ from plugins.models import Plugin, PluginCategory
 from products.models import Product
 
 
-@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class AdminSearchTests(APITestCase):
     url = "/api/v1/admin/search/"
 

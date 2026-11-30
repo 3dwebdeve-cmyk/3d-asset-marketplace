@@ -112,6 +112,22 @@ class AvatarUploadRateThrottle(UserRateThrottle):
     scope = "avatar_upload"
 
 
+class AccountDeletionRequestRateThrottle(UserRateThrottle):
+    """Each request emails a link; keep one account from flooding its own inbox."""
+
+    scope = "account_deletion_request"
+
+
+class AccountDeletionConfirmRateThrottle(IPRateThrottle):
+    scope = "account_deletion_confirm"
+
+
+class AccountDataExportRateThrottle(UserRateThrottle):
+    """The export reads every table that holds the buyer's data."""
+
+    scope = "account_data_export"
+
+
 class AdminCategoryWriteRateThrottle(UserRateThrottle):
     scope = "admin_category_write"
 
@@ -166,6 +182,12 @@ class ContactFormRateThrottle(IPRateThrottle):
 
 class CategoryClickRateThrottle(IPRateThrottle):
     scope = "category_click"
+
+
+class FunnelEventRateThrottle(IPRateThrottle):
+    """Anonymous product-view counts; caps how far one client can inflate them."""
+
+    scope = "funnel_event"
 
 
 class CatalogSearchRateThrottle(IPRateThrottle):

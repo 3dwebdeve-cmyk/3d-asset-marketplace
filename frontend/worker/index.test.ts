@@ -430,4 +430,13 @@ describe('page security policy', () => {
     expect(scriptSrc).toContain("'wasm-unsafe-eval'")
     expect(scriptSrc).not.toMatch(/'unsafe-eval'|'unsafe-inline'/)
   })
+
+  it('allows the cookie-free Cloudflare Web Analytics beacon and nothing broader', () => {
+    const directives = SECURITY_HEADERS['Content-Security-Policy'].split(';')
+    const scriptSrc = directives.find((part) => part.trim().startsWith('script-src')) ?? ''
+    const connectSrc = directives.find((part) => part.trim().startsWith('connect-src')) ?? ''
+    expect(scriptSrc).toContain('https://static.cloudflareinsights.com')
+    expect(connectSrc).toContain('https://cloudflareinsights.com')
+    expect(scriptSrc).not.toContain('*.cloudflareinsights.com')
+  })
 })

@@ -28,5 +28,13 @@
 .analytics-chart__bar { width: min(45px, 100%); min-height: 2px; border-radius: 5px 5px 0 0; background: linear-gradient(#ff4d5b, #a51e31); }
 .analytics-chart__amount { margin-bottom: 5px; color: #e9e9ec; font-size: 11px; white-space: nowrap; }
 .analytics-chart__period { position: absolute; top: calc(100% + 4px); color: #d0d0d8; font-size: 11px; white-space: nowrap; }
+/* Shop funnel: one bar per step, width relative to product page views. */
+.analytics-funnel { display: grid; gap: 10px; margin: 12px 0 4px; padding: 0; list-style: none; }
+.analytics-funnel__step { display: grid; grid-template-columns: minmax(130px, 180px) 1fr minmax(120px, auto); align-items: center; gap: 12px; color: #e9e9ec; font-size: 13px; }
+.analytics-funnel__track { height: 22px; border-radius: 5px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.analytics-funnel__bar { display: block; height: 100%; min-width: 2px; border-radius: 5px; background: linear-gradient(90deg, #a51e31, #ff4d5b); }
+.analytics-funnel__value { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.analytics-funnel__rate { margin-left: 6px; color: #d0d0d8; }
+@media (max-width: 600px) { .analytics-funnel__step { grid-template-columns: 1fr; gap: 4px; } }
 @media (max-width: 1050px) { .admin-layout .admin-analytics-page .admin-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .admin-layout .admin-analytics-page .admin-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .admin-layout .admin-analytics-page h1 { font-size: 30px; } .admin-layout .admin-analytics-page .admin-stats-grid { grid-template-columns: 1fr; } .admin-layout .admin-analytics-page .admin-filters { grid-template-columns: 1fr; } .admin-layout .admin-analytics-page .admin-dashboard__section { padding-left: 70px; padding-right: 15px; } .analytics-section-icon { left: 12px; width: 44px; height: 44px; } .analytics-chart { margin-left: -45px; } }

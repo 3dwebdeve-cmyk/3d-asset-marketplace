@@ -86,7 +86,6 @@ INSTALLED_APPS = [
     'cart',
     'reviews',
     'downloads',
-    'coupons',
     'contact',
     'payments',
     'search',
@@ -242,6 +241,11 @@ if not R2_ENDPOINT_URL and R2_ACCOUNT_ID:
     R2_ENDPOINT_URL = f"https://{R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
 
 _running_tests = "test" in sys.argv or "pytest" in " ".join(sys.argv).lower()
+if _running_tests:
+    # Django's default hasher is slow on purpose, so stolen passwords are hard to crack. Test
+    # passwords are not real, and hashing them that slowly made the suite take ~45 minutes
+    # instead of ~3. Production never reaches this line.
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 BACKGROUND_JOBS_TEST_EAGER = _running_tests
 
 # Administrator two-factor sign-in (TOTP authenticator app + recovery codes). The test
@@ -589,6 +593,9 @@ REST_FRAMEWORK = {
         "auth_email_verification_resend": "5/hour",
         "auth_email_verification_resend_email": "3/hour",
         "auth_email_verification_confirm": "10/hour",
+        "account_deletion_request": "3/hour",
+        "account_deletion_confirm": "10/hour",
+        "account_data_export": "5/day",
         "auth_token_refresh": "20/min",
         "catalog_search": "30/min",
         "csp_report": "30/min",
@@ -611,6 +618,7 @@ REST_FRAMEWORK = {
         "license_verify": "30/min",
         "contact_form": "5/hour",
         "category_click": "60/min",
+        "funnel_event": "60/min",
         "payment_checkout": "10/min",
         # Limits a user's Stripe API activity over a full day, not only bursts.
         "payment_checkout_daily": "30/day",

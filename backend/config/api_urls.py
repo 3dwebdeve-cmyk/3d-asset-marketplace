@@ -41,6 +41,7 @@ urlpatterns = [
     path("admin/payments/", include("payments.admin_urls")),
     path("admin/dashboard/", include("analytics.admin_urls")),
     path("admin/analytics/", include("analytics.analytics_urls")),
+    path("analytics/", include("analytics.public_urls")),
     path("wishlist/", include("wishlist.urls")),
     path("cart/", include("cart.urls")),
     path("reviews/", include("reviews.urls")),
