@@ -17,10 +17,10 @@ export const SOFTWARE_FILTERS: readonly SoftwareFilter[] = [
   { id: 'unity', value: 'unitypackage', label: 'Unity', icon: 'unity', color: '#252b36' },
 ]
 
-// 3D model browse filters: the software above plus the exchange formats packages ship in.
+// 3D model browse filters include Blender, Unreal Engine, and exchange formats.
 // The values match the product's `formats` (package contents, lowercase, no dot).
 export const MODEL_FORMAT_FILTERS: readonly SoftwareFilter[] = [
-  ...SOFTWARE_FILTERS,
+  ...SOFTWARE_FILTERS.filter(({ id }) => id === 'blender' || id === 'unreal'),
   { id: 'fbx', value: 'fbx', label: 'FBX (.fbx)', icon: 'fbx', color: '#4b5563', badge: 'FBX' },
   { id: 'obj', value: 'obj', label: 'OBJ (.obj)', icon: 'obj', color: '#64748b', badge: 'OBJ' },
   { id: 'gltf', value: 'glb,gltf', label: 'glTF / GLB', icon: 'gltf', color: '#5a8f29', badge: 'GL' },
