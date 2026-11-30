@@ -497,7 +497,7 @@ describe('ModelsBrowsePage', () => {
 
     expect(screen.getByText('Oak Chair')).toBeInTheDocument()
     await user.click(screen.getByRole('checkbox', { name: /blender/i }))
-    await user.click(screen.getByRole('checkbox', { name: /unity/i }))
+    await user.click(screen.getByRole('checkbox', { name: /unreal engine/i }))
     expect(screen.getByRole('heading', { name: /no 3d models found/i })).toBeInTheDocument()
     expect(productsApi.getPublicProduct).not.toHaveBeenCalled()
   })
@@ -658,7 +658,7 @@ describe('ModelsBrowsePage', () => {
     expect(screen.getByLabelText(/^category$/i, { selector: 'select' })).toHaveValue(chairId)
   })
 
-  it('matches 3ds Max and FBX filters against the package formats', async () => {
+  it('shows the supported software filters and matches exchange formats against packages', async () => {
     vi.mocked(productsApi.listPublicProducts).mockResolvedValue({
       ...samplePublicProducts,
       results: [{ ...samplePublicProducts.results[0], formats: ['fbx', 'max'] }],
@@ -667,13 +667,13 @@ describe('ModelsBrowsePage', () => {
     renderModelsBrowsePage()
     await waitFor(() => expect(screen.getByText('Oak Chair')).toBeInTheDocument())
 
-    for (const name of [/fbx/i, /obj/i, /gltf/i]) {
+    for (const name of [/blender/i, /unreal engine/i, /fbx/i, /obj/i, /gltf/i]) {
       expect(screen.getByRole('checkbox', { name })).toBeInTheDocument()
     }
 
-    await user.click(screen.getByRole('checkbox', { name: /3ds max/i }))
-    expect(screen.getByText('Oak Chair')).toBeInTheDocument()
-    await user.click(screen.getByRole('checkbox', { name: /3ds max/i }))
+    for (const name of [/maya/i, /cinema 4d/i, /3ds max/i, /unity/i]) {
+      expect(screen.queryByRole('checkbox', { name })).not.toBeInTheDocument()
+    }
 
     await user.click(screen.getByRole('checkbox', { name: /fbx/i }))
     expect(screen.getByText('Oak Chair')).toBeInTheDocument()
