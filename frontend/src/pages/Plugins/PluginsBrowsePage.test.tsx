@@ -224,7 +224,7 @@ describe('PluginsBrowsePage', () => {
     expect(screen.getAllByRole('button', { name: /clear filters/i }).length).toBeGreaterThan(0)
   })
 
-  it('filters by file format, price, and license, then clears filters', async () => {
+  it('filters by file format and price, then clears filters', async () => {
     const user = userEvent.setup()
     const blenderPlugin = samplePublicPlugins.results[0]
     const unityPlugin = {
@@ -270,11 +270,8 @@ describe('PluginsBrowsePage', () => {
     await user.click(screen.getByRole('button', { name: /clear filters/i }))
     expect(screen.getByText('Unity Terrain Tools')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('checkbox', { name: /extended license/i }))
-    expect(screen.queryByText('Blender Auto-Rig Pro')).not.toBeInTheDocument()
-    expect(screen.getByText('Unity Terrain Tools')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'License' })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /clear filters/i }))
     fireEvent.change(screen.getByRole('slider', { name: /maximum price/i }), {
       target: { value: '50' },
     })
