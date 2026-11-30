@@ -4,7 +4,7 @@ import { AuthEntryButton } from '../auth/AuthEntryButton'
 import { AddToCartButton } from '../cart/AddToCartButton'
 import { Button } from '../ui/Button'
 import { WishlistToggle } from '../wishlist/WishlistToggle'
-import { useWithdrawalWaiver } from './WithdrawalWaiver'
+import { WithdrawalWaiverNotice } from './WithdrawalWaiver'
 import { useBuyNow } from '../../hooks/useBuyNow'
 import { useOwnedItems } from '../../hooks/useOwnedItems'
 import { useAuthStore } from '../../store/authStore'
@@ -39,7 +39,6 @@ export function CommerceCtaGroup({
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const accessToken = useAuthStore((state) => state.accessToken)
   const { buyNow, isRedirecting } = useBuyNow()
-  const waiver = useWithdrawalWaiver()
   const { isOwned, downloadsLeft } = useOwnedItems()
   const isSignedIn = isAuthenticated && Boolean(accessToken)
   const owned = isSignedIn && isOwned(productType, productId)
@@ -54,6 +53,7 @@ export function CommerceCtaGroup({
   const pathSegment = 'plugins'
   const itemLabel = 'Plugin'
   const isBuybox = variant === 'buybox'
+  const buyLabel = isBuybox ? 'Buy Now' : 'Buy now'
   const showCart = !owned
 
   const handleShare = async () => {
@@ -87,11 +87,9 @@ export function CommerceCtaGroup({
       type="button"
       className={isBuybox ? 'product-detail-cta__full' : 'product-detail-cta__buy'}
       isLoading={isRedirecting}
-      onClick={() => {
-        if (waiver.confirm()) buyNow(productType, productId)
-      }}
+      onClick={() => buyNow(productType, productId)}
     >
-      {isBuybox ? 'Buy Now' : 'Buy now'}
+      {buyLabel}
     </Button>
   ) : (
     <AuthEntryButton
@@ -133,7 +131,7 @@ export function CommerceCtaGroup({
   )
 
   // Only a signed-in buyer who does not own the plugin sees Buy Now, so only they need the box.
-  const waiverField = isSignedIn && !owned ? waiver.field : null
+  const waiverField = isSignedIn && !owned ? <WithdrawalWaiverNotice action={buyLabel} /> : null
 
   if (isBuybox) {
     return (

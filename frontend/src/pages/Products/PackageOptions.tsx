@@ -5,7 +5,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { getBundleQuote } from '../../api/cartApi'
 import { freeDownloadUrl } from '../../api/productsApi'
 import { AuthEntryButton } from '../../components/auth/AuthEntryButton'
-import { useWithdrawalWaiver } from '../../components/commerce/WithdrawalWaiver'
+import { WithdrawalWaiverNotice } from '../../components/commerce/WithdrawalWaiver'
 import { Button } from '../../components/ui/Button'
 import { useBuyNow } from '../../hooks/useBuyNow'
 import { useCart } from '../../hooks/useCart'
@@ -59,7 +59,6 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
   const { isSignedIn, isInCart, addPackages, isPending } = useCart()
   const { ownedPackages, ownedLoaded, downloadsLeft } = useOwnedItems()
   const { buyNow, isRedirecting } = useBuyNow()
-  const waiver = useWithdrawalWaiver()
   const [ticked, setTicked] = useState<ReadonlySet<PackageKind>>(() => new Set())
 
   const owned = isSignedIn ? ownedPackages(product.id) : new Set<PackageKind>()
@@ -200,15 +199,13 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
               <Link className="package-options__in-cart" to="/cart">All variations is in your cart</Link>
             ) : (
               <>
-                {waiver.field}
+                <WithdrawalWaiverNotice action="Buy now" />
                 <div className="package-options__actions">
                   <Button
                     type="button"
                     isLoading={isRedirecting}
                     disabled={busy}
-                    onClick={() => {
-                      if (waiver.confirm()) buyNow('product', product.id, payKinds)
-                    }}
+                    onClick={() => buyNow('product', product.id, payKinds)}
                   >
                     Buy now
                   </Button>
