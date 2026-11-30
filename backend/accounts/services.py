@@ -306,9 +306,9 @@ class AuthenticationService:
             if not user.is_active:
                 raise AuthenticationError("This account is inactive.")
             if cls.is_administrator(user):
-                raise AuthenticationError(
-                    "Administrators must use the admin sign-in page."
-                )
+                # Like the password login: the public page must not name the account as an
+                # administrator or point anyone to the admin sign-in.
+                raise AuthenticationError("This Google account can't sign in here.")
             if user.google_id and user.google_id != google_sub:
                 raise AuthenticationError(
                     "This email is already linked to a different Google account."

@@ -89,7 +89,10 @@ class GoogleLoginTests(APITestCase):
         response = self.client.post(self.url, {"id_token": "fake-token"}, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-        self.assertIn("admin sign-in", response.data["detail"].lower())
+        detail = str(response.data["detail"]).lower()
+        self.assertEqual(detail, "this google account can't sign in here.")
+        self.assertNotIn("admin", detail)
+        self.assertNotIn("console", detail)
 
     @patch("accounts.services.settings.GOOGLE_OAUTH_CLIENT_ID", "test-client-id")
     @patch("google.oauth2.id_token.verify_oauth2_token")
