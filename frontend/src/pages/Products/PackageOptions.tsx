@@ -195,7 +195,8 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
               `${selected.length} package${selected.length === 1 ? '' : 's'}: ${formatMoney(total.toFixed(2), product.currency)}`
             )}
           </p>
-          {!hasSelection ? null : isSignedIn ? (
+          {/* A guest always sees the sign-in button, ticked or not: buying a paid model needs an account. */}
+          {isSignedIn && !hasSelection ? null : isSignedIn ? (
             bundleAlreadyInCart ? (
               <Link className="package-options__in-cart" to="/cart">All variations is in your cart</Link>
             ) : (

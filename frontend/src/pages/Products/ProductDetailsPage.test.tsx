@@ -270,6 +270,35 @@ describe('ProductDetailsPage', () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'auto' })
   })
 
+  it('shows a paid model its price on the page, not only inside the packages dialog', async () => {
+    vi.mocked(productsApi.getPublicProduct).mockResolvedValue({
+      ...sampleDetail,
+      packages: [
+        sampleDetail.packages[0]!,
+        {
+          kind: 'glb_only',
+          label: 'GLB Only',
+          description: 'The model as one GLB file.',
+          file_size: 524288,
+          price: '19.99',
+          discount_price: null,
+          effective_price: '19.99',
+          sale_ends_at: null,
+        },
+      ],
+    })
+    renderProductDetails()
+
+    const from = await screen.findByText('From')
+    const dialog = document.querySelector<HTMLDialogElement>('dialog.product-purchase-dialog')!
+    expect(dialog).not.toBeNull()
+    expect(dialog).not.toHaveAttribute('open')
+    expect(dialog.contains(from)).toBe(false)
+    expect(within(from.parentElement!).getByText('$39.99')).toBeInTheDocument()
+    expect(dialog.contains(screen.getByText(/standard license/i))).toBe(false)
+    expect(within(dialog).getByText('GLB Only')).toBeInTheDocument()
+  })
+
   it('loads the public product by slug and renders hero details', async () => {
     renderProductDetails()
 
@@ -528,7 +557,8 @@ describe('ProductDetailsPage', () => {
       ).toBeInTheDocument()
     })
 
-    const trigger = screen.getByRole('button', { name: 'Sign in to buy' })
+    expect(screen.queryByRole('button', { name: 'Sign in to buy' })).not.toBeInTheDocument()
+    const trigger = screen.getByRole('button', { name: 'See packages & prices' })
     expect(screen.queryByRole('checkbox', { name: 'Whole File' })).not.toBeInTheDocument()
     await user.click(trigger)
     const dialog = screen.getByRole('dialog', { name: 'Product packages' })

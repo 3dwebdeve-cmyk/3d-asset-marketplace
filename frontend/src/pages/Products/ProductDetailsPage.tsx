@@ -100,7 +100,7 @@ function PurchaseDialog({ children }: { children: ReactNode }) {
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        {signedIn ? 'Choose packages' : 'Sign in to buy'}
+        {signedIn ? 'Choose packages' : 'See packages & prices'}
       </button>
       <dialog
         ref={dialogRef}
@@ -147,6 +147,7 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
   const relatedProducts =
     relatedQuery.data?.results.filter((item) => item.id !== product.id).slice(0, 4) ?? []
 
+  // The price sits on the page for every visitor; a paid model's packages open in a dialog below it.
   const purchasePanel = (
     <div className="product-hub-detail__purchase">
       <div className="product-hub-detail__purchase-row">
@@ -194,7 +195,13 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
           </p>
         </div>
       </div>
-      <PackageOptions product={product} isFree={isFree} />
+      {isFree || product.packages.length === 0 ? (
+        <PackageOptions product={product} isFree={isFree} />
+      ) : (
+        <PurchaseDialog key={product.id}>
+          <PackageOptions product={product} isFree={isFree} />
+        </PurchaseDialog>
+      )}
     </div>
   )
 
@@ -267,9 +274,7 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
         <aside className="product-hub-detail__aside" aria-label="Product purchase details">
           <ProductSpecs product={product} />
 
-          {isFree || product.packages.length === 0 ? purchasePanel : (
-            <PurchaseDialog key={product.id}>{purchasePanel}</PurchaseDialog>
-          )}
+          {purchasePanel}
 
           <div className="product-hub-detail__lower-grid">
             <section className="product-detail-related" aria-labelledby="product-related-heading">
