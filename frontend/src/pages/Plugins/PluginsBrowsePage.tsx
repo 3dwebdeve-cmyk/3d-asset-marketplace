@@ -11,7 +11,7 @@ import { SoftwareIcon } from '../../components/SoftwareIcon'
 import { SOFTWARE_FILTERS } from '../../components/softwareFilters'
 import { PLUGINS_HERO_IMAGE_SRC, SiteHeroImage } from '../../components/SiteHeroImage'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import type { PluginLicenseType, PluginOrdering, PublicPlugin } from '../../types/plugin'
+import type { PluginOrdering, PublicPlugin } from '../../types/plugin'
 import { PluginCard } from './PluginCard'
 import { activateOnKey } from '../../lib/keyboard'
 import '../../styles/plugins-browse.css'
@@ -21,10 +21,6 @@ const PAGE_SIZE = 12
 
 const FORMAT_FILTERS = SOFTWARE_FILTERS
 
-const LICENSE_FILTERS: ReadonlyArray<{ id: PluginLicenseType; label: string }> = [
-  { id: 'standard', label: 'Standard License' },
-  { id: 'extended', label: 'Extended License' },
-]
 
 function matchesFormat(formats: readonly string[], formatId: string): boolean {
   const filter = FORMAT_FILTERS.find((item) => item.id === formatId)
@@ -66,7 +62,6 @@ export function PluginsBrowsePage() {
   const [sortOrdering, setSortOrdering] = useState<PluginOrdering>('-created_at')
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedFormats, setSelectedFormats] = useState<string[]>([])
-  const [selectedLicenses, setSelectedLicenses] = useState<PluginLicenseType[]>([])
   const [minPrice, setMinPrice] = useState(0)
   const [maxPrice, setMaxPrice] = useState(200)
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -119,21 +114,11 @@ export function PluginsBrowsePage() {
     setCurrentPage(1)
   }
 
-  const toggleLicense = (license: PluginLicenseType) => {
-    setSelectedLicenses((current) =>
-      current.includes(license)
-        ? current.filter((item) => item !== license)
-        : [...current, license],
-    )
-    setCurrentPage(1)
-  }
-
   const handleResetFilters = () => {
     setSearchInput('')
     setSelectedCategoryId('')
     setSortOrdering('-created_at')
     setSelectedFormats([])
-    setSelectedLicenses([])
     setMinPrice(0)
     setMaxPrice(200)
     setCurrentPage(1)
@@ -178,13 +163,11 @@ export function PluginsBrowsePage() {
         const matchesSelectedFormats =
           selectedFormats.length === 0 ||
           selectedFormats.some((formatId) => matchesFormat(plugin.formats ?? [], formatId))
-        const matchesSelectedLicenses =
-          selectedLicenses.length === 0 || selectedLicenses.includes(plugin.license_type)
         const matchesPrice =
           price >= minPrice && (maxPrice >= 200 || price <= maxPrice)
-        return matchesSelectedFormats && matchesSelectedLicenses && matchesPrice
+        return matchesSelectedFormats && matchesPrice
       }),
-    [availablePlugins, maxPrice, minPrice, selectedFormats, selectedLicenses],
+    [availablePlugins, maxPrice, minPrice, selectedFormats],
   )
   const totalCount = filteredPlugins.length
   const totalPages = Math.ceil(totalCount / PAGE_SIZE)
@@ -199,22 +182,11 @@ export function PluginsBrowsePage() {
       ),
     [availablePlugins],
   )
-  const licenseCounts = useMemo(
-    () =>
-      Object.fromEntries(
-        LICENSE_FILTERS.map((license) => [
-          license.id,
-          availablePlugins.filter((plugin) => plugin.license_type === license.id).length,
-        ]),
-      ),
-    [availablePlugins],
-  )
   const isFiltered =
     Boolean(searchInput) ||
     Boolean(selectedCategoryId) ||
     sortOrdering !== '-created_at' ||
     selectedFormats.length > 0 ||
-    selectedLicenses.length > 0 ||
     minPrice > 0 ||
     maxPrice < 200
 
@@ -431,21 +403,6 @@ export function PluginsBrowsePage() {
               <span>${minPrice}</span>
               <span>${maxPrice}{maxPrice === 200 ? '+' : ''}</span>
             </div>
-          </fieldset>
-
-          <fieldset className="plugins-filters__group plugins-filters__fieldset">
-            <legend className="plugins-filters__label">License</legend>
-            {LICENSE_FILTERS.map((license) => (
-              <label className="plugins-filters__option" key={license.id}>
-                <input
-                  type="checkbox"
-                  checked={selectedLicenses.includes(license.id)}
-                  onChange={() => toggleLicense(license.id)}
-                />
-                <span className="plugins-filters__option-name">{license.label}</span>
-                <span className="plugins-filters__option-count">{licenseCounts[license.id]}</span>
-              </label>
-            ))}
           </fieldset>
 
           <button

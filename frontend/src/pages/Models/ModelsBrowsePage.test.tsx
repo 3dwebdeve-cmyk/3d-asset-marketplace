@@ -502,7 +502,7 @@ describe('ModelsBrowsePage', () => {
     expect(productsApi.getPublicProduct).not.toHaveBeenCalled()
   })
 
-  it('preserves trait URLs while applying a license filter', async () => {
+  it('preserves trait URLs while applying a format filter', async () => {
     const user = userEvent.setup()
     renderModelsBrowsePage('/3d-models?pbr_ready=1')
 
@@ -512,7 +512,7 @@ describe('ModelsBrowsePage', () => {
       )
     })
 
-    await user.click(screen.getByRole('checkbox', { name: /extended license/i }))
+    await user.click(screen.getByRole('checkbox', { name: /gltf/i }))
 
     await waitFor(() => expect(screen.getByRole('heading', { name: /no 3d models found/i })).toBeInTheDocument())
     expect(productsApi.listPublicProducts).toHaveBeenLastCalledWith(expect.objectContaining({ pbr_ready: true }))
@@ -533,11 +533,11 @@ describe('ModelsBrowsePage', () => {
     renderModelsBrowsePage('/3d-models?formats=blend&licenses=standard&min_price=10&max_price=100')
     await waitFor(() => expect(screen.getByText('Oak Chair')).toBeInTheDocument())
     expect(screen.getByRole('checkbox', { name: /blender/i })).toBeChecked()
-    expect(screen.getByRole('checkbox', { name: /standard license/i })).toBeChecked()
+    expect(screen.queryByRole('group', { name: 'License' })).not.toBeInTheDocument()
     expect(screen.getByRole('slider', { name: 'Minimum price' })).toHaveValue('10')
     await user.click(screen.getByRole('button', { name: /clear filters/i }))
     expect(screen.getByRole('checkbox', { name: /blender/i })).not.toBeChecked()
-    expect(screen.getByRole('checkbox', { name: /standard license/i })).not.toBeChecked()
+    expect(screen.getByTestId('location')).not.toHaveTextContent('licenses=')
     for (const [params] of vi.mocked(productsApi.listPublicProducts).mock.calls) {
       for (const key of ['formats', 'licenses', 'min_price', 'max_price', 'include_facets']) {
         expect(params).not.toHaveProperty(key)

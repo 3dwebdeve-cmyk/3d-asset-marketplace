@@ -27,10 +27,6 @@ const PAGE_SIZE = MODEL_PAGE_SIZE
 const PRODUCTS_BANNER_CATEGORY_ID = 'eecb0550-9eeb-41ed-b48d-9da43948650c'
 
 const FORMAT_OPTIONS = MODEL_FORMAT_FILTERS
-const LICENSE_OPTIONS = [
-  { value: 'standard', label: 'Standard License' },
-  { value: 'extended', label: 'Extended License' },
-]
 type TraitKey = 'pbr_ready' | 'game_ready'
 
 const SORT_OPTIONS = [
@@ -321,14 +317,9 @@ export function ModelsBrowsePage() {
     return price >= minPrice && (maxPrice === 200 || price <= maxPrice)
   }
   const priceFiltered = (productsData ?? []).filter(priceMatches)
-  const facets = {
-    formats: Object.fromEntries(FORMAT_OPTIONS.map(({ value }) => [value,
-      priceFiltered.filter((product) => value.split(',').some((format) => product.formats.includes(format))).length,
-    ])),
-    licenses: Object.fromEntries(LICENSE_OPTIONS.map(({ value }) => [value,
-      priceFiltered.filter((product) => product.license_type === value).length,
-    ])),
-  }
+  const formatCounts = Object.fromEntries(FORMAT_OPTIONS.map(({ value }) => [value,
+    priceFiltered.filter((product) => value.split(',').some((format) => product.formats.includes(format))).length,
+  ]))
   const filteredProducts = priceFiltered.filter((product) =>
     (formats.length === 0 || formats.some((format) => product.formats.includes(format))) &&
     (licenses.length === 0 || licenses.includes(product.license_type)),
@@ -545,7 +536,7 @@ export function ModelsBrowsePage() {
               <label className="model-filters__option software-filter__row" key={value}>
                 <input type="checkbox" checked={value.split(',').every((item) => formats.includes(item))} onChange={() => toggleFilter('formats', formats, value)} />
                 <SoftwareIcon icon={icon} color={color} badge={badge} />
-                <span>{label}</span><span className="model-filters__count">{isLoading ? '\u2014' : facets.formats[value]}</span>
+                <span>{label}</span><span className="model-filters__count">{isLoading ? '\u2014' : formatCounts[value]}</span>
               </label>
             ))}
           </fieldset>
@@ -557,15 +548,6 @@ export function ModelsBrowsePage() {
               <input aria-label="Maximum price" type="range" min="0" max="200" value={maxPrice} onChange={(e) => updateFilter('max_price', String(Math.max(Number(e.target.value), minPrice)))} />
             </div>
             <div className="model-filters__prices"><span>${minPrice}</span><span>${maxPrice}{maxPrice === 200 ? '+' : ''}</span></div>
-          </fieldset>
-          <fieldset className="model-filters__group">
-            <legend>License</legend>
-            {LICENSE_OPTIONS.map(({ value, label }) => (
-              <label className="model-filters__option" key={value}>
-                <input type="checkbox" checked={licenses.includes(value)} onChange={() => toggleFilter('licenses', licenses, value)} />
-                <span>{label}</span><span className="model-filters__count">{isLoading ? '\u2014' : facets.licenses[value]}</span>
-              </label>
-            ))}
           </fieldset>
           <button type="button" className="model-filters__clear" onClick={handleResetFilters}>
             <span aria-hidden="true">&#8635;</span> Clear Filters
