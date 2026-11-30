@@ -242,6 +242,11 @@ if not R2_ENDPOINT_URL and R2_ACCOUNT_ID:
     R2_ENDPOINT_URL = f"https://{R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
 
 _running_tests = "test" in sys.argv or "pytest" in " ".join(sys.argv).lower()
+if _running_tests:
+    # Django's default hasher is slow on purpose, so stolen passwords are hard to crack. Test
+    # passwords are not real, and hashing them that slowly made the suite take ~45 minutes
+    # instead of ~3. Production never reaches this line.
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 BACKGROUND_JOBS_TEST_EAGER = _running_tests
 
 # Administrator two-factor sign-in (TOTP authenticator app + recovery codes). The test
