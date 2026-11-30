@@ -22,7 +22,7 @@ export function RefundPolicyPage() {
           <h1>Refund Policy</h1>
           <p className="home-page__subtitle">
             Document version <strong>{REFUND_POLICY_VERSION}</strong>. You agree to this policy when
-            you tick the immediate-access box at checkout.
+            you click Buy now or Checkout.
           </p>
           <p className="home-page__subtitle">
             Also see our{' '}
@@ -49,10 +49,10 @@ export function RefundPolicyPage() {
             <p>
               If you live in the EU, the UK, or another country with similar laws, you normally have
               14 days to cancel an online purchase. For digital content, that right ends once the
-              content is made available to you, if you agreed to this before paying. At checkout we
-              ask you to tick a box confirming that you want immediate access to your files and that
-              you understand you lose the right to cancel once they are available. We keep a record
-              of that confirmation with your order.
+              content is made available to you, if you agreed to this before paying. Just above the Buy
+              now and Checkout buttons we tell you that, by clicking them, you ask for immediate
+              access to your files and give up the right to cancel once they are available. Clicking
+              the button is your confirmation, and we keep a record of it with your order.
             </p>
           </section>
 

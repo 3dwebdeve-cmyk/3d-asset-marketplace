@@ -178,7 +178,7 @@ class CreateCheckoutSessionTests(PaymentsTestMixin, APITestCase):
         self.assertIn(f"/checkout/cancel?order_id={order.id}", call_kwargs["cancel_url"])
         # The immediate-access consent is the proof for refund requests and chargebacks.
         self.assertIsNotNone(order.withdrawal_waiver_at)
-        self.assertEqual(order.refund_policy_version, "2026-11-27")
+        self.assertEqual(order.refund_policy_version, "2026-11-30")
 
     @patch("payments.checkout_service.stripe.checkout.Session.create")
     def test_checkout_without_the_waiver_is_refused(self, mock_session_create) -> None:
