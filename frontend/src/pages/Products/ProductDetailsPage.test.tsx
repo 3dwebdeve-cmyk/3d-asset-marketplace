@@ -748,6 +748,32 @@ describe('ProductDetailsPage', () => {
     expect(
       screen.getAllByRole('heading', { name: /cyberpunk drone 3d/i }).length,
     ).toBe(1)
+    // The cards show on their own, with no "Similar products" title above them.
+    expect(screen.getByRole('region', { name: 'Similar products' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /similar products/i })).not.toBeInTheDocument()
+  })
+
+  it('shows nothing at all when the category has no other products', async () => {
+    vi.mocked(productsApi.listPublicProducts).mockResolvedValue({ ...relatedList, count: 0, results: [] })
+    renderProductDetails()
+
+    await screen.findByRole('heading', { level: 1, name: /cyberpunk drone 3d/i })
+    await waitFor(() => expect(productsApi.listPublicProducts).toHaveBeenCalled())
+
+    expect(screen.queryByRole('region', { name: 'Similar products' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/similar products/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Browse all products' })).not.toBeInTheDocument()
+  })
+
+  it('shows nothing when similar products fail to load', async () => {
+    vi.mocked(productsApi.listPublicProducts).mockRejectedValue(new Error('network'))
+    renderProductDetails()
+
+    await screen.findByRole('heading', { level: 1, name: /cyberpunk drone 3d/i })
+    await waitFor(() => expect(productsApi.listPublicProducts).toHaveBeenCalled())
+
+    expect(screen.queryByText(/similar products/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })
 })
 

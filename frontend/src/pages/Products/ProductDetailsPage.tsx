@@ -1,12 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 
 import { getPublicProduct, listPublicProducts } from '../../api/productsApi'
 import { RatingDisplay } from '../../components/reviews/RatingDisplay'
 import { ReviewsSection } from '../../components/reviews/ReviewsSection'
 import { Button } from '../../components/ui/Button'
-import { EmptyState } from '../../components/ui/EmptyState'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { WishlistToggle } from '../../components/wishlist/WishlistToggle'
 import type { ModelViewerProps } from '../../components/viewer/ModelViewer'
@@ -130,7 +129,6 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
     hasDiscount && product.discount_price
       ? discountPercent(product.price, product.discount_price)
       : null
-  const browseCategoryHref = categoryPath(product.category.slug)
   useTrackProductView(product.id)
 
   const relatedQuery = useQuery({
@@ -276,61 +274,19 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
 
           {purchasePanel}
 
-          <div className="product-hub-detail__lower-grid">
-            <section className="product-detail-related" aria-labelledby="product-related-heading">
-          <div className="product-detail-related__header">
-            <h2 id="product-related-heading" className="product-detail-section-title">
-              Similar products
-            </h2>
-            <Link to={browseCategoryHref} className="product-detail-related__browse">
-              Browse {product.category.name}
-            </Link>
-          </div>
-
-          {relatedQuery.isLoading ? (
-            <div
-              className="products-grid products-grid--skeleton"
-              aria-label="Loading similar products"
-            >
-              {Array.from({ length: 4 }).map((_, index) => (
-                <div key={index} className="product-card-skeleton">
-                  <div className="product-card-skeleton__media" />
-                  <div className="product-card-skeleton__body">
-                    <div className="product-card-skeleton__line product-card-skeleton__line--short" />
-                    <div className="product-card-skeleton__line" />
-                  </div>
+          {/* Similar products are an extra: shown only once there are some, with no heading.
+              While loading, on an error, or with none, nothing is shown here. */}
+          {relatedProducts.length > 0 ? (
+            <div className="product-hub-detail__lower-grid">
+              <section className="product-detail-related" aria-label="Similar products">
+                <div className="products-grid">
+                  {relatedProducts.map((item) => (
+                    <ProductCard key={item.id} product={item} />
+                  ))}
                 </div>
-              ))}
+              </section>
             </div>
-          ) : relatedQuery.isError ? (
-            <ErrorState
-              title="Could not load similar products"
-              description="Try refreshing this section."
-              action={
-                <Button variant="secondary" onClick={() => relatedQuery.refetch()}>
-                  Try again
-                </Button>
-              }
-            />
-          ) : relatedProducts.length === 0 ? (
-            <EmptyState
-              title="No similar products yet"
-              description={`There are no other published products in ${product.category.name} right now.`}
-              action={
-                <Link to="/3d-models" className="ui-button ui-button--secondary">
-                  Browse all products
-                </Link>
-              }
-            />
-          ) : (
-            <div className="products-grid">
-              {relatedProducts.map((item) => (
-                <ProductCard key={item.id} product={item} />
-              ))}
-            </div>
-          )}
-            </section>
-          </div>
+          ) : null}
         </aside>
     </div>
   )
