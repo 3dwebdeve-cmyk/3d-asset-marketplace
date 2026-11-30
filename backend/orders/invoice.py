@@ -44,7 +44,12 @@ def build_invoice_pdf(order: Order) -> bytes:
 
     customer = order.user
     customer_name = (getattr(customer, "full_name", None) or "").strip() or "Customer"
-    customer_email = (getattr(customer, "email", None) or "").strip() or "—"
+    # The email recorded on the order: it stays on the invoice after the account is deleted.
+    customer_email = (
+        (order.customer_email or "").strip()
+        or (getattr(customer, "email", None) or "").strip()
+        or "—"
+    )
 
     story.append(Paragraph("Invoice", styles["Title"]))
     story.append(Spacer(1, 0.15 * inch))

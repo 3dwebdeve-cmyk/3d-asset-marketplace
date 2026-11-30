@@ -214,7 +214,7 @@ export function AdminUsersPage() {
                     <td>{user.email}</td>
                     <td><span className={`users-role users-role--${user.role === 'Administrator' ? 'admin' : user.role === 'Customer' ? 'customer' : 'other'}`}>{user.role}</span></td>
                     <td><span className={`users-verified${user.email_verified ? ' users-verified--yes' : ''}`}>{user.email_verified ? 'Yes' : 'No'}</span></td>
-                    <td><span className={`users-status${user.is_active ? ' users-status--active' : ''}`}>{user.is_active ? 'Active' : 'Inactive'}</span></td>
+                    <td><span className={`users-status${user.is_active ? ' users-status--active' : ''}`}>{user.deleted_at ? 'Deleted' : user.is_active ? 'Active' : 'Inactive'}</span></td>
                     <td>
                       <Link className="users-manage" to={`/console/users/${user.id}`}>
                         Manage

@@ -29,6 +29,7 @@ from accounts.pagination import AdminUserPagination
 from config.api_helpers import domain_error_response
 from accounts.permissions import IsAdministrator
 from accounts.serializers import (
+    AccountDeletionConfirmSerializer,
     ActivityLogSerializer,
     AdminMfaConfirmSerializer,
     AdminMfaSetupSerializer,
@@ -53,6 +54,11 @@ from accounts.serializers import (
     RegisterSerializer,
     UserResponseSerializer,
 )
+from accounts.account_deletion import (
+    AccountDataExportService,
+    AccountDeletionError,
+    AccountDeletionService,
+)
 from accounts.activity_service import ActivityLogService
 from accounts.legal_service import LegalAcceptanceService
 from accounts.security_log import log_admin_action, log_auth_failure
@@ -74,6 +80,9 @@ from accounts.security_notices import (
 from accounts.tokens import admin_session_expired
 from django.db import transaction
 from accounts.throttles import (
+    AccountDataExportRateThrottle,
+    AccountDeletionConfirmRateThrottle,
+    AccountDeletionRequestRateThrottle,
     AdminStepUpRateThrottle,
     AvatarUploadRateThrottle,
     ChangePasswordRateThrottle,
@@ -951,6 +960,72 @@ class AvatarUploadView(APIView):
         profile = ProfileService.clear_avatar(request.user)
         response_serializer = ProfileResponseSerializer(profile)
         return Response(response_serializer.data, status=status.HTTP_200_OK)
+
+
+def _account_deletion_error(exc: AccountDeletionError) -> Response:
+    return Response(
+        {"detail": exc.message, "code": exc.code},
+        status=status.HTTP_400_BAD_REQUEST,
+    )
+
+
+class AccountDeletionRequestView(APIView):
+    """Email the signed-in buyer a link that deletes their account."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [AccountDeletionRequestRateThrottle]
+
+    def post(self, request: Request) -> Response:
+        try:
+            AccountDeletionService.request(request.user)
+        except AccountDeletionError as exc:
+            return _account_deletion_error(exc)
+        return Response(
+            {
+                "detail": (
+                    "We emailed you a link to confirm. Your account is deleted only when you "
+                    "open it. The link expires in 1 hour."
+                )
+            },
+            status=status.HTTP_202_ACCEPTED,
+        )
+
+
+class AccountDeletionConfirmView(APIView):
+    """Open from the emailed link. The link proves the request, so no sign-in is needed."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [AccountDeletionConfirmRateThrottle]
+
+    def post(self, request: Request) -> Response:
+        serializer = AccountDeletionConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            AccountDeletionService.confirm(serializer.validated_data["token"])
+        except AccountDeletionError as exc:
+            return _account_deletion_error(exc)
+        response = Response(
+            {"detail": "Your account has been deleted."},
+            status=status.HTTP_200_OK,
+        )
+        clear_refresh_cookie(response)
+        return response
+
+
+class AccountDataExportView(APIView):
+    """Download everything the site holds about the signed-in buyer, as a JSON file."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [AccountDataExportRateThrottle]
+
+    def get(self, request: Request) -> Response:
+        from django.utils import timezone
+
+        data = AccountDataExportService.build(request.user)
+        filename = f"assethive3d-my-data-{timezone.now():%Y-%m-%d}.json"
+        response = Response(data, status=status.HTTP_200_OK)
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response
 
 
 def _admin_user_error_response(exc: AdminUserError) -> Response:

@@ -210,6 +210,10 @@ class EmailVerificationConfirmSerializer(serializers.Serializer):
     token = serializers.CharField(write_only=True)
 
 
+class AccountDeletionConfirmSerializer(serializers.Serializer):
+    token = serializers.CharField(write_only=True, max_length=512)
+
+
 class PasswordResetRequestSerializer(serializers.Serializer):
     email = serializers.EmailField(max_length=254)
 
@@ -278,6 +282,7 @@ class AdminUserResponseSerializer(serializers.ModelSerializer):
             "email_verified",
             "is_active",
             "is_staff",
+            "deleted_at",
             "created_at",
             "updated_at",
         )

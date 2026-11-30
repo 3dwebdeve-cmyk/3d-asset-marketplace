@@ -1,6 +1,9 @@
 from django.urls import path
 
 from accounts.views import (
+    AccountDataExportView,
+    AccountDeletionConfirmView,
+    AccountDeletionRequestView,
     AdminCurrentUserView,
     AdminLoginView,
     AdminMfaConfirmView,
@@ -61,6 +64,17 @@ urlpatterns = [
     ),
     path("logout/", LogoutView.as_view(), name="logout"),
     path("me/", CurrentUserView.as_view(), name="me"),
+    path(
+        "me/delete-request/",
+        AccountDeletionRequestView.as_view(),
+        name="account-delete-request",
+    ),
+    path(
+        "me/delete-confirm/",
+        AccountDeletionConfirmView.as_view(),
+        name="account-delete-confirm",
+    ),
+    path("me/export/", AccountDataExportView.as_view(), name="account-export"),
     path("admin/me/", AdminCurrentUserView.as_view(), name="admin-me"),
     path("admin/users/", AdminUserListCreateView.as_view(), name="admin-users"),
     path(

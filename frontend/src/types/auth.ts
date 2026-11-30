@@ -157,6 +157,8 @@ export interface AdminUser {
   email_verified: boolean
   is_active: boolean
   is_staff: boolean
+  /** Set when the buyer deleted their own account; the row stays, anonymised, for orders. */
+  deleted_at?: string | null
   created_at: string
   updated_at: string
 }
