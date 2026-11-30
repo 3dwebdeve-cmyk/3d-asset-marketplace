@@ -71,12 +71,6 @@ export function SiteFooter() {
             <Link className="site-footer__link" to="/cookies">
               Cookie Policy
             </Link>
-            <Link className="site-footer__link" to="/contact">
-              Security & support
-            </Link>
-            <Link className="site-footer__link" to="/about">
-              Our Studio
-            </Link>
           </div>
         </nav>
 
