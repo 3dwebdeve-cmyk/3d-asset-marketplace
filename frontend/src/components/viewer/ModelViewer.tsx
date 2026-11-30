@@ -733,7 +733,7 @@ function ModelViewerCanvas({
               <rectAreaLight
                 position={frontRightPosition}
                 rotation={[-frontRightElevation, frontRightYaw, 0, 'YXZ']}
-                intensity={(preset.id === 'small-09' ? 0.52 : 0.14) * brightnessMultiplier}
+                intensity={(preset.id === 'small-09' ? 0.68 : 0.14) * brightnessMultiplier}
                 width={preset.id === 'small-09' ? 12.5 : 2}
                 height={preset.id === 'small-09' ? 8.75 : 2}
               />
