@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { EmailSuggestion } from '../../components/ui/EmailSuggestion'
 import type { Brief } from './LifestyleEnquiryForm'
 import './enquiry-review.css'
 
@@ -81,9 +82,8 @@ export function LifestyleEnquiryReview({ data, onChange, files, onAddFiles, onRe
     <section className="lifestyle-form__section"><h3>06 — CONTACT DETAILS</h3>
       <div className="lifestyle-form__grid">
         <label>Your name <b>*</b>{input('name', 'Your full name', 'text', true)}</label>
-        <label>Email address <b>*</b>{input('email', 'name@company.com', 'email', true)}</label>
+        <label>Email address <b>*</b>{input('email', 'name@company.com', 'email', true)}<EmailSuggestion email={data.email} onAccept={email => onChange('email', email)} /></label>
         <label>Company / brand name{input('company', 'e.g. Studio Brand')}</label>
-        <label>Phone / WhatsApp{input('phone', 'Include your country code', 'tel')}</label>
       </div>
       <label className="lifestyle-form__privacy"><input type="checkbox" required /> I agree to the <Link to="/privacy" target="_blank" rel="noreferrer">Privacy Policy</Link>.</label>
     </section>

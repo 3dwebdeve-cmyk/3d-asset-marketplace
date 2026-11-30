@@ -247,6 +247,11 @@ if _running_tests:
     # instead of ~3. Production never reaches this line.
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 BACKGROUND_JOBS_TEST_EAGER = _running_tests
+# Refuse registration and enquiry emails whose domain cannot receive mail (DNS MX lookup, see
+# accounts/email_checks.py). Off in tests, which use example.com and must not hit the network.
+EMAIL_DOMAIN_CHECK_ENABLED = config(
+    "EMAIL_DOMAIN_CHECK_ENABLED", default=not _running_tests, cast=bool
+)
 
 # Administrator two-factor sign-in (TOTP authenticator app + recovery codes). The test
 # runner defaults it off so unrelated tests can sign admins in with a password; the MFA
@@ -541,13 +546,14 @@ CELERY_TASK_ROUTES = {
     "accounts.send_password_changed": {"queue": "email"},
     "orders.send_payment_receipt": {"queue": "email"},
     "contact.send_submission": {"queue": "email"},
+    "contact.send_acknowledgement": {"queue": "email"},
 }
 
 # Legal document versions required at register + checkout (Phase I).
 # Bump a version string when Terms/Privacy change; clients must re-accept.
 LEGAL_DOCUMENT_VERSIONS = {
     "terms": config("LEGAL_TERMS_VERSION", default="2026-09-18"),
-    "privacy": config("LEGAL_PRIVACY_VERSION", default="2026-09-18"),
+    "privacy": config("LEGAL_PRIVACY_VERSION", default="2026-11-30"),
 }
 # Refund Policy shown at checkout. Not part of LEGAL_DOCUMENT_VERSIONS: buyers agree to it by
 # clicking Buy now / Checkout under the immediate-access notice, and each order records this

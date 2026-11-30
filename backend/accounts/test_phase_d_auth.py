@@ -164,7 +164,7 @@ class VerificationLinkUsesFrontendBaseUrlTests(APITestCase):
                 "password_confirm": "StrongPass123!",
                 "accepted_legal": {
                     "terms": "2026-09-18",
-                    "privacy": "2026-09-18",
+                    "privacy": "2026-11-30",
                 },
             },
             format="json",

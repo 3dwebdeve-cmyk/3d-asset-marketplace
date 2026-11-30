@@ -2,6 +2,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
+from accounts.email_checks import email_problem
 from accounts.models import User, UserProfile
 from accounts.legal_service import LegalAcceptanceError, LegalAcceptanceService
 from accounts.services import (
@@ -19,7 +20,6 @@ class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField(max_length=254)
     password = serializers.CharField(write_only=True, min_length=8, max_length=128)
     password_confirm = serializers.CharField(write_only=True, min_length=8, max_length=128)
-    phone = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
     country = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     accepted_legal = serializers.DictField(
         child=serializers.CharField(max_length=64),
@@ -34,7 +34,11 @@ class RegisterSerializer(serializers.Serializer):
         return normalized
 
     def validate_email(self, value: str) -> str:
-        return value.strip().lower()
+        value = value.strip().lower()
+        problem = email_problem(value)
+        if problem:
+            raise serializers.ValidationError(problem)
+        return value
 
     def validate(self, attrs: dict) -> dict:
         if attrs["password"] != attrs["password_confirm"]:
@@ -65,7 +69,6 @@ class RegisterSerializer(serializers.Serializer):
             full_name=validated_data["full_name"],
             email=validated_data["email"],
             password=validated_data["password"],
-            phone=validated_data.get("phone", ""),
             country=validated_data.get("country", ""),
             accepted_legal=validated_data.get("accepted_legal") or {},
         )
@@ -256,7 +259,6 @@ class UserResponseSerializer(serializers.ModelSerializer):
             "id",
             "full_name",
             "email",
-            "phone",
             "country",
             "avatar",
             "role",
@@ -275,7 +277,6 @@ class AdminUserResponseSerializer(serializers.ModelSerializer):
             "id",
             "full_name",
             "email",
-            "phone",
             "country",
             "avatar",
             "role",
@@ -295,7 +296,6 @@ class AdminUserCreateSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True, min_length=8, max_length=128)
     password_confirm = serializers.CharField(write_only=True, min_length=8, max_length=128)
     role = serializers.ChoiceField(choices=["Customer", "Administrator"])
-    phone = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
     country = serializers.CharField(
         max_length=100, required=False, allow_blank=True, default=""
     )
@@ -330,12 +330,6 @@ class AdminUserUpdateSerializer(serializers.Serializer):
         required=False,
         trim_whitespace=True,
     )
-    phone = serializers.CharField(
-        max_length=20,
-        required=False,
-        allow_blank=True,
-        trim_whitespace=True,
-    )
     country = serializers.CharField(
         max_length=100,
         required=False,
@@ -360,7 +354,6 @@ class ProfileResponseSerializer(serializers.Serializer):
     id = serializers.UUIDField(source="user.id", read_only=True)
     full_name = serializers.CharField(source="user.full_name", read_only=True)
     email = serializers.EmailField(source="user.email", read_only=True)
-    phone = serializers.CharField(source="user.phone", read_only=True)
     role = serializers.CharField(source="user.role.role_name", read_only=True)
     avatar = serializers.URLField(source="user.avatar", read_only=True, allow_blank=True)
     company_name = serializers.CharField(read_only=True)

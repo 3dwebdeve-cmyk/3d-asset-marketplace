@@ -19,7 +19,7 @@ from accounts.models import LegalAcceptance, Role, User
 
 
 @override_settings(
-    LEGAL_DOCUMENT_VERSIONS={"terms": "2026-09-18", "privacy": "2026-09-18"},
+    LEGAL_DOCUMENT_VERSIONS={"terms": "2026-09-18", "privacy": "2026-11-30"},
 )
 class LegalAcceptanceAPITests(APITestCase):
     def setUp(self) -> None:
@@ -41,7 +41,7 @@ class LegalAcceptanceAPITests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(
             response.data["versions"],
-            {"terms": "2026-09-18", "privacy": "2026-09-18"},
+            {"terms": "2026-09-18", "privacy": "2026-11-30"},
         )
 
     def test_register_requires_accepted_legal(self) -> None:
@@ -69,7 +69,7 @@ class LegalAcceptanceAPITests(APITestCase):
                 "password_confirm": self.password,
                 "accepted_legal": {
                     "terms": "2026-09-18",
-                    "privacy": "2026-09-18",
+                    "privacy": "2026-11-30",
                 },
             },
             format="json",
@@ -83,7 +83,7 @@ class LegalAcceptanceAPITests(APITestCase):
         )
         self.assertEqual(
             keys,
-            {("terms", "2026-09-18"), ("privacy", "2026-09-18")},
+            {("terms", "2026-09-18"), ("privacy", "2026-11-30")},
         )
 
     def test_authenticated_accept_records_rows(self) -> None:
@@ -93,7 +93,7 @@ class LegalAcceptanceAPITests(APITestCase):
             {
                 "accepted_legal": {
                     "terms": "2026-09-18",
-                    "privacy": "2026-09-18",
+                    "privacy": "2026-11-30",
                 },
             },
             format="json",
@@ -103,7 +103,7 @@ class LegalAcceptanceAPITests(APITestCase):
         self.assertEqual(LegalAcceptanceService.missing_for_user(self.user), {})
 
 
-VERSIONS = {"terms": "2026-09-18", "privacy": "2026-09-18"}
+VERSIONS = {"terms": "2026-09-18", "privacy": "2026-11-30"}
 
 
 class LegalAcceptanceSurvivesUserDeleteTests(TestCase):
@@ -133,7 +133,7 @@ class LegalAcceptanceSurvivesUserDeleteTests(TestCase):
         rows = LegalAcceptance.objects.filter(user_ref=user_id)
         self.assertEqual(
             set(rows.values_list("document_key", "version")),
-            {("terms", "2026-09-18"), ("privacy", "2026-09-18")},
+            {("terms", "2026-09-18"), ("privacy", "2026-11-30")},
         )
         for row in rows:
             self.assertIsNone(row.user_id)

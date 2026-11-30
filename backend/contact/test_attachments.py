@@ -22,7 +22,7 @@ class ContactAttachmentTests(SimpleTestCase):
         with patch.object(ContactSubmissionView, 'throttle_classes', []), patch('contact.services.enqueue_after_commit') as queue:
             response = ContactSubmissionView.as_view()(request)
         self.assertEqual(response.status_code, 200)
-        args = queue.call_args.args
+        args = queue.call_args_list[0].args  # [1] is the visitor's confirmation
         self.assertEqual(base64.b64decode(args[5][0]['content']), content)
         data = ContactSubmissionData(name=args[1], email=args[2], subject=args[3], message=args[4], attachments=args[5])
         with patch('contact.services.MailLogService.record_queued', return_value='log'), patch('contact.services.MailLogService.mark_sent'):
@@ -64,12 +64,12 @@ class ContactAttachmentTests(SimpleTestCase):
         failed.assert_called_once_with('log', 'provider down')
 
     def test_detail_rows_preserve_multiline_text_and_colons(self):
-        rows = project_detail_rows('Services: Modeling\n\nProject: Chair\nTwo material variants\n\nLinks: https://example.com/model?id=1\n\nPhone: ')
+        rows = project_detail_rows('Services: Modeling\n\nProject: Chair\nTwo material variants\n\nLinks: https://example.com/model?id=1\n\nCompany: ')
         self.assertEqual(rows, [
             {'label': 'Services', 'value': 'Modeling'},
             {'label': 'Project', 'value': 'Chair\nTwo material variants'},
             {'label': 'Links', 'value': 'https://example.com/model?id=1'},
-            {'label': 'Phone', 'value': 'Not specified'},
+            {'label': 'Company', 'value': 'Not specified'},
         ])
         self.assertEqual(project_detail_rows('Please help with my order.'), [{'label': 'Message', 'value': 'Please help with my order.'}])
 

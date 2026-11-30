@@ -47,13 +47,12 @@ beforeEach(() => {
 })
 
 describe('RegisterPage', () => {
-  it('submits phone and country with the rest of the register payload', async () => {
+  it('submits country with the rest of the register payload, and asks for no phone number', async () => {
     const user = userEvent.setup({ delay: null })
     vi.mocked(authApi.registerUser).mockResolvedValue({
       id: 'user-1',
       full_name: 'Ada Lovelace',
       email: 'ada@example.com',
-      phone: '+91 98765 43210',
       country: 'India',
       avatar: '',
       role: 'Customer',
@@ -69,7 +68,7 @@ describe('RegisterPage', () => {
 
     await user.type(screen.getByLabelText(/full name/i), 'Ada Lovelace')
     await user.type(screen.getByLabelText(/email id/i), 'Ada@Example.com')
-    await user.type(screen.getByLabelText(/phone number/i), '+91 98765 43210')
+    expect(screen.queryByLabelText(/phone/i)).not.toBeInTheDocument()
     await user.type(screen.getByLabelText(/country \(optional\)/i), 'India')
     await user.type(screen.getByLabelText(/^password$/i), 'StrongPass123!')
     await user.type(screen.getByLabelText(/confirm password/i), 'StrongPass123!')
@@ -84,11 +83,10 @@ describe('RegisterPage', () => {
       email: 'ada@example.com',
       password: 'StrongPass123!',
       password_confirm: 'StrongPass123!',
-      phone: '+91 98765 43210',
       country: 'India',
       accepted_legal: {
         terms: '2026-09-18',
-        privacy: '2026-09-18',
+        privacy: '2026-11-30',
       },
     })
     expect(screen.getByRole('heading', { name: /check your email/i })).toBeInTheDocument()

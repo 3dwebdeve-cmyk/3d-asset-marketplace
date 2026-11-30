@@ -16,6 +16,7 @@ interface UseRegisterFormResult {
   register: ReturnType<typeof useForm<RegisterFormValues>>['register']
   handleSubmit: ReturnType<typeof useForm<RegisterFormValues>>['handleSubmit']
   watch: ReturnType<typeof useForm<RegisterFormValues>>['watch']
+  setValue: ReturnType<typeof useForm<RegisterFormValues>>['setValue']
   errors: ReturnType<typeof useForm<RegisterFormValues>>['formState']['errors']
   isSubmitting: boolean
   serverError: string | null
@@ -28,6 +29,7 @@ export function useRegisterForm(): UseRegisterFormResult {
     register,
     handleSubmit,
     watch,
+    setValue,
     setError,
     formState: { errors },
   } = useForm<RegisterFormValues>({
@@ -78,7 +80,6 @@ export function useRegisterForm(): UseRegisterFormResult {
       email: parsed.data.email,
       password: parsed.data.password,
       password_confirm: parsed.data.password_confirm,
-      phone: parsed.data.phone?.trim() ?? '',
       country: parsed.data.country?.trim() ?? '',
       accepted_legal: currentAcceptedLegalPayload(),
     })
@@ -88,6 +89,7 @@ export function useRegisterForm(): UseRegisterFormResult {
     register,
     handleSubmit,
     watch,
+    setValue,
     errors,
     isSubmitting: mutation.isPending,
     serverError: mutation.isError

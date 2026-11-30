@@ -38,7 +38,6 @@ export function AdminUserDetailPage() {
     }
     setForm({
       full_name: userQuery.data.full_name,
-      phone: userQuery.data.phone,
       country: userQuery.data.country,
       role: userQuery.data.role as AdminUserUpdatePayload['role'],
       is_active: userQuery.data.is_active,
@@ -119,15 +118,6 @@ export function AdminUserDetailPage() {
             </FormField>
             <FormField id="detail-email" label="Email">
               <Input id="detail-email" value={userQuery.data?.email ?? ''} disabled />
-            </FormField>
-            <FormField id="detail-phone" label="Phone">
-              <Input
-                id="detail-phone"
-                value={form.phone ?? ''}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, phone: event.target.value }))
-                }
-              />
             </FormField>
             <FormField id="detail-country" label="Country">
               <Input

@@ -7,6 +7,7 @@ import { AuthSubmitArrow } from './AuthSubmitArrow'
 import { GoogleSignInButton } from './GoogleSignInButton'
 import { Alert } from '../ui/Alert'
 import { Button } from '../ui/Button'
+import { EmailSuggestion } from '../ui/EmailSuggestion'
 import { useGoogleLogin } from '../../hooks/useGoogleLogin'
 import { isAdministrator } from '../../lib/roles'
 import { PRIVACY_PATH, TERMS_PATH } from '../../lib/legalDocuments'
@@ -42,6 +43,7 @@ export function AuthRegisterPanel({
     register,
     handleSubmit,
     watch,
+    setValue,
     errors,
     isSubmitting,
     serverError,
@@ -176,18 +178,9 @@ export function AuthRegisterPanel({
           aria-describedby={errors.email ? 'auth-register-email-error' : undefined}
           {...register('email')}
         />
-
-        <AuthIconField
-          id="auth-phone"
-          label="Phone Number"
-          type="tel"
-          autoComplete="tel"
-          placeholder="+1 (555) 000-0000"
-          hasError={Boolean(errors.phone)}
-          error={errors.phone?.message}
-          aria-invalid={Boolean(errors.phone)}
-          aria-describedby={errors.phone ? 'auth-phone-error' : undefined}
-          {...register('phone')}
+        <EmailSuggestion
+          email={watch('email') ?? ''}
+          onAccept={(email) => setValue('email', email, { shouldValidate: true })}
         />
 
         <AuthIconField

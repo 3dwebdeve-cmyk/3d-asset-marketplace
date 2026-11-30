@@ -20,14 +20,12 @@ class AdminUserCreateData:
     email: str
     password: str
     role_name: str
-    phone: str = ""
     country: str = ""
 
 
 @dataclass(frozen=True)
 class AdminUserUpdateData:
     full_name: str | None = None
-    phone: str | None = None
     country: str | None = None
     role_name: str | None = None
     is_active: bool | None = None
@@ -89,7 +87,6 @@ class AdminUserService:
             full_name=data.full_name.strip(),
             password=data.password,
             role=role,
-            phone=data.phone.strip(),
             country=data.country.strip(),
             email_verified=True,
         )
@@ -122,10 +119,6 @@ class AdminUserService:
         if data.full_name is not None:
             target.full_name = data.full_name.strip()
             update_fields.append("full_name")
-
-        if data.phone is not None:
-            target.phone = data.phone.strip()
-            update_fields.append("phone")
 
         if data.country is not None:
             target.country = data.country.strip()

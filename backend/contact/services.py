@@ -37,7 +37,7 @@ def project_detail_rows(message: str) -> list[dict[str, str]]:
     """Keep multiline values and URLs intact while separating known brief fields."""
     labels = (
         "Services", "Project", "Specifications", "Links", "Budget", "Delivery",
-        "Company", "Phone", "Purposes", "Output formats", "Delivery date",
+        "Company", "Purposes", "Output formats", "Delivery date",
         "NDA requested", "30% payment acknowledged", "Attached reference files",
     )
     canonical = {label.lower(): label for label in labels}
@@ -128,7 +128,7 @@ class ContactService:
             logger.warning("contact_form_email_skipped reason=no_admin_recipients")
             raise ContactUnavailable()
 
-        from contact.tasks import send_contact_submission_task
+        from contact.tasks import send_contact_acknowledgement_task, send_contact_submission_task
 
         enqueue_after_commit(
             send_contact_submission_task,
@@ -138,7 +138,39 @@ class ContactService:
             data.message,
             data.attachments,
         )
+        # A separate task: if only this one fails, its retries must not send the enquiry twice.
+        enqueue_after_commit(send_contact_acknowledgement_task, data.email)
         return cls.SUCCESS_DETAIL
+
+    @classmethod
+    def acknowledge(cls, email: str) -> None:
+        """Tell the visitor we received the enquiry. Raises on provider failure for retries.
+
+        The text is fixed on purpose: nothing the visitor typed (name, subject, message) goes
+        into it, so the form cannot be used to send someone else an email with spam in it.
+        It also shows whether the address works: a wrong one bounces in the provider's log.
+        """
+        safe_email = cls._safe_email_text(email)
+        subject = "We received your enquiry"
+        context = {"site_url": getattr(settings, "FRONTEND_BASE_URL", "").rstrip("/")}
+        log_id = MailLogService.record_queued(
+            event_type="contact_acknowledgement",
+            recipients=[safe_email],
+            related_object_type="contact",
+            subject=subject,
+        )
+        try:
+            send_text_mail(
+                subject=subject,
+                body=render_text_email("contact/emails/acknowledgement.txt", context),
+                recipients=[safe_email],
+                html_body=render_to_string("contact/emails/acknowledgement.html", context),
+            )
+        except Exception as exc:
+            MailLogService.mark_failed(log_id, str(exc))
+            raise
+        MailLogService.mark_sent(log_id)
+        logger.info("contact_acknowledgement_sent")
 
     @classmethod
     def deliver(cls, data: ContactSubmissionData) -> None:

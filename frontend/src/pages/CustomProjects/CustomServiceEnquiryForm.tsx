@@ -8,7 +8,7 @@ import { ColorField, Choices, MultiChoices } from './LifestyleEnquiryForm'
 import './lifestyle-enquiry.css'
 
 const DRAFT_KEY = 'custom-service-enquiry-draft'
-const EMPTY = { project: '', category: '', assets: '1', purpose: '', usage: '', brief: '', style: '', deliverables: '', software: '', formats: '', dimensions: '', technical: '', compatibility: '', quality: '', preferredFormat: '', color: '', additional: '', name: '', email: '', company: '', phone: '' }
+const EMPTY = { project: '', category: '', assets: '1', purpose: '', usage: '', brief: '', style: '', deliverables: '', software: '', formats: '', dimensions: '', technical: '', compatibility: '', quality: '', preferredFormat: '', color: '', additional: '', name: '', email: '', company: '' }
 type Brief = typeof EMPTY
 function readDraft(): Brief {
   try {
@@ -57,7 +57,6 @@ export function CustomServiceEnquiryForm({ onBack }: { onBack: () => void }) {
     `Background color: ${orNotSpecified(data.color)}`,
     `Additional instructions: ${orNotSpecified(data.additional)}`,
     `Company / brand: ${orNotSpecified(data.company)}`,
-    `Phone / WhatsApp: ${orNotSpecified(data.phone)}`,
     `Reference files to request by email: ${files.map(file => file.name).join(', ') || 'None'}`,
   ].join('\n')
   async function submit(event: FormEvent<HTMLFormElement>) {

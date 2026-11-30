@@ -1,0 +1,8 @@
+Hello,
+
+Thank you for contacting AssetHive3D. We have received your enquiry and will reply to this email address as soon as we can.
+
+You do not need to reply to this message. If you did not send an enquiry, you can ignore this email.
+
+AssetHive3D
+{{ site_url }}

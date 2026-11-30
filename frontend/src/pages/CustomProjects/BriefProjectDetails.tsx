@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { submitContactForm } from '../../api/contactApi'
+import { EmailSuggestion } from '../../components/ui/EmailSuggestion'
 import { getApiErrorMessage } from '../../lib/apiError'
 
 const purposes = ['Marketing renders', 'Marketplace images', 'E-commerce site', 'AR try-on', 'Web 3D viewer', 'Configurator', 'Catalogue or print', 'Video or ad', '3D printing', 'Game or real-time']
@@ -25,6 +26,7 @@ export function BriefProjectDetails({step, setStep, onReset, services}:{step:num
   const [links, setLinks] = useState('')
   const [budget, setBudget] = useState('Not sure yet')
   const [delivery, setDelivery] = useState('Flexible')
+  const [email, setEmail] = useState('')
   const [files, setFiles] = useState<File[]>([])
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
@@ -48,7 +50,7 @@ export function BriefProjectDetails({step, setStep, onReset, services}:{step:num
     setPending(true);setError('')
     try {
       await submitContactForm({name:String(data.get('name')),email:String(data.get('email')),subject:'Custom project enquiry',attachments:files,
-        message:[`Selected services: ${services.map(([title])=>title).join(', ')}`,`Scope of work: ${scope}`,`Specifications and guidelines: ${specs}`,`Purpose: ${purpose.join(', ')}`,`Output formats: ${output.join(', ')}`,`Briefs and links: ${links}`,`Budget range: ${budget}`,`Delivery time: ${delivery}`,`Company: ${data.get('company')}`,`Phone: ${data.get('phone')}`,`NDA requested: ${data.get('nda') ? 'Yes' : 'No'}`,`30% payment acknowledgement: ${data.get('paymentAcknowledged') ? 'Confirmed' : 'Not confirmed'}`].join('\n\n')})
+        message:[`Selected services: ${services.map(([title])=>title).join(', ')}`,`Scope of work: ${scope}`,`Specifications and guidelines: ${specs}`,`Purpose: ${purpose.join(', ')}`,`Output formats: ${output.join(', ')}`,`Briefs and links: ${links}`,`Budget range: ${budget}`,`Delivery time: ${delivery}`,`Company: ${data.get('company')}`,`NDA requested: ${data.get('nda') ? 'Yes' : 'No'}`,`30% payment acknowledgement: ${data.get('paymentAcknowledged') ? 'Confirmed' : 'Not confirmed'}`].join('\n\n')})
       setSent(true)
     } catch(e) {setError(getApiErrorMessage(e, 'We could not send your enquiry. Please try again.'))} finally {setPending(false)}
   }
@@ -68,7 +70,7 @@ export function BriefProjectDetails({step, setStep, onReset, services}:{step:num
         </div>
         <div className="brief-detail-actions"><button type="button" onClick={()=>setStep(0)}>Back</button><button type="button" onClick={()=>{setError('');setStep(2)}}>Continue →</button></div>
       </div>
-      {step===2 && (sent ? <p role="status">Your brief has been sent. A producer will review your project and reply with the next steps.</p> : <form onSubmit={submit}><div className="brief-detail-grid"><label className="brief-detail-field">Name<input name="name" required minLength={2} maxLength={120} autoComplete="name" /></label><label className="brief-detail-field">Email<input type="email" name="email" required autoComplete="email" /></label><label className="brief-detail-field">Company (optional)<input name="company" autoComplete="organization" /></label><label className="brief-detail-field">Phone (optional)<input type="tel" name="phone" autoComplete="tel" /></label></div><label className="brief-detail-consent"><input type="checkbox" name="nda"/>I&rsquo;d like an NDA signed before I share files.</label><label className="brief-detail-consent"><input type="checkbox" name="paymentAcknowledged" required/>I understand work starts once the 30% payment is confirmed.</label><div className="brief-detail-actions"><button type="button" disabled={pending} onClick={()=>setStep(1)}>Back</button><button type="submit" disabled={pending}>{pending?'Sending…':'Send enquiry →'}</button></div></form>)}
+      {step===2 && (sent ? <p role="status">Your brief has been sent. A producer will review your project and reply with the next steps.</p> : <form onSubmit={submit}><div className="brief-detail-grid"><label className="brief-detail-field">Name<input name="name" required minLength={2} maxLength={120} autoComplete="name" /></label><label className="brief-detail-field">Email<input type="email" name="email" required autoComplete="email" value={email} onChange={event=>setEmail(event.target.value)} /><EmailSuggestion email={email} onAccept={setEmail} /></label><label className="brief-detail-field">Company (optional)<input name="company" autoComplete="organization" /></label></div><label className="brief-detail-consent"><input type="checkbox" name="nda"/>I&rsquo;d like an NDA signed before I share files.</label><label className="brief-detail-consent"><input type="checkbox" name="paymentAcknowledged" required/>I understand work starts once the 30% payment is confirmed.</label><div className="brief-detail-actions"><button type="button" disabled={pending} onClick={()=>setStep(1)}>Back</button><button type="submit" disabled={pending}>{pending?'Sending…':'Send enquiry →'}</button></div></form>)}
       {error && <p role="alert" className="brief-detail-error">{error}</p>}
     </div>
   </div>

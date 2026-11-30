@@ -42,6 +42,18 @@ describe('ContactPage', () => {
     expect(screen.getByLabelText(/enquiry type/i)).toHaveValue('Custom 3D Modeling')
   })
 
+  it('offers to fix a mistyped email domain', async () => {
+    const user = userEvent.setup()
+    renderContactPage()
+    const email = screen.getByLabelText(/email address/i)
+
+    await user.type(email, 'alex@gmial.com')
+    await user.click(screen.getByRole('button', { name: 'alex@gmail.com' }))
+
+    expect(email).toHaveValue('alex@gmail.com')
+    expect(screen.queryByText(/did you mean/i)).not.toBeInTheDocument()
+  })
+
   it('renders the enquiry layout and form', () => {
     renderContactPage()
 
@@ -54,7 +66,7 @@ describe('ContactPage', () => {
     expect(screen.getByLabelText(/your name/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/company \/ studio/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/email address/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/^phone/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/phone/i)).not.toBeInTheDocument()
     expect(screen.getByLabelText(/enquiry type/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/^subject/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/your message/i)).toBeInTheDocument()
@@ -102,7 +114,6 @@ describe('ContactPage', () => {
     await user.type(screen.getByLabelText(/your name/i), 'Alex Creator')
     await user.type(screen.getByLabelText(/company \/ studio/i), 'Studio North')
     await user.type(screen.getByLabelText(/email address/i), 'alex@example.com')
-    await user.type(screen.getByLabelText(/^phone/i), '9876543210')
     await user.selectOptions(screen.getByLabelText(/enquiry type/i), 'Custom 3D Modeling')
     await user.type(screen.getByLabelText(/^subject/i), 'Custom project question')
     await user.type(
@@ -126,7 +137,7 @@ describe('ContactPage', () => {
     )
     expect(payload?.message).toContain('Enquiry type: Custom 3D Modeling')
     expect(payload?.message).toContain('Company / Studio: Studio North')
-    expect(payload?.message).toContain('Phone: +91 9876543210')
+    expect(payload?.message).not.toMatch(/phone/i)
     expect(
       await screen.findByText(/message sent — we'll reply by email/i),
     ).toBeInTheDocument()

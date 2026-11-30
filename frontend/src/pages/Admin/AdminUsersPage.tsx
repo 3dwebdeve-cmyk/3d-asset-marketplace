@@ -24,7 +24,6 @@ const emptyCreateForm: AdminUserCreatePayload = {
   password: '',
   password_confirm: '',
   role: 'Customer',
-  phone: '',
   country: '',
 }
 

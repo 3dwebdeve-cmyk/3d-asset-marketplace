@@ -13,7 +13,6 @@ const testProfile: UserProfile = {
   id: testUser.id,
   full_name: testUser.full_name,
   email: testUser.email,
-  phone: testUser.phone,
   role: testUser.role,
   avatar: '',
   company_name: '',
