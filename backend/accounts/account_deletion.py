@@ -222,7 +222,6 @@ class AccountDeletionService:
 
         user.email = f"deleted-{uuid.uuid4().hex}@{DELETED_EMAIL_DOMAIN}"
         user.full_name = FORMER_CUSTOMER_NAME
-        user.phone = ""
         user.country = ""
         user.avatar = ""
         user.google_id = None
@@ -262,7 +261,6 @@ class AccountDataExportService:
                 "id": str(user.pk),
                 "full_name": user.full_name,
                 "email": user.email,
-                "phone": user.phone,
                 "country": user.country,
                 "avatar": user.avatar,
                 "email_verified": user.email_verified,

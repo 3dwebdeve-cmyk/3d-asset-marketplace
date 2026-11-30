@@ -83,7 +83,6 @@ export function LifestyleEnquiryReview({ data, onChange, files, onAddFiles, onRe
         <label>Your name <b>*</b>{input('name', 'Your full name', 'text', true)}</label>
         <label>Email address <b>*</b>{input('email', 'name@company.com', 'email', true)}</label>
         <label>Company / brand name{input('company', 'e.g. Studio Brand')}</label>
-        <label>Phone / WhatsApp{input('phone', 'Include your country code', 'tel')}</label>
       </div>
       <label className="lifestyle-form__privacy"><input type="checkbox" required /> I agree to the <Link to="/privacy" target="_blank" rel="noreferrer">Privacy Policy</Link>.</label>
     </section>

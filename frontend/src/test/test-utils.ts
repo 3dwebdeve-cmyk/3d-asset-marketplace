@@ -44,7 +44,6 @@ export const testUser: AuthUser = {
   id: '11111111-1111-1111-1111-111111111111',
   full_name: 'Test User',
   email: 'test@example.com',
-  phone: '',
   country: 'India',
   avatar: '',
   role: 'Customer',

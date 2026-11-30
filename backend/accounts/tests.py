@@ -57,11 +57,10 @@ class AuthenticationAPITests(APITestCase):
             "email": "New.Customer@Example.com",
             "password": "StrongPass123!",
             "password_confirm": "StrongPass123!",
-            "phone": "",
             "country": "India",
             "accepted_legal": {
                 "terms": "2026-09-18",
-                "privacy": "2026-09-18",
+                "privacy": "2026-11-30",
             },
         }
 
@@ -72,9 +71,32 @@ class AuthenticationAPITests(APITestCase):
         self.assertEqual(response.data["role"], "Customer")
         self.assertFalse(response.data["email_verified"])
         self.assertNotIn("password", response.data)
+        self.assertNotIn("phone", response.data)
         self.assertTrue(User.objects.filter(email="new.customer@example.com").exists())
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("/verify-email/", mail.outbox[0].body)
+
+    def test_register_ignores_a_phone_number_from_an_old_client(self) -> None:
+        # The site no longer collects phone numbers. An old page that still sends one must
+        # register normally, and the number must not be kept anywhere.
+        payload = {
+            "full_name": "Old Client",
+            "email": "old.client@example.com",
+            "password": "StrongPass123!",
+            "password_confirm": "StrongPass123!",
+            "phone": "+91 98765 43210",
+            "accepted_legal": {
+                "terms": "2026-09-18",
+                "privacy": "2026-11-30",
+            },
+        }
+
+        response = self.client.post(self.register_url, payload, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertNotIn("phone", response.data)
+        user = User.objects.get(email="old.client@example.com")
+        self.assertFalse(hasattr(user, "phone"))
 
     def test_register_rejects_duplicate_email(self) -> None:
         payload = {
@@ -84,7 +106,7 @@ class AuthenticationAPITests(APITestCase):
             "password_confirm": "StrongPass123!",
             "accepted_legal": {
                 "terms": "2026-09-18",
-                "privacy": "2026-09-18",
+                "privacy": "2026-11-30",
             },
         }
 
@@ -109,7 +131,7 @@ class AuthenticationAPITests(APITestCase):
             "password_confirm": "DifferentPass123!",
             "accepted_legal": {
                 "terms": "2026-09-18",
-                "privacy": "2026-09-18",
+                "privacy": "2026-11-30",
             },
         }
 

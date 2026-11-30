@@ -57,7 +57,6 @@ const customer = {
   email: 'customer@example.com',
   full_name: 'Ada Customer',
   role: 'Customer' as const,
-  phone: '',
   country: '',
   is_active: true,
   email_verified: true,

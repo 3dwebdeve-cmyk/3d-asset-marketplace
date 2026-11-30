@@ -3,7 +3,7 @@ import { apiClient } from '../api/client'
 /** Bootstrap defaults used by isolated component tests; live app loads the server versions. */
 export const LEGAL_DOCUMENT_VERSIONS = {
   terms: '2026-09-18',
-  privacy: '2026-09-18',
+  privacy: '2026-11-30',
 }
 
 export async function loadLegalDocumentVersions(): Promise<void> {

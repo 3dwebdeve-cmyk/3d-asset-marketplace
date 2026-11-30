@@ -28,7 +28,6 @@ class UserManager(BaseUserManager):
         full_name: str,
         password: str,
         role: Role,
-        phone: str = "",
         country: str = "",
         email_verified: bool = False,
     ) -> "User":
@@ -43,7 +42,6 @@ class UserManager(BaseUserManager):
         user = self.model(
             email=email,
             full_name=full_name.strip(),
-            phone=phone.strip(),
             country=country.strip(),
             role=role,
             email_verified=email_verified,
@@ -57,7 +55,6 @@ class UserManager(BaseUserManager):
         email: str,
         full_name: str,
         password: str,
-        phone: str = "",
         country: str = "",
     ) -> "User":
         role, _ = Role.objects.get_or_create(
@@ -69,7 +66,6 @@ class UserManager(BaseUserManager):
             full_name=full_name,
             password=password,
             role=role,
-            phone=phone,
             country=country,
             email_verified=True,
         )
@@ -84,7 +80,6 @@ class User(AbstractBaseUser, PermissionsMixin):
     full_name = models.CharField(max_length=255)
     email = models.EmailField(unique=True)
     google_id = models.CharField(max_length=255, unique=True, null=True, blank=True)
-    phone = models.CharField(max_length=20, blank=True)
     country = models.CharField(max_length=100, blank=True)
     avatar = models.URLField(blank=True)
     role = models.ForeignKey(Role, on_delete=models.PROTECT, related_name="users")

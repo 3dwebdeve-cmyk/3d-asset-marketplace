@@ -13,7 +13,6 @@ import {
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import '../../styles/marketing.css'
 import { ENQUIRY_TYPES } from './contactSchema'
-import { PhoneCountrySelect } from './PhoneCountrySelect'
 import { useContactForm } from './useContactForm'
 
 const ENQUIRY_TOPICS = [
@@ -124,16 +123,12 @@ export function ContactPage() {
   const {
     register,
     handleSubmit,
-    watch,
-    setValue,
     errors,
     isSubmitting,
     serverError,
     successMessage,
     onSubmit,
   } = useContactForm()
-
-  const selectedPhoneCountryIso = watch('phoneCountryCode')
 
   useDocumentSeo({
     title: CONTACT_SEO.title,
@@ -235,66 +230,28 @@ export function ContactPage() {
                   </FormField>
 
                   <FormField
-                    id="phone"
-                    label={
-                      <>
-                        Phone <span className="form-field__optional">(Optional)</span>
-                      </>
-                    }
-                    error={errors.phone?.message}
+                    id="enquiryType"
+                    label="Enquiry Type *"
+                    error={errors.enquiryType?.message}
                   >
-                    <div
-                      className={`enquiry-phone${errors.phone ? ' enquiry-phone--error' : ''}`}
+                    <select
+                      id="enquiryType"
+                      className={`ui-input enquiry-select${errors.enquiryType ? ' ui-input--error' : ''}`}
+                      aria-invalid={Boolean(errors.enquiryType)}
+                      aria-describedby={errors.enquiryType ? 'enquiryType-error' : undefined}
+                      {...register('enquiryType')}
                     >
-                      <input type="hidden" {...register('phoneCountryCode')} />
-                      <PhoneCountrySelect
-                        id="phoneCountryCode"
-                        value={selectedPhoneCountryIso}
-                        onChange={(iso) =>
-                          setValue('phoneCountryCode', iso, {
-                            shouldDirty: true,
-                            shouldValidate: true,
-                          })
-                        }
-                      />
-                      <span className="enquiry-phone__divider" aria-hidden="true" />
-                      <Input
-                        id="phone"
-                        type="tel"
-                        className="enquiry-phone__input"
-                        autoComplete="tel-national"
-                        placeholder="Enter phone number"
-                        hasError={Boolean(errors.phone)}
-                        aria-invalid={Boolean(errors.phone)}
-                        aria-describedby={errors.phone ? 'phone-error' : undefined}
-                        {...register('phone')}
-                      />
-                    </div>
+                      <option value="" disabled>
+                        Choose an enquiry type
+                      </option>
+                      {ENQUIRY_TYPES.map((type) => (
+                        <option key={type} value={type}>
+                          {type}
+                        </option>
+                      ))}
+                    </select>
                   </FormField>
                 </div>
-
-                <FormField
-                  id="enquiryType"
-                  label="Enquiry Type *"
-                  error={errors.enquiryType?.message}
-                >
-                  <select
-                    id="enquiryType"
-                    className={`ui-input enquiry-select${errors.enquiryType ? ' ui-input--error' : ''}`}
-                    aria-invalid={Boolean(errors.enquiryType)}
-                    aria-describedby={errors.enquiryType ? 'enquiryType-error' : undefined}
-                    {...register('enquiryType')}
-                  >
-                    <option value="" disabled>
-                      Choose an enquiry type
-                    </option>
-                    {ENQUIRY_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </select>
-                </FormField>
 
                 <FormField id="subject" label="Subject *" error={errors.subject?.message}>
                   <Input

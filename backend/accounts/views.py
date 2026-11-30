@@ -1075,7 +1075,6 @@ class AdminUserListCreateView(APIView):
                     email=serializer.validated_data["email"],
                     password=serializer.validated_data["password"],
                     role_name=serializer.validated_data["role"],
-                    phone=serializer.validated_data.get("phone", ""),
                     country=serializer.validated_data.get("country", ""),
                 )
             )
@@ -1097,7 +1096,7 @@ def _changes_account_access(target, validated: dict) -> bool:
     """True when the update changes the role, active status or email verification.
 
     Those decide what the account can do. The console form sends every field on each save, so
-    a value equal to the current one is not a change; name, phone and country edits never ask.
+    a value equal to the current one is not a change; name and country edits never ask.
     """
     role = validated.get("role")
     if role is not None and role != getattr(getattr(target, "role", None), "role_name", None):
@@ -1141,7 +1140,6 @@ class AdminUserDetailView(APIView):
                 target=target,
                 data=AdminUserUpdateData(
                     full_name=serializer.validated_data.get("full_name"),
-                    phone=serializer.validated_data.get("phone"),
                     country=serializer.validated_data.get("country"),
                     role_name=serializer.validated_data.get("role"),
                     is_active=serializer.validated_data.get("is_active"),

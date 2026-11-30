@@ -162,7 +162,6 @@ describe('AuthModal', () => {
       id: 'user-1',
       full_name: 'Ada Lovelace',
       email: 'ada@example.com',
-      phone: '',
       country: '',
       avatar: '',
       role: 'Customer',

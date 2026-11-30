@@ -29,7 +29,7 @@ from config.rollback_rehearsal import (
     STRIPE_PUBLISHABLE_KEY="pk_test_rollback_unit",
     STRIPE_WEBHOOK_SECRET="whsec_rollback_unit",
     E2E_STRIPE_SIMULATE=False,
-    LEGAL_DOCUMENT_VERSIONS={"terms": "2026-09-18", "privacy": "2026-09-18"},
+    LEGAL_DOCUMENT_VERSIONS={"terms": "2026-09-18", "privacy": "2026-11-30"},
     CACHES={
         "default": {
             "BACKEND": "django.core.cache.backends.locmem.LocMemCache",

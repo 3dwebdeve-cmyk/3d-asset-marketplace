@@ -8,7 +8,7 @@ import { ColorField, Choices, MultiChoices } from './LifestyleEnquiryForm'
 import './lifestyle-enquiry.css'
 
 const DRAFT_KEY = 'product-images-enquiry-draft'
-const EMPTY = { project: '', category: '', products: '1', imagesPerProduct: '1', platform: '', types: '', direction: '', style: '', orientation: '', backgroundStyle: '', formats: '', color: '', deadline: '', reflection: '', retouching: '', colorCorrection: '', blending: '', shadow: '', avoid: '', name: '', email: '', company: '', phone: '' }
+const EMPTY = { project: '', category: '', products: '1', imagesPerProduct: '1', platform: '', types: '', direction: '', style: '', orientation: '', backgroundStyle: '', formats: '', color: '', deadline: '', reflection: '', retouching: '', colorCorrection: '', blending: '', shadow: '', avoid: '', name: '', email: '', company: '' }
 type Brief = typeof EMPTY
 function readDraft(): Brief {
   try {
@@ -53,7 +53,7 @@ export function ProductImagesEnquiryForm({ onBack }: { onBack: () => void }) {
     `Reflection required: ${yesNo(data.reflection)}`, `Retouching required: ${yesNo(data.retouching)}`,
     `Color correction required: ${yesNo(data.colorCorrection)}`, `Blending / text required: ${yesNo(data.blending)}`,
     `Shadow required: ${yesNo(data.shadow)}`, `Avoid: ${yesNo(data.avoid)}`,
-    `Company / brand: ${data.company || 'Not specified'}`, `Phone / WhatsApp: ${data.phone || 'Not specified'}`,
+    `Company / brand: ${data.company || 'Not specified'}`, 
     `Reference files to request by email: ${files.map(file => file.name).join(', ') || 'None'}`,
   ].join('\n')
   async function submit(event: FormEvent<HTMLFormElement>) {

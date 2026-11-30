@@ -64,12 +64,12 @@ class ContactAttachmentTests(SimpleTestCase):
         failed.assert_called_once_with('log', 'provider down')
 
     def test_detail_rows_preserve_multiline_text_and_colons(self):
-        rows = project_detail_rows('Services: Modeling\n\nProject: Chair\nTwo material variants\n\nLinks: https://example.com/model?id=1\n\nPhone: ')
+        rows = project_detail_rows('Services: Modeling\n\nProject: Chair\nTwo material variants\n\nLinks: https://example.com/model?id=1\n\nCompany: ')
         self.assertEqual(rows, [
             {'label': 'Services', 'value': 'Modeling'},
             {'label': 'Project', 'value': 'Chair\nTwo material variants'},
             {'label': 'Links', 'value': 'https://example.com/model?id=1'},
-            {'label': 'Phone', 'value': 'Not specified'},
+            {'label': 'Company', 'value': 'Not specified'},
         ])
         self.assertEqual(project_detail_rows('Please help with my order.'), [{'label': 'Message', 'value': 'Please help with my order.'}])
 

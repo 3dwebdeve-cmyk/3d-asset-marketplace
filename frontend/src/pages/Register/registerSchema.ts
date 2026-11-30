@@ -16,7 +16,6 @@ export const registerSchema = z
       .min(8, 'Password must be at least 8 characters.')
       .max(128, 'Password is too long.'),
     password_confirm: z.string().min(1, 'Please confirm your password.'),
-    phone: z.string().trim().max(20, 'Phone number is too long.').optional(),
     country: z.string().trim().max(100, 'Country name is too long.').optional(),
   })
   .refine((data) => data.password === data.password_confirm, {
@@ -31,6 +30,5 @@ export const defaultRegisterValues: RegisterFormValues = {
   email: '',
   password: '',
   password_confirm: '',
-  phone: '',
   country: '',
 }

@@ -84,7 +84,6 @@ class RegistrationData:
     full_name: str
     email: str
     password: str
-    phone: str = ""
     country: str = ""
     accepted_legal: dict[str, str] | None = None
 
@@ -116,7 +115,6 @@ class RegistrationService:
                 id=uuid4(),
                 full_name=data.full_name,
                 email=email,
-                phone=data.phone,
                 country=data.country,
                 role=role,
             )
@@ -126,7 +124,6 @@ class RegistrationService:
             full_name=data.full_name,
             password=data.password,
             role=role,
-            phone=data.phone,
             country=data.country,
             email_verified=False,
         )

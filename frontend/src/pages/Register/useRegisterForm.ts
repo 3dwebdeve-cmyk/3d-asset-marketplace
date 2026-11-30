@@ -78,7 +78,6 @@ export function useRegisterForm(): UseRegisterFormResult {
       email: parsed.data.email,
       password: parsed.data.password,
       password_confirm: parsed.data.password_confirm,
-      phone: parsed.data.phone?.trim() ?? '',
       country: parsed.data.country?.trim() ?? '',
       accepted_legal: currentAcceptedLegalPayload(),
     })

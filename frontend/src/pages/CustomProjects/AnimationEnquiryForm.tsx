@@ -8,7 +8,7 @@ import { ColorField, Choices, MultiChoices } from './LifestyleEnquiryForm'
 import './lifestyle-enquiry.css'
 
 const DRAFT_KEY = 'animation-enquiry-draft'
-const EMPTY = { project: '', category: '', products: '1', durationRange: '', platforms: '', brief: '', motion: '', style: '', voiceOver: '', music: '', textCallouts: '', logoAnimation: '', exactDuration: '', resolution: '', aspect: '', fps: '', loop: '', transparent: '', color: '', formats: '', name: '', email: '', company: '', phone: '' }
+const EMPTY = { project: '', category: '', products: '1', durationRange: '', platforms: '', brief: '', motion: '', style: '', voiceOver: '', music: '', textCallouts: '', logoAnimation: '', exactDuration: '', resolution: '', aspect: '', fps: '', loop: '', transparent: '', color: '', formats: '', name: '', email: '', company: '' }
 type Brief = typeof EMPTY
 function readDraft(): Brief {
   try {
@@ -49,7 +49,7 @@ export function AnimationEnquiryForm({ onBack }: { onBack: () => void }) {
     `Aspect ratio: ${orNotSpecified(data.aspect)}`, `Frame rate: ${orNotSpecified(data.fps)}`,
     `Loop required: ${orNotSpecified(data.loop)}`, `Transparent background: ${orNotSpecified(data.transparent)}`,
     `Background color: ${orNotSpecified(data.color)}`, `Output formats: ${orNotSpecified(data.formats)}`,
-    `Company / brand: ${data.company || 'Not specified'}`, `Phone / WhatsApp: ${data.phone || 'Not specified'}`,
+    `Company / brand: ${data.company || 'Not specified'}`, 
     `Reference files to request by email: ${files.map(file => file.name).join(', ') || 'None'}`,
   ].join('\n')
   async function submit(event: FormEvent<HTMLFormElement>) {

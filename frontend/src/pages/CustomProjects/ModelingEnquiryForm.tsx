@@ -8,7 +8,7 @@ import { ColorField, Choices, MultiChoices } from './LifestyleEnquiryForm'
 import './lifestyle-enquiry.css'
 
 const DRAFT_KEY = 'modeling-enquiry-draft'
-const EMPTY = { project: '', category: '', models: '1', purpose: '', software: '', brief: '', geometry: '', formats: '', texturing: '', uvMapping: '', pbr: '', rigging: '', animation: '', webOptimised: '', dimensions: '', polygons: '', color: '', textureResolution: '', naming: '', realScale: '', separateMeshes: '', lod: '', draco: '', name: '', email: '', company: '', phone: '' }
+const EMPTY = { project: '', category: '', models: '1', purpose: '', software: '', brief: '', geometry: '', formats: '', texturing: '', uvMapping: '', pbr: '', rigging: '', animation: '', webOptimised: '', dimensions: '', polygons: '', color: '', textureResolution: '', naming: '', realScale: '', separateMeshes: '', lod: '', draco: '', name: '', email: '', company: '' }
 type Brief = typeof EMPTY
 function readDraft(): Brief {
   try {
@@ -52,7 +52,7 @@ export function ModelingEnquiryForm({ onBack }: { onBack: () => void }) {
     `Naming convention: ${orNotSpecified(data.naming)}`, `Real-world scale required: ${orNotSpecified(data.realScale)}`,
     `Separate meshes required: ${orNotSpecified(data.separateMeshes)}`, `LOD required: ${orNotSpecified(data.lod)}`,
     `Draco / web compression: ${orNotSpecified(data.draco)}`,
-    `Company / brand: ${data.company || 'Not specified'}`, `Phone / WhatsApp: ${data.phone || 'Not specified'}`,
+    `Company / brand: ${data.company || 'Not specified'}`, 
     `Reference files to request by email: ${files.map(file => file.name).join(', ') || 'None'}`,
   ].join('\n')
   async function submit(event: FormEvent<HTMLFormElement>) {

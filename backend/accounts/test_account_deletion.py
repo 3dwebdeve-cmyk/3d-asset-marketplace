@@ -49,7 +49,6 @@ class AccountDeletionTestBase(APITestCase):
             password=PASSWORD,
             role=role or self.customer_role,
             country="India",
-            phone="+911234567890",
             email_verified=True,
         )
         if is_staff:
@@ -177,7 +176,7 @@ class AccountDeletionConfirmTests(AccountDeletionTestBase):
         user = User.objects.get(pk=self.user.pk)
         self.assertTrue(user.email.endswith("@deleted.invalid"))
         self.assertEqual(user.full_name, "Former customer")
-        self.assertEqual((user.phone, user.country, user.avatar), ("", "", ""))
+        self.assertEqual((user.country, user.avatar), ("", ""))
         self.assertIsNone(user.google_id)
         self.assertFalse(user.has_usable_password())
         self.assertFalse(user.is_active)

@@ -90,7 +90,7 @@ class RegistrationNoticeTests(APITestCase):
             "email": "already@example.com",
             "password": "StrongPass123!",
             "password_confirm": "StrongPass123!",
-            "accepted_legal": {"terms": "2026-09-18", "privacy": "2026-09-18"},
+            "accepted_legal": {"terms": "2026-09-18", "privacy": "2026-11-30"},
         }
         mail.outbox.clear()
         with patch("accounts.services.make_password") as hasher:
