@@ -500,7 +500,7 @@ what they own. Old orders keep every package.
   check ownership per `(product, kind)`.
 - Stripe line names use the title.
 - Invoices and licences: one per `OrderItem`, with the package label.
-- Coupons: see Decision D4.
+- Coupons: removed from the site (see Decision D4).
 
 ### 4.4 Downloads
 - `DownloadService.list_entitlements`, `downloadable_product_files`, `stream_product_file`: list
@@ -673,7 +673,7 @@ Whole File; no GLB).
 | D1 | The import **creates** every new category automatically, hidden and pending; nobody adds categories by hand. Approve puts it live. Merge fixes typos. Reject is a safety net only: it deletes an empty category, and keeps a category with models hidden, with those models blocked in QA and the reason shown. |
 | D2 | A category switched off on purpose is never revived: refuse with `category_inactive` ("the category for this code is switched off in /console"). |
 | D3 | Everything stays on `feature/packages` until all phases are done; the user merges it into `main` last. |
-| D4 | Coupons apply to each package line. |
+| D4 | Coupons apply to each package line. *Superseded: the coupons feature was removed on 2026-10-14 and its app deleted later.* |
 | D5 | No upgrade pricing: an owned package cannot be bought again, and Whole File is a separate line at its full price. |
 | D6 | The migration gives a paid product still at the 0.00 placeholder (draft, pending review, waiting for price, rejected) an **unpriced** Whole File package; free (`free-models/`) products get 0. |
 | D7 | Only the five package zips are expected. Any other zip in an upload is not imported: the row warns `extra_file_skipped` and the model's QA notes name the file, so the admin can add it by hand (Media → Packages, with one of the five kinds). Built in Phase 2's import. Older files without a kind (F1, added in the console before packages) are still delivered with Whole File in Phase 4, so no buyer loses a file. |
@@ -760,7 +760,7 @@ D7 (extra files) was answered on 2026-11-16; see Decisions above.
 | D1 | What does **Reject** do to a pending category? | PKG §3b: it stays hidden; its models stay in QA, cannot be approved, and the Imports panel says why. CAT §4: it deletes the category, only when it has no products (otherwise 400 "Merge it into another category or delete its products first"). | Combine them: with no products, delete it; with products, mark it rejected (hidden). Its models stay in QA, blocked, with the reason shown. Needs a `rejected` state (or `pending_approval` + a `rejected_at`). |
 | D2 | A category with this code (or name) exists but an admin **turned it off** on purpose (inactive, not pending). | CAT: keep refusing with `category_unmapped`, never revive it silently. PKG: silent on this. | Refuse with a new reason `category_inactive` ("the category for this code is switched off in /console"), so it is not confused with "not found". |
 | D3 | When may it be merged into `main`? | Phase 2 alone already fixes "models not reaching the admin", and its publish rule means nothing unpriced can go live. But until Phase 3 ships, the old Pricing page cannot publish **any** model waiting for a price. | Merge after Phase 2 if you need models in QA now and can pause publishing for a few days. Otherwise merge after Phase 4. |
-| D4 | **Coupons** on package lines | Not in either prompt. | A coupon applies to each package line, as it does to a product line today. |
+| D4 | **Coupons** on package lines | Not in either prompt. | A coupon applies to each package line, as it does to a product line today. *Superseded: coupons were removed on 2026-10-14.* |
 | D5 | **Upgrades**: a buyer who owns GLB Only and wants Whole File | PKG: an owned package cannot be bought again; Whole File is a separate, not-owned line at full price. | Keep PKG's rule (full Whole File price, no difference pricing) for now. |
 | D6 | Migration: paid products still at the 0.00 placeholder (`awaiting_price`) | PKG says copy the product price into the `whole` row. | Copy `null` instead of 0.00 for paid products, so they show as "needs a price" on the Pricing page. Free products get 0. |
 
