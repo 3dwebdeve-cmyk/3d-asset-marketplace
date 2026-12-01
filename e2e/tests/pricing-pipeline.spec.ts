@@ -332,16 +332,6 @@ test.describe('admin pricing pipeline', () => {
     await expect(summary).toBeInViewport()
     await summary.getByRole('button', { name: 'Cancel' }).click()
   })
-})
-
-test.describe('pricing pages at phone width', () => {
-  test.use({ viewport: { width: 390, height: 844 } })
-
-  async function expectNoHorizontalScroll(page: Page) {
-    // A string expression: the e2e tsconfig has no DOM types.
-    const overflow = await page.evaluate<number>('document.documentElement.scrollWidth - window.innerWidth')
-    expect(overflow, 'page is wider than the screen').toBeLessThanOrEqual(1)
-  }
 
   test('7. Sales: create a running sale, buyers see it on /sales and the product, then end it', async ({ adminPage: page }) => {
     const errors = watchConsole(page)
@@ -392,6 +382,16 @@ test.describe('pricing pages at phone width', () => {
     await expect(pricingRow(page, LIVE.sku)).not.toContainText('On sale')
     reportConsole(errors)
   })
+})
+
+test.describe('pricing pages at phone width', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  async function expectNoHorizontalScroll(page: Page) {
+    // A string expression: the e2e tsconfig has no DOM types.
+    const overflow = await page.evaluate<number>('document.documentElement.scrollWidth - window.innerWidth')
+    expect(overflow, 'page is wider than the screen').toBeLessThanOrEqual(1)
+  }
 
   test('Pricing page fits a 390px screen', async ({ adminPage: page }) => {
     await openPricing(page, 'live')

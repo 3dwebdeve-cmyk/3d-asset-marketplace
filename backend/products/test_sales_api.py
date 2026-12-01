@@ -525,3 +525,16 @@ class SalesApiTests(APITestCase):
             self.client.get(reverse("sales:sale-models", args=[later_id])).status_code,
             status.HTTP_404_NOT_FOUND,
         )
+
+    def test_the_public_sale_lists_are_never_served_stale(self) -> None:
+        """A cached empty list would hide a sale that just started (banner and /sales)."""
+        sale_id = self._create([self._model("Chair")], name="Annual Sale").data["sale"]["id"]
+        self.client.credentials()
+        for url in (reverse("sales:sale-list"), reverse("sales:sale-models", args=[sale_id])):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response["Cache-Control"], "public, no-cache")
+                self.assertTrue(response.has_header("ETag"))
+        # Product pages keep the short catalog cache.
+        listing = self.client.get(reverse("products:product-list"))
+        self.assertIn("max-age=30", listing["Cache-Control"])

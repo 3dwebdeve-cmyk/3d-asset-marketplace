@@ -16,7 +16,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from config.http_cache import PublicCatalogCacheMixin
+from config.http_cache import PUBLIC_REVALIDATE_CACHE_CONTROL, PublicCatalogCacheMixin
 from products.models import Product, Sale
 from products.pagination import ProductPagination
 from products.serializers import ProductListPublicSerializer
@@ -45,6 +45,8 @@ def running_sales(now):
 
 class PublicSaleListView(PublicCatalogCacheMixin, APIView):
     permission_classes = [AllowAny]
+    # A sale that starts or ends shows at once (banner, /sales), never a cached old list.
+    public_cache_control = PUBLIC_REVALIDATE_CACHE_CONTROL
 
     def get(self, request: Request) -> Response:
         now = timezone.now()
@@ -63,6 +65,7 @@ class PublicSaleListView(PublicCatalogCacheMixin, APIView):
 
 class PublicSaleModelsView(PublicCatalogCacheMixin, APIView):
     permission_classes = [AllowAny]
+    public_cache_control = PUBLIC_REVALIDATE_CACHE_CONTROL
     pagination_class = ProductPagination
 
     def get(self, request: Request, sale_id: UUID) -> Response:
