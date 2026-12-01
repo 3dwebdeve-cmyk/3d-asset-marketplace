@@ -12,10 +12,9 @@ const DOWNLOADS_PER_PURCHASE = 5
 
 const link = (to: string, text: string) => <Link className="auth-link" to={to}>{text}</Link>
 
-const FAQ_GROUPS: { title: string; description: string; icon: string; items: { question: string; answer: ReactNode }[] }[] = [
+const FAQ_GROUPS: { title: string; icon: string; items: { question: string; answer: ReactNode }[] }[] = [
   {
     title: 'Buying and payment',
-    description: 'Questions about accounts, payments, packages, and invoices.',
     icon: 'M3 9h18M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z',
     items: [
       {
@@ -38,7 +37,6 @@ const FAQ_GROUPS: { title: string; description: string; icon: string; items: { q
   },
   {
     title: 'Downloads and files',
-    description: 'Questions about accessing, downloading, and file formats.',
     icon: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
     items: [
       {
@@ -61,7 +59,6 @@ const FAQ_GROUPS: { title: string; description: string; icon: string; items: { q
   },
   {
     title: 'Licenses',
-    description: 'Usage rights and license certificates.',
     icon: 'M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5',
     items: [
       {
@@ -80,7 +77,6 @@ const FAQ_GROUPS: { title: string; description: string; icon: string; items: { q
   },
   {
     title: 'Refunds',
-    description: 'Refund eligibility and how to submit a request.',
     icon: 'M4 4v6h6M4 10a8 8 0 1 1 2 8',
     items: [
       {
@@ -95,7 +91,6 @@ const FAQ_GROUPS: { title: string; description: string; icon: string; items: { q
   },
   {
     title: 'Your account',
-    description: 'Passwords, account data, and reviews.',
     icon: 'M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
     items: [
       {
@@ -114,7 +109,6 @@ const FAQ_GROUPS: { title: string; description: string; icon: string; items: { q
   },
   {
     title: 'Custom projects',
-    description: 'Custom models, renders, and project enquiries.',
     icon: 'm12 3 9 5v8l-9 5-9-5V8l9-5Zm-9 5 9 5 9-5m-9 5v8',
     items: [
       {
@@ -140,16 +134,7 @@ function FaqIcon({ path }: { path: string }) {
 export function FaqPage() {
   useDocumentSeo({ title: FAQ_SEO.title, canonicalPath: FAQ_PATH, description: FAQ_SEO.description })
   const [category, setCategory] = useState('')
-  const [searchInput, setSearchInput] = useState('')
-  const [query, setQuery] = useState('')
   const visibleGroups = FAQ_GROUPS.filter((group) => !category || category === group.title)
-    .map((group) => ({
-      ...group,
-      items: group.items.filter(({ question }) =>
-        `${group.title} ${group.description} ${question}`.toLowerCase().includes(query),
-      ),
-    }))
-    .filter((group) => group.items.length > 0)
 
   return (
     <main className="faq-page">
@@ -157,20 +142,7 @@ export function FaqPage() {
         <header className="faq-page__intro">
           <p className="faq-page__eyebrow">Help Center</p>
           <h1>Frequently asked questions</h1>
-          <p>Find quick answers to common questions about buying, downloads, licenses, and more on AssetHive3D.</p>
         </header>
-
-        <form className="faq-page__search" role="search" aria-label="FAQ search" onSubmit={(event) => {
-          event.preventDefault()
-          setQuery(searchInput.trim().toLowerCase())
-        }}>
-          <FaqIcon path="M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z" />
-          <input type="search" aria-label="Search questions or topics" placeholder="Search for a question or topic..." value={searchInput} onChange={(event) => {
-            setSearchInput(event.target.value)
-            if (!event.target.value.trim()) setQuery('')
-          }} />
-          <button className="faq-page__action" type="submit">Search</button>
-        </form>
 
         <div className="faq-page__categories" role="group" aria-label="FAQ categories">
           <button type="button" aria-pressed={!category} onClick={() => setCategory('')}>All questions</button>
@@ -197,7 +169,6 @@ export function FaqPage() {
             </section>
           ))}
         </div>
-        {visibleGroups.length === 0 && <p className="faq-page__empty" role="status">No matching questions. Try another search or category.</p>}
 
         <section className="faq-page__support">
           <span className="faq-page__icon"><FaqIcon path="M4 13v-2a8 8 0 0 1 16 0v2m-16 0h3v6H4a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2Zm16 0h-3v6h3a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2Zm0 6c0 2-3 3-8 3" /></span>

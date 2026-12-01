@@ -21,7 +21,7 @@
   line-height: 1.15;
 }
 
-.faq-page__intro p,
+.faq-page__eyebrow,
 .faq-page__support p {
   margin: 0;
   color: #465167;
@@ -46,31 +46,6 @@
 
 .faq-page svg { width: 1.35em; height: 1.35em; flex: none; }
 
-.faq-page__search {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  width: min(100%, 37rem);
-  margin: 1.2rem auto 1rem;
-  padding: 0.25rem 0.25rem 0.25rem 0.85rem;
-  border: 1px solid #aebcd0;
-  border-radius: 0.85rem;
-  color: #526078;
-}
-
-.faq-page__search input {
-  flex: 1;
-  min-width: 0;
-  padding: 0.45rem 0.1rem;
-  border: 0;
-  background: transparent;
-  color: #101522;
-  font: inherit;
-  font-size: 0.85rem;
-}
-
-.faq-page__search button { border-radius: 0.7rem; font-size: 0.85rem; }
-
 .faq-page__action {
   display: inline-flex;
   align-items: center;
@@ -94,6 +69,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
+  margin-top: 1.25rem;
 }
 
 .faq-page__categories button {
@@ -182,7 +158,6 @@
 .faq-page__item[open] summary::after { transform: translateY(0.12rem) rotate(225deg); }
 .faq-page__item p { margin: 0 0 0.75rem; color: #465167; font-size: 0.9rem; }
 
-.faq-page__empty { padding: 1rem; text-align: center; color: #465167; }
 .faq-page__support {
   flex-wrap: wrap;
   margin-top: 2rem;
