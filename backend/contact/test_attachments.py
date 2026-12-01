@@ -10,10 +10,72 @@ from contact.services import ContactService, ContactSubmissionData, project_deta
 from contact.views import ContactSubmissionView
 from contact.serializers import ContactSubmissionSerializer
 
+PNG = b'\x89PNG\r\n\x1a\n'
+
+
+def zip_of(*files, encrypted=False):
+    buffer = BytesIO()
+    with ZipFile(buffer, 'w') as archive:
+        for name, content in files:
+            archive.writestr(name, content)
+    data = bytearray(buffer.getvalue())
+    if encrypted:  # zipfile cannot write encrypted entries, so set the flag of the first one
+        data[6] |= 0x1
+        data[data.find(b'PK\x01\x02') + 8] |= 0x1
+    return bytes(data)
+
+
+def attachment_errors(*files):
+    serializer = ContactSubmissionSerializer(data={'name': 'Alex Creator', 'email': 'alex@example.com', 'subject': 'Project enquiry', 'message': 'Please render a chair.', 'attachments': list(files)})
+    serializer.is_valid()
+    return ' '.join(serializer.errors.get('attachments', [])) or None
+
+
+class AttachmentContentTests(SimpleTestCase):
+    """No virus scanner on purpose: files must be what their names say, and hide no programs."""
+
+    def test_real_files_are_accepted(self):
+        self.assertIsNone(attachment_errors(
+            SimpleUploadedFile('chair.png', PNG + b'pixels'),
+            SimpleUploadedFile('photo.webp', b'RIFF\x00\x00\x00\x00WEBPVP8 '),
+            SimpleUploadedFile('drawing.pdf', b'%PDF-1.7\n1 0 obj << /Type /Catalog >>'),
+            SimpleUploadedFile('chair.obj', b'# chair\nv 0 0 0\n'),
+            SimpleUploadedFile('refs.zip', zip_of(('front.png', PNG), ('notes/specs.pdf', b'%PDF-1.4'))),
+        ))
+
+    def test_refused_files_say_why(self):
+        cases = [
+            (SimpleUploadedFile('chair.png', b'not an image'), 'is not really a PNG file'),
+            (SimpleUploadedFile('chair.obj', b'MZ\x90\x00 program'), 'is a program'),
+            (SimpleUploadedFile('specs.pdf', b'%PDF-1.7 << /OpenAction << /S /JavaScript >> >>'), 'plain PDF'),
+            (SimpleUploadedFile('specs.pdf', b'%PDF-1.7 << /Type /EmbeddedFile >>'), 'plain PDF'),
+            (SimpleUploadedFile('refs.zip', zip_of(('setup.exe', b'MZ'))), 'contains setup.exe'),
+            (SimpleUploadedFile('refs.zip', zip_of(('inner.zip', b'PK\x05\x06'))), 'contains inner.zip'),
+            (SimpleUploadedFile('refs.zip', zip_of(('chair.png', b'MZ renamed'))), 'contains a program'),
+            (SimpleUploadedFile('refs.zip', zip_of(('../chair.png', PNG))), 'unsafe folder names'),
+            (SimpleUploadedFile('refs.zip', zip_of(('chair.png', PNG), encrypted=True)), 'password-protected'),
+            (SimpleUploadedFile('refs.zip', b'PK\x03\x04 broken'), 'not a valid ZIP'),
+        ]
+        for upload, reason in cases:
+            with self.subTest(upload.name, reason=reason):
+                self.assertIn(reason, attachment_errors(upload) or '')
+
+    @patch('contact.attachment_checks.ZIP_MAX_UNPACKED_BYTES', 1000)
+    def test_zip_that_unpacks_too_large_is_refused(self):
+        self.assertIn('too large when unpacked', attachment_errors(
+            SimpleUploadedFile('refs.zip', zip_of(('big.png', PNG + b'\x00' * 5000))),
+        ))
+
+    def test_checked_file_is_left_at_its_start(self):
+        upload = SimpleUploadedFile('chair.png', PNG + b'pixels')
+        self.assertIsNone(attachment_errors(upload))
+        self.assertEqual(upload.read(), PNG + b'pixels')
+
+
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend', CONTACT_ADMIN_RECIPIENTS='3dwebdeve@gmail.com')
 class ContactAttachmentTests(SimpleTestCase):
     def test_upload_survives_queue_and_is_attached_to_formatted_email(self):
-        content = b'reference-image-content'
+        content = PNG + b'reference-image-content'
         request = APIRequestFactory().post('/api/v1/contact/', {
             'name': 'Alex Creator', 'email': 'alex@example.com', 'subject': 'Hive Studio: Product renders',
             'message': 'Project: Chair renders\n\nSpecifications: <script>alert(1)</script>',
