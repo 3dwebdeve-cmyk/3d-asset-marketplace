@@ -164,7 +164,7 @@ export function AdminDashboardPage() {
             </article>
           </div>
 
-          <section className="admin-dashboard__section" aria-labelledby="live-categories-title">
+          <section className="admin-dashboard__section admin-dashboard__categories" aria-labelledby="live-categories-title">
             <div className="admin-dashboard__section-head">
               <h2 id="live-categories-title">Live categories and product counts</h2>
               <label className="admin-dashboard__search">
