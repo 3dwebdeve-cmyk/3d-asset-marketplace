@@ -13,6 +13,7 @@ from django.core.management.base import BaseCommand
 from django.db import close_old_connections
 
 from monitoring.alerts import send_due_alerts
+from monitoring.checks import record_heartbeat, run_checks, update_incidents
 
 logger = logging.getLogger("monitoring.loop")
 
@@ -20,7 +21,12 @@ INTERVAL_SECONDS = 60
 
 
 def monitor_steps():
-    return [("error_alerts", send_due_alerts)]
+    # Checks first: after a database outage the heartbeat must see that incident already saved.
+    return [
+        ("health_checks", lambda: update_incidents(run_checks())),
+        ("heartbeat", record_heartbeat),
+        ("error_alerts", send_due_alerts),
+    ]
 
 
 def run_cycle() -> dict[str, bool]:

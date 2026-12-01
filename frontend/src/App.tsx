@@ -177,6 +177,12 @@ const AdminErrorsPage = lazy(() =>
   })),
 )
 
+const AdminStatusPage = lazy(() =>
+  import('./pages/Admin/AdminStatusPage').then((module) => ({
+    default: module.AdminStatusPage,
+  })),
+)
+
 const AdminCategoriesPage = lazy(() =>
   import('./pages/Admin/AdminCategoriesPage').then((module) => ({
     default: module.AdminCategoriesPage,
@@ -452,6 +458,7 @@ function AppRoutes() {
               <Route path={`${ADMIN_BASE}/users/:userId`} element={<AdminUserDetailPage />} />
               <Route path={`${ADMIN_BASE}/security`} element={<AdminSecurityPage />} />
               <Route path={`${ADMIN_BASE}/errors`} element={<AdminErrorsPage />} />
+              <Route path={`${ADMIN_BASE}/status`} element={<AdminStatusPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

@@ -28,3 +28,18 @@ class ErrorGroup(models.Model):
 
     def __str__(self) -> str:
         return f"{self.title} ({self.count})"
+
+
+class Incident(models.Model):
+    """A period when a health check failed (or the backend was not running at all)."""
+
+    kind = models.CharField(max_length=32)  # a key of monitoring.checks.LABELS
+    started_at = models.DateTimeField(db_index=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    detail = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+
+    def __str__(self) -> str:
+        return f"{self.kind} from {self.started_at:%Y-%m-%d %H:%M}"

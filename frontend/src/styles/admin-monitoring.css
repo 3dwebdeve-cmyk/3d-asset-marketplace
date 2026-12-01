@@ -29,3 +29,35 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.admin-monitoring__checks,
+.admin-monitoring__uptime {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-monitoring__checks li,
+.admin-monitoring__uptime div {
+  padding: 0.85rem 1rem;
+  border: 1px solid #dbe3ee;
+  border-radius: 8px;
+}
+
+.admin-monitoring__ok {
+  color: #15803d;
+  font-weight: 600;
+}
+
+.admin-monitoring__problem {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.admin-monitoring__uptime strong {
+  display: block;
+  font-size: 1.5rem;
+}

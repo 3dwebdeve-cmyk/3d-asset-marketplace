@@ -27,3 +27,14 @@ export async function getSiteError(id: number): Promise<SiteErrorDetail> {
 export async function setSiteErrorStatus(id: number, action: 'resolve' | 'reopen'): Promise<SiteErrorDetail> {
   return (await apiClient.post<SiteErrorDetail>(`/api/v1/admin/monitoring/errors/${id}/`, { action })).data
 }
+
+export interface SiteStatus {
+  checks: Array<{ check: string; label: string; problem: string | null }>
+  uptime: { day: number; week: number; month: number }
+  last_heartbeat: string | null
+  incidents: Array<{ id: number; check: string; label: string; started_at: string; ended_at: string | null; detail: string }>
+}
+
+export async function getSiteStatus(): Promise<SiteStatus> {
+  return (await apiClient.get<SiteStatus>('/api/v1/admin/monitoring/status/')).data
+}
