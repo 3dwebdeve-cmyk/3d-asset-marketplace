@@ -51,6 +51,7 @@ function row(id: string, name: string, overrides: Partial<PricingRow> = {}): Pri
     buyer_pays: '0.00',
     packages: [glb(), environment()],
     single_zip: false,
+    sale: null,
     import_batch_id: 'batch-1',
     created_at: '2026-11-10T00:00:00Z',
     ...overrides,
@@ -514,5 +515,28 @@ describe('AdminPricingPage', () => {
 
     expect(await screen.findByRole('button', { name: 'Edit prices of Live Lamp' })).toBeInTheDocument()
     expect(vi.mocked(pricingApi.listPricingModels).mock.calls.length).toBeGreaterThan(calls)
+  })
+
+  it('shows the sale a live model is in and its new sale price in the confirm', async () => {
+    const user = userEvent.setup()
+    vi.mocked(pricingApi.listPricingModels).mockImplementation(async () => ({
+      count: 1, next: null, previous: null,
+      results: [row('9', 'Live Lamp', {
+        status: 'published', packages: [environment('20.00')], price: '20.00',
+        sale: { id: 's1', name: 'Annual Sale', percent: 25, status: 'running' },
+      })],
+    }))
+    renderPage('/console/pricing?tab=live')
+
+    expect(await screen.findByText('On sale: Annual Sale −25%')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit prices of Live Lamp' }))
+    const input = screen.getByLabelText('With Environment price for Live Lamp')
+    await user.clear(input)
+    await user.type(input, '45')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    const confirm = screen.getByRole('group', { name: /change prices for live lamp/i })
+    expect(confirm).toHaveTextContent('With Environment: $20 → $45 · sale $34')
+    expect(confirm).toHaveTextContent('stays in “Annual Sale” at 25% off')
   })
 })

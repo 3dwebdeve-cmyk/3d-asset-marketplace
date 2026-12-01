@@ -112,7 +112,7 @@ class ProductUpdateData:
 class ProductService(ProductMediaService):
     @classmethod
     def _base_queryset(cls) -> QuerySet[Product]:
-        return Product.objects.select_related("category", "reviewed_by").prefetch_related(
+        return Product.objects.select_related("category", "reviewed_by", "sale").prefetch_related(
             Prefetch("images", queryset=ProductImage.objects.order_by("display_order")),
             Prefetch("files", queryset=ProductFile.objects.order_by("-is_preview")),
         )
@@ -136,7 +136,7 @@ class ProductService(ProductMediaService):
         # Public list responses do not serialize images or files.
         # Defer heavy detail/admin-only columns to shrink list payload SQL.
         queryset = (
-            Product.objects.select_related("category")
+            Product.objects.select_related("category", "sale")
             .prefetch_related(
                 Prefetch(
                     "files",
@@ -148,6 +148,7 @@ class ProductService(ProductMediaService):
                         "package_kind",
                         "price",
                         "discount_price",
+                        "discount_starts_at",
                         "discount_ends_at",
                     ),
                     to_attr="filter_files",
@@ -768,7 +769,16 @@ class ProductService(ProductMediaService):
                     None,
                     None,
                 )
-                package.save(update_fields=["price", "discount_price", "discount_ends_at", "updated_at"])
+                package.discount_starts_at = None
+                package.save(
+                    update_fields=[
+                        "price",
+                        "discount_price",
+                        "discount_starts_at",
+                        "discount_ends_at",
+                        "updated_at",
+                    ]
+                )
             sync_summary_price(product)
             cls._validate_status_transition(product.status, new_status)
             cls._validate_publish_ready(product, require_sku=True)

@@ -616,6 +616,11 @@ export function AdminPricingPage() {
                         <Link to={`/console/products/${row.id}`}>{row.name}</Link>
                         <div className="home-page__subtitle">{row.sku ?? '—'}</div>
                         {row.pending_update ? <span className="admin-live-update-badge">Update in QA</span> : null}
+                        {row.sale ? (
+                          <span className="admin-live-update-badge">
+                            {row.sale.status === 'running' ? 'On sale' : 'Sale scheduled'}: {row.sale.name} −{row.sale.percent}%
+                          </span>
+                        ) : null}
                       </td>
                       <td>{row.category.name}</td>
                       <td>{row.polygon_count?.toLocaleString() ?? '—'}</td>

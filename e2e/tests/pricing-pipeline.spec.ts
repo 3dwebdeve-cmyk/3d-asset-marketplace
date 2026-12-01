@@ -45,6 +45,11 @@ const WAIT_UNKNOWN = { sku: 'PRC-WAIT-UNKNOWN', name: 'E2E Desk Lamp No Poly Cou
 const LIVE = { sku: 'PRC-LIVE', name: 'E2E Live Dining Chair', slug: 'prc-live' }
 const LIVE_UPDATE = { sku: 'PRC-LIVE-UPDATE', name: 'E2E Live Bench With Update', slug: 'prc-live-update' }
 
+/** A time as the value of a datetime-local box in IST (UTC+05:30), e.g. "2026-12-20T00:00". */
+function istInput(epochMs: number): string {
+  return new Date(epochMs + 330 * 60_000).toISOString().slice(0, 16)
+}
+
 /** Console errors and failed page loads, printed per test so a run surfaces them. */
 function watchConsole(page: Page): string[] {
   const errors: string[] = []
@@ -326,6 +331,56 @@ test.describe('admin pricing pipeline', () => {
     const summary = page.getByRole('dialog', { name: 'Publish 1 model?' })
     await expect(summary).toBeInViewport()
     await summary.getByRole('button', { name: 'Cancel' }).click()
+  })
+
+  test('7. Sales: create a running sale, buyers see it on /sales and the product, then end it', async ({ adminPage: page }) => {
+    const errors = watchConsole(page)
+    const saleName = 'E2E Christmas Sale'
+    await page.goto('/console/sales')
+    await expect(page.getByRole('heading', { name: 'Sales', level: 1 })).toBeVisible()
+    await page.getByRole('button', { name: 'New sale' }).click()
+
+    await page.getByLabel('Sale name').fill(saleName)
+    await page.getByLabel('Percent off').fill('25')
+    // The start box opens at "now" (IST); the sale ends in two days.
+    await page.getByLabel('Ends (IST)').fill(istInput(Date.now() + 2 * 24 * 3600_000))
+    await page.getByLabel('Search name or model ID').fill(LIVE.sku)
+    await page.getByRole('checkbox', { name: `Select ${LIVE.name}` }).check()
+    await page.getByRole('button', { name: 'Preview sale prices (1)' }).click()
+
+    const preview = page.locator('.admin-pricing__preview')
+    await expect(preview).toContainText('1 of 1 model can join at 25% off')
+    await expect(preview).toContainText('GLB Only: $40.00 → $30.00')
+    await page.getByRole('button', { name: 'Create sale' }).click()
+    await page.getByRole('group', { name: `Create “${saleName}”?` }).getByRole('button', { name: 'Confirm' }).click()
+
+    await expect(toast(page, `“${saleName}” created with 1 model.`)).toBeVisible()
+    await expect(page.getByRole('heading', { name: new RegExp(saleName) })).toContainText('Running')
+    await expect(page.getByRole('row').filter({ hasText: LIVE.sku })).toContainText('$40.00 → $30.00')
+
+    // Buyers: the /sales page lists the sale with the model; the product shows the sale.
+    await page.goto('/sales')
+    const section = page.getByRole('region', { name: saleName })
+    await expect(section).toContainText('25% off')
+    await expect(section.getByRole('link', { name: LIVE.name, exact: true })).toBeVisible()
+    await page.goto(`/products/${LIVE.slug}`)
+    await expect(page.locator('.product-detail-purchase__sale-name')).toHaveText(saleName)
+    // The banner offers the sale too.
+    await expect(page.getByRole('complementary', { name: 'Sale' })).toContainText(saleName)
+    await expect(page.locator('.product-detail-purchase__price-current')).toContainText('30.00')
+
+    // End it: the model goes back to its normal price.
+    await page.goto('/console/sales')
+    await page.getByRole('button', { name: saleName }).click()
+    await page.getByRole('button', { name: 'End now…' }).click()
+    await page.getByRole('button', { name: 'End sale now' }).click()
+    await expect(toast(page, /Sale ended/)).toBeVisible()
+    await expect(page.getByRole('heading', { name: new RegExp(saleName) })).toContainText('Ended')
+    await openPricing(page, 'live')
+    await searchPricing(page, LIVE.sku)
+    await expect(pricingRow(page, LIVE.sku)).toContainText('GLB Only: $40.00')
+    await expect(pricingRow(page, LIVE.sku)).not.toContainText('On sale')
+    reportConsole(errors)
   })
 })
 

@@ -11,6 +11,7 @@ import { ErrorState } from '../../components/ui/ErrorState'
 import { Spinner } from '../../components/ui/Spinner'
 import { formatMoney } from '../../lib/format'
 import { useAuthStore } from '../../store/authStore'
+import '../../styles/admin-dashboard.css'
 
 const CATEGORIES_PER_PAGE = 10
 
@@ -67,6 +68,7 @@ export function AdminDashboardPage() {
     <AdminPageShell
       titleId="admin-dashboard-title"
       title="Admin dashboard"
+      titleIcon={<span className="admin-dashboard__title-icon"><AdminIcon name="box" size={32} /></span>}
       eyebrow={fullName ? `${greeting()}, ${fullName}` : 'Administrator'}
       className="admin-dashboard"
       subtitle="Live marketplace overview with category inventory and module readiness."
@@ -163,7 +165,7 @@ export function AdminDashboardPage() {
 
           <section className="admin-dashboard__section admin-dashboard__categories" aria-labelledby="live-categories-title">
             <div className="admin-dashboard__section-head">
-              <h2 id="live-categories-title">Live categories and product counts</h2>
+              <h2 id="live-categories-title"><AdminIcon name="layers" size={22} />Live categories and product counts</h2>
               <label className="admin-dashboard__search">
                 <AdminIcon name="search" size={16} />
                 <input
@@ -252,27 +254,27 @@ export function AdminDashboardPage() {
         </>
       ) : null}
 
-      <div className="dashboard-card__actions">
+      <div className="dashboard-card__actions admin-dashboard__shortcuts">
         <Link className="home-page__cta home-page__cta--secondary" to="/console/products">
-          Manage products
+          <AdminIcon name="box" size={17} /> Manage products
         </Link>
         <Link className="home-page__cta home-page__cta--secondary" to="/console/categories">
-          Manage categories
+          <AdminIcon name="layers" size={17} /> Manage categories
         </Link>
         <Link className="home-page__cta home-page__cta--secondary" to="/console/plugins">
-          Manage plugins
+          <AdminIcon name="puzzle" size={17} /> Manage plugins
         </Link>
         <Link className="home-page__cta home-page__cta--secondary" to="/console/orders">
-          Manage orders
+          <AdminIcon name="cart" size={17} /> Manage orders
         </Link>
         <Link className="home-page__cta home-page__cta--secondary" to="/console/payments">
-          Manage payments
+          <AdminIcon name="card" size={17} /> Manage payments
         </Link>
         <Link className="home-page__cta home-page__cta--secondary" to="/console/users">
-          Manage users
+          <AdminIcon name="users" size={17} /> Manage users
         </Link>
         <Link className="home-page__cta home-page__cta--secondary" to="/profile">
-          Edit profile
+          <AdminIcon name="settings" size={17} /> Edit profile
         </Link>
       </div>
     </AdminPageShell>

@@ -9,7 +9,7 @@ import { Button } from '../components/ui/Button'
 import { ErrorState } from '../components/ui/ErrorState'
 import { Spinner } from '../components/ui/Spinner'
 import { adminNavItems } from '../config/adminNav'
-import { adminPath } from '../config/adminPaths'
+import { ADMIN_BASE, adminPath } from '../config/adminPaths'
 import { useAdminSession } from '../hooks/useAdminSession'
 import { useDocumentSeo } from '../hooks/useDocumentSeo'
 import { useNotFoundChrome } from '../hooks/useNotFoundChrome'
@@ -71,7 +71,7 @@ export function AdminLayout() {
   }
 
   return (
-    <div className="admin-layout">
+    <div className={`admin-layout${location.pathname.replace(/\/$/, '') === ADMIN_BASE ? ' admin-layout--dashboard' : ''}`}>
       {isMobileNavOpen ? (
         <button
           type="button"

@@ -12,6 +12,7 @@ import logging
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from products.models import Product, ProductFile, ProductPriceChange
@@ -67,8 +68,16 @@ class Command(BaseCommand):
                 # One bad row must not stop the others; the log has the traceback.
                 failed += 1
                 logger.exception("expired_sale_end_failed model=%s id=%s", model.__name__, row.pk)
-        logger.info("expired_sales_ended count=%s failed=%s", ended, failed)
-        self.stdout.write(f"expired_sales_ended={ended} failed={failed}")
+        # A model still pointing at a sale campaign that is over is free to join another one.
+        released = Product.objects.filter(sale__isnull=False).filter(
+            Q(sale__cancelled_at__isnull=False)
+            | Q(sale__ended_early_at__isnull=False)
+            | Q(sale__ends_at__lte=now)
+        ).update(sale=None, updated_at=now)
+        logger.info(
+            "expired_sales_ended count=%s failed=%s released=%s", ended, failed, released
+        )
+        self.stdout.write(f"expired_sales_ended={ended} failed={failed} released={released}")
 
     @staticmethod
     def _end_sale(model, pk, now) -> bool:
@@ -80,8 +89,11 @@ class Command(BaseCommand):
                 return False
             before = PriceState.of(priced)
             priced.discount_price = None
+            priced.discount_starts_at = None
             priced.discount_ends_at = None
-            priced.save(update_fields=["discount_price", "discount_ends_at", "updated_at"])
+            priced.save(
+                update_fields=["discount_price", "discount_starts_at", "discount_ends_at", "updated_at"]
+            )
             record_price_change(
                 priced, before, source=ProductPriceChange.Source.SALE_ENDED, actor=None
             )

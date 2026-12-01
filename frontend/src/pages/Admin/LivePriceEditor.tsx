@@ -8,6 +8,7 @@ import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { getApiErrorMessage } from '../../lib/apiError'
+import { wholeDollarSalePrice } from '../../lib/saleTime'
 import { toast } from '../../lib/toast'
 import type { PackageKind } from '../../lib/packages'
 import type { PricingRow } from '../../types/pricing'
@@ -20,6 +21,12 @@ type Change = { kind: PackageKind; label: string; oldPrice: string | null; price
 
 function shown(value: string | null): string {
   return value === null ? 'not set' : `$${Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 })}`
+}
+
+/** The sale price a new price gets in the model's sale (whole dollars). */
+function saleNote(price: number, percent: number): string {
+  const value = wholeDollarSalePrice(price, percent)
+  return value === null ? 'no sale discount after rounding' : `sale ${shown(String(value))}`
 }
 
 /** The draft starts at the current prices, written as typed ("9", not "9.00"). */
@@ -104,10 +111,16 @@ export function LivePriceEditor({
           {confirming.map((change) => (
             <li key={change.kind}>
               {change.label}: {shown(change.oldPrice)} → <strong>{shown(change.price)}</strong>
+              {row.sale ? <> · {saleNote(Number(change.price), row.sale.percent)}</> : null}
             </li>
           ))}
         </ul>
         <p className="home-page__subtitle">The new prices are live on the store straight away.</p>
+        {row.sale ? (
+          <p className="home-page__subtitle">
+            The model stays in “{row.sale.name}” at {row.sale.percent}% off the new price.
+          </p>
+        ) : null}
         <div className="admin-pricing__live-actions">
           <Button type="button" isLoading={busy} disabled={busy} onClick={() => saveMutation.mutate(confirming)}>
             Confirm

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 interface AdminPageShellProps {
   titleId: string
   title: string
+  titleIcon?: ReactNode
   subtitle?: ReactNode
   eyebrow?: string
   wide?: boolean
@@ -14,6 +15,7 @@ interface AdminPageShellProps {
 export function AdminPageShell({
   titleId,
   title,
+  titleIcon,
   subtitle,
   eyebrow = 'Administrator',
   wide = true,
@@ -37,6 +39,7 @@ export function AdminPageShell({
       <section className={cardClass} aria-labelledby={titleId}>
         <p className="admin-page__eyebrow">{eyebrow}</p>
         <h1 id={titleId} className="admin-page__title">
+          {titleIcon}
           {titleHead ? `${titleHead} ` : ''}
           <span className="admin-page__title-accent">{titleTail}</span>
         </h1>

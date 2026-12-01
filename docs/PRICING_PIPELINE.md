@@ -65,7 +65,9 @@ There is one rule, in the model:
 - `Product.active_discount_price(now=None)`: the sale price while the sale runs, else `None`.
 - `Product.effective_price(now=None)`: the running sale price, else `price`.
 
-A sale runs while `discount_price` is set and `discount_ends_at` is null or in the future. Every
+A sale runs while `discount_price` is set, `discount_starts_at` is null or has passed, and
+`discount_ends_at` is null or in the future (sale campaigns schedule a start:
+[SALES_PIPELINE.md](SALES_PIPELINE.md)). Every
 place that shows or charges a model's price uses these two methods: checkout (order lines), cart,
 wishlist, the public product API (list and detail), and through the API the shop pages and the
 Worker's structured data. **Never read `product.discount_price` directly for a buyer.** (Plugins
@@ -81,7 +83,7 @@ without a zone is refused (400). A new sale price on a model whose stored sale e
 must come with a new `discount_ends_at` (or `null`), so a sale never starts already ended.
 A sale price is lower than the normal price and at least the checkout minimum (0.50 USD). The same
 rules apply when an admin creates a model. The upload import never takes a sale price from the
-sheet (row warning `sheet_sale_ignored`): sales are set on the Pricing page or in the product form.
+sheet (row warning `sheet_sale_ignored`): sales are set on the Sales page (SALES_PIPELINE.md).
 
 An **ended sale is never revived** by an edit: resending its price, removing its end
 (`discount_ends_at: null`) or sending its old end clears it instead. Starting it again needs a
@@ -107,7 +109,7 @@ record_price_change(product, before, source=ProductPriceChange.Source.ADMIN_EDIT
 ```
 
 Inside the same transaction as the change. Nothing is written when nothing changed. Sources:
-`admin_edit`, `qa_approval`, `pricing_page`, `import`, `sale_ended`, `live_edit`.
+`admin_edit`, `qa_approval`, `pricing_page`, `import`, `sale_ended`, `live_edit`, `sale`.
 
 `GET /api/v1/admin/products/<id>/price-history/`: the latest 100 rows, newest first, admins only.
 
@@ -192,13 +194,15 @@ with the same kinds in both. Asks for the authenticator code (step-up), like pub
 - Whole dollars, from 1 to 100000. Hours are not used and not changed.
 - **409** if a stored price no longer equals `expected`: nothing is saved, the page reloads.
 - Unchanged packages are skipped; a request that changes nothing is refused (400).
-- In one transaction with the model locked: each changed package gets its new price (a stored sale
-  on it is cleared, as on publish), one `ProductPriceChange` row with source `live_edit` and one
+- In one transaction with the model locked: each changed package gets its new price. While the
+  model is in an open sale campaign the package gets the sale's percent off the new price (no sale
+  when that rounds to no discount; [SALES_PIPELINE.md](SALES_PIPELINE.md)); otherwise a stored sale
+  on it is cleared, as on publish. One `ProductPriceChange` row with source `live_edit` and one
   shared `batch_id` (`live-...`), then the model's summary price is updated. The model stays
   `published`, `pending_update` is untouched (a model with an update in QA can be edited).
 
-Returns `id`, `batch_id` and `changed` (`kind`, `label`, `old_price`, `price`). Audit entry
-`pricing_live_edit`.
+Returns `id`, `batch_id` and `changed` (`kind`, `label`, `old_price`, `price`, `sale_price`).
+Audit entry `pricing_live_edit`.
 
 
 ## Part 3: screens

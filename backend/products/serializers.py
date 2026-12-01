@@ -6,7 +6,7 @@ from rest_framework import serializers
 
 from categories.models import Category
 from config.media import SPIN_FRAME_COUNT
-from products.models import Product, ProductFile, ProductImage
+from products.models import Product, ProductFile, ProductImage, Sale
 from products.packages import (
     PACKAGE_DESCRIPTIONS,
     PACKAGE_LABELS,
@@ -126,9 +126,19 @@ _DATETIME_FIELD = serializers.DateTimeField()
 # the sale runs. One clock reading per response keeps the two fields (and every product in a
 # list) consistent at the moment a sale ends. (A comment, not a docstring: the OpenAPI schema
 # would show a docstring as the description of every public product serializer.)
+class PublicSaleSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    percent = serializers.IntegerField()
+    ends_at = serializers.DateTimeField()
+
+
 class BuyerPriceFieldsMixin(serializers.Serializer):
     discount_price = serializers.SerializerMethodField()
     discount_ends_at = serializers.SerializerMethodField()
+    # The running sale campaign the model is in (its name for the "Christmas Sale" label), else
+    # null. A scheduled sale is not shown before it starts.
+    sale = serializers.SerializerMethodField()
 
     def _price_now(self):
         context = self.context
@@ -144,6 +154,18 @@ class BuyerPriceFieldsMixin(serializers.Serializer):
     def get_discount_price(self, obj: Product):
         sale = obj.active_discount_price(self._price_now())
         return None if sale is None else _PRICE_FIELD.to_representation(sale)
+
+    @extend_schema_field(PublicSaleSerializer(allow_null=True))
+    def get_sale(self, obj: Product):
+        sale = obj.sale
+        if sale is None or sale.status(self._price_now()) != Sale.Status.RUNNING:
+            return None
+        return {
+            "id": str(sale.pk),
+            "name": sale.name,
+            "percent": sale.percent,
+            "ends_at": _DATETIME_FIELD.to_representation(sale.effective_ends_at),
+        }
 
     @extend_schema_field(serializers.DateTimeField(allow_null=True))
     def get_discount_ends_at(self, obj: Product):
@@ -198,6 +220,7 @@ class ProductListPublicSerializer(BuyerPriceFieldsMixin, serializers.ModelSerial
             "currency",
             "discount_price",
             "discount_ends_at",
+            "sale",
             "is_free",
             "thumbnail",
             "software_used",
@@ -285,6 +308,7 @@ class ProductDetailPublicSerializer(BuyerPriceFieldsMixin, serializers.ModelSeri
             "currency",
             "discount_price",
             "discount_ends_at",
+            "sale",
             "is_free",
             "thumbnail",
             "preview_model",

@@ -1313,6 +1313,7 @@ class CatalogImportService:
                 new_kinds.append(entry["kind"])
             elif free_upload:
                 row.price, row.discount_price, row.discount_ends_at = Decimal("0.00"), None, None
+                row.discount_starts_at = None
             elif row.price == 0:
                 row.price = None
             row.file_name = entry["file_name"]

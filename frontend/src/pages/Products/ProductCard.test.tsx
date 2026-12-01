@@ -74,3 +74,17 @@ describe('ProductCard price', () => {
     expect(screen.getByText('Free')).toBeInTheDocument()
   })
 })
+
+describe('ProductCard sale name', () => {
+  it('shows the name of the running sale the model is in', () => {
+    const { unmount } = renderCard(product({
+      discount_price: '16.00',
+      sale: { id: 's1', name: 'Christmas Sale', percent: 20, ends_at: '2026-12-31T18:29:00Z' },
+    }))
+    expect(screen.getByText('Christmas Sale')).toBeInTheDocument()
+    unmount()
+
+    renderCard(product({ sale: null }))
+    expect(screen.queryByText('Christmas Sale')).not.toBeInTheDocument()
+  })
+})

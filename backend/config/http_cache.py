@@ -12,11 +12,16 @@ from rest_framework.response import Response
 PUBLIC_CATALOG_CACHE_CONTROL = (
     "public, max-age=30, s-maxage=60, stale-while-revalidate=30"
 )
+# Must be fresh at once (for example which sales run now): every read asks the server, and the
+# ETag makes an unchanged answer a cheap 304.
+PUBLIC_REVALIDATE_CACHE_CONTROL = "public, no-cache"
 
 
-def apply_public_catalog_cache(response: Response) -> Response:
+def apply_public_catalog_cache(
+    response: Response, cache_control: str = PUBLIC_CATALOG_CACHE_CONTROL
+) -> Response:
     if getattr(response, "status_code", None) == 200:
-        response["Cache-Control"] = PUBLIC_CATALOG_CACHE_CONTROL
+        response["Cache-Control"] = cache_control
         existing_vary = response.get("Vary", "")
         if "Accept" not in existing_vary:
             response["Vary"] = (
@@ -34,7 +39,9 @@ def _etag_matches(if_none_match: str, etag: str) -> bool:
     return etag in candidates or "*" in candidates
 
 
-def apply_public_catalog_etag(request, response: Response):
+def apply_public_catalog_etag(
+    request, response: Response, cache_control: str = PUBLIC_CATALOG_CACHE_CONTROL
+):
     """Make catalog refetches cheap when the representation has not changed."""
     if getattr(response, "status_code", None) != 200:
         return response
@@ -48,7 +55,7 @@ def apply_public_catalog_etag(request, response: Response):
     if _etag_matches(request.headers.get("If-None-Match", ""), etag):
         not_modified = HttpResponseNotModified()
         not_modified["ETag"] = etag
-        not_modified["Cache-Control"] = PUBLIC_CATALOG_CACHE_CONTROL
+        not_modified["Cache-Control"] = cache_control
         not_modified["Vary"] = "Accept"
         return not_modified
     response["ETag"] = etag
@@ -58,9 +65,12 @@ def apply_public_catalog_etag(request, response: Response):
 class PublicCatalogCacheMixin:
     """Apply catalog Cache-Control on successful GET. Admin views must not use this."""
 
+    # A view whose answer must change at once overrides this (PUBLIC_REVALIDATE_CACHE_CONTROL).
+    public_cache_control = PUBLIC_CATALOG_CACHE_CONTROL
+
     def finalize_response(self, request, response, *args, **kwargs):
         response = super().finalize_response(request, response, *args, **kwargs)
         if getattr(request, "method", "") == "GET":
-            apply_public_catalog_cache(response)
-            response = apply_public_catalog_etag(request, response)
+            apply_public_catalog_cache(response, self.public_cache_control)
+            response = apply_public_catalog_etag(request, response, self.public_cache_control)
         return response
