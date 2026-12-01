@@ -58,23 +58,25 @@ def fingerprint(source: str, title: str, group_by: str = "") -> str:
     return hashlib.sha256(f"{source}|{key}|{group_by}".encode()).hexdigest()
 
 
-def capture(source: str, title: str, *, location: str = "", details: str = "", group_by: str = "") -> None:
-    """Count one occurrence of an error. Never raises."""
+def capture(source: str, title: str, *, location: str = "", details: str = "", group_by: str = "",
+            alert: bool = True) -> None:
+    """Count one occurrence of an error. Never raises. ``alert=False`` lists it without emailing."""
     if not getattr(settings, "ERROR_TRACKING_ENABLED", True):
         return
     try:
-        _record(source, scrub(title, 255) or "Unknown error", scrub(location, 255), scrub(details), group_by)
+        _record(source, scrub(title, 255) or "Unknown error", scrub(location, 255), scrub(details), group_by,
+                alert)
     except Exception as exc:  # noqa: BLE001 - tracking must never break the caller
         logger.warning("error_capture_failed reason=%s", type(exc).__name__)
 
 
-def _record(source: str, title: str, location: str, details: str, group_by: str) -> None:
+def _record(source: str, title: str, location: str, details: str, group_by: str, alert: bool) -> None:
     now = timezone.now()
     key = fingerprint(source, title, group_by)
     if source == ErrorGroup.Source.BROWSER and _too_many_new_browser_groups(key, now):
         title, location, key = OVERFLOW_TITLE, "", fingerprint(source, OVERFLOW_TITLE, "overflow")
     defaults = {"source": source, "title": title, "location": location, "sample": details,
-                "first_seen": now, "last_seen": now}
+                "first_seen": now, "last_seen": now, "pending_alert": alert}
     try:
         with transaction.atomic():
             group, created = ErrorGroup.objects.get_or_create(fingerprint=key, defaults=defaults)
@@ -85,7 +87,7 @@ def _record(source: str, title: str, location: str, details: str, group_by: str)
     updates = {"count": F("count") + 1, "last_seen": now, "title": title, "location": location,
                "sample": details, "resolved_at": None}
     came_back = group.resolved_at is not None
-    if came_back or group.alerted_at is None or group.alerted_at <= now - ALERT_REPEAT:
+    if alert and (came_back or group.alerted_at is None or group.alerted_at <= now - ALERT_REPEAT):
         updates["pending_alert"] = True
     ErrorGroup.objects.filter(pk=group.pk).update(**updates)
 
