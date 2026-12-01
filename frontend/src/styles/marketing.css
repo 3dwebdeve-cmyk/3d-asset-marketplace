@@ -1256,22 +1256,6 @@
   font-weight: 500;
 }
 
-/* FAQ: each question opens in place. */
-.faq-page__item {
-  border-bottom: 1px solid var(--border-default, #d4dce8);
-  padding: 0.75rem 0;
-}
-
-.faq-page__item summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--text-heading);
-}
-
-.faq-page__item p {
-  margin-top: 0.5rem;
-}
-
 /* Custom Projects landing page */
 /* Scope reference styles to this page. */
 .custom-studio .brief-selector-wrap{background:#fff;padding:0 24px 48px}
