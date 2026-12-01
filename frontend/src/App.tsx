@@ -305,6 +305,16 @@ const CookiePolicyPage = lazy(() =>
     default: module.CookiePolicyPage,
   })),
 )
+const LicensePage = lazy(() =>
+  import('./pages/Legal/LicensePage').then((module) => ({
+    default: module.LicensePage,
+  })),
+)
+const FaqPage = lazy(() =>
+  import('./pages/Faq/FaqPage').then((module) => ({
+    default: module.FaqPage,
+  })),
+)
 
 const ContactPage = lazy(() =>
   import('./pages/Contact/ContactPage').then((module) => ({
@@ -365,6 +375,8 @@ function AppRoutes() {
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/cookies" element={<CookiePolicyPage />} />
             <Route path="/refunds" element={<RefundPolicyPage />} />
+            <Route path="/license" element={<LicensePage />} />
+            <Route path="/faq" element={<FaqPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/custom-projects" element={<CustomProjectsLandingPage />} />
             <Route path="/products" element={<Navigate to="/" replace />} />

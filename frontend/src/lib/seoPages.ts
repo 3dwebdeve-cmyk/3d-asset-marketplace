@@ -92,6 +92,16 @@ const REFUNDS_SEO: StaticPageSeo = {
   description: `When ${SITE_NAME} refunds 3D model, plugin, and custom project purchases, and how to ask for one.`,
 }
 
+export const LICENSE_SEO: StaticPageSeo = {
+  title: `License | ${SITE_NAME}`,
+  description: `What you may do with the 3D models and plugins you buy or download from ${SITE_NAME}: the Standard, Extended and Editorial licenses and the plugin licenses.`,
+}
+
+export const FAQ_SEO: StaticPageSeo = {
+  title: `Help & FAQ | ${SITE_NAME}`,
+  description: `Answers about buying, packages, downloads, licenses, refunds, your account and custom projects on ${SITE_NAME}.`,
+}
+
 /** Indexable public routes, keyed by pathname. Used for SSR head tags and the sitemap. */
 export const STATIC_PAGE_SEO: Readonly<Record<string, StaticPageSeo>> = {
   '/': HOME_SEO,
@@ -105,4 +115,6 @@ export const STATIC_PAGE_SEO: Readonly<Record<string, StaticPageSeo>> = {
   '/privacy': PRIVACY_SEO,
   '/cookies': COOKIES_SEO,
   '/refunds': REFUNDS_SEO,
+  '/license': LICENSE_SEO,
+  '/faq': FAQ_SEO,
 }

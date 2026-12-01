@@ -68,7 +68,7 @@ const FAQ_ITEMS = [
   {
     question: 'Can I attach reference images to my enquiry?',
     answer:
-      'You can select reference files on this form so our team knows what you prepared. We will follow up by email for any further file exchange.',
+      'Yes, on the Custom Projects enquiry forms: up to 10 files (10 MB in total) of images, PDFs, 3D, CAD or ZIP. On this contact form, add a link to your files in the message.',
   },
 ] as const
 
@@ -363,7 +363,7 @@ export function ContactPage() {
             <section className="enquiry-faq" aria-labelledby="enquiry-faq-title">
               <div className="enquiry-faq__header">
                 <h2 id="enquiry-faq-title">Frequently Asked Questions</h2>
-                <Link className="enquiry-faq__view-all" to="/about">
+                <Link className="enquiry-faq__view-all" to="/faq">
                   View All
                 </Link>
               </div>

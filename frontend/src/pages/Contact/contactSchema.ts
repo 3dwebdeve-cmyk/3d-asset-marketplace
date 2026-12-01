@@ -64,27 +64,16 @@ export const defaultContactValues: ContactFormValues = {
   website: '',
 }
 
-export function composeContactMessage(
-  values: {
-    enquiryType: string
-    company: string
-    message: string
-  },
-  attachmentNames: string[],
-): string {
+export function composeContactMessage(values: {
+  enquiryType: string
+  company: string
+  message: string
+}): string {
   const lines = [
     `Enquiry type: ${values.enquiryType}`,
     values.company.trim() ? `Company / Studio: ${values.company.trim()}` : null,
     '',
     values.message.trim(),
   ]
-
-  if (attachmentNames.length > 0) {
-    lines.push(
-      '',
-      `Attachment note: customer selected ${attachmentNames.length} file(s) in the browser (${attachmentNames.join(', ')}). Files were not uploaded with this enquiry — please follow up if references are needed.`,
-    )
-  }
-
   return lines.filter((line) => line !== null).join('\n')
 }

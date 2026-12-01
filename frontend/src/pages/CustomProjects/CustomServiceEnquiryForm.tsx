@@ -3,6 +3,7 @@ import { createEnquiryReference, saveEnquiryConfirmation, type ProjectEnquiryCon
 import { ProjectEnquiryReview } from './ProjectEnquiryReview'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { submitContactForm } from '../../api/contactApi'
+import { REFERENCE_FILE_ACCEPT, REFERENCE_FILE_HINT, REFERENCE_FILE_NOTE, referenceFilesProblem } from './referenceFiles'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { ColorField, Choices, MultiChoices } from './LifestyleEnquiryForm'
 import './lifestyle-enquiry.css'
@@ -33,8 +34,8 @@ export function CustomServiceEnquiryForm({ onBack }: { onBack: () => void }) {
   function addFiles(incoming: FileList | null) {
     if (!incoming) return
     const next = [...files, ...Array.from(incoming)]
-    if (next.length > 5 || next.some(file => file.size > 20 * 1024 * 1024)) { setError('Choose up to 5 files, each no larger than 20 MB.'); return }
-    if (next.some(file => !/\.(png|jpe?g|webp|gif|pdf|zip|svg|obj|fbx|glb|gltf|blend|stl|step|stp|iges|igs|mp4|mov|mp3|wav|ai|psd)$/i.test(file.name))) { setError('Choose image, video, audio, design, CAD, 3D, PDF or ZIP files.'); return }
+    const problem = referenceFilesProblem(next)
+    if (problem) { setError(problem); return }
     setFiles(next); setError('')
   }
   const orNotSpecified = (value: string) => value || 'Not specified'
@@ -57,7 +58,7 @@ export function CustomServiceEnquiryForm({ onBack }: { onBack: () => void }) {
     `Background color: ${orNotSpecified(data.color)}`,
     `Additional instructions: ${orNotSpecified(data.additional)}`,
     `Company / brand: ${orNotSpecified(data.company)}`,
-    `Reference files to request by email: ${files.map(file => file.name).join(', ') || 'None'}`,
+    `Attached reference files: ${files.map(file => file.name).join(', ') || 'None'}`,
   ].join('\n')
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(''); setNotice('')
@@ -68,7 +69,7 @@ export function CustomServiceEnquiryForm({ onBack }: { onBack: () => void }) {
     if (submittedMessage.length > 5000) { setError('Your enquiry is too long. Please shorten the brief or additional instructions before sending.'); return }
     setPending(true)
     try {
-      await submitContactForm({ name: data.name.trim(), email: data.email.trim(), subject: `Custom service: ${data.project.trim() || data.category}`.slice(0, 200), message: submittedMessage })
+      await submitContactForm({ name: data.name.trim(), email: data.email.trim(), subject: `Custom service: ${data.project.trim() || data.category}`.slice(0, 200), message: submittedMessage, attachments: files })
       try { localStorage.removeItem(DRAFT_KEY) } catch { /* Submission still succeeded. */ }
       setConfirmation(saveEnquiryConfirmation({ reference, service: 'Other / Custom Service', project: data.project, name: data.name.trim(), email: data.email.trim(), message: submittedMessage }))
     } catch (err) { setError(getApiErrorMessage(err, 'Could not send your enquiry. Please try again.')) }
@@ -97,8 +98,8 @@ export function CustomServiceEnquiryForm({ onBack }: { onBack: () => void }) {
       <MultiChoices title="Output format" hint="(select all needed)" options={['3D Models (GLB / FBX / OBJ)', 'Hi-Res Renders (JPG / PNG)', 'Animation (MP4 / ProRes)', 'Source Files / Editable Packages', 'Custom Project Files']} value={data.formats} onChange={v => set('formats', v)} />
     </section>
     <section className="lifestyle-form__section"><h3>04 - FILES</h3><small>Acceptable references:</small><div className="lifestyle-form__file-tags">{['Images', 'Video', 'PDF', 'AI / PSD', '3D models', 'CAD drawings', 'Brand assets', 'ZIP / Archives'].map(tag => <span key={tag}>{tag}</span>)}</div>
-      <div className="lifestyle-form__drop" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); addFiles(e.dataTransfer.files) }}><strong>Choose file or Drag and drop image here</strong><small>Images, video, audio, design, CAD, 3D, PDF or ZIP files - up to 5 files, 20 MB each</small><button type="button" onClick={() => fileInput.current?.click()}>Browse files</button><input ref={fileInput} type="file" multiple accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.zip,.svg,.obj,.fbx,.glb,.gltf,.blend,.stl,.step,.stp,.iges,.igs,.mp4,.mov,.mp3,.wav,.ai,.psd" hidden onChange={e => { addFiles(e.target.files); e.target.value = '' }} /></div>
-      <small>File names are included in your enquiry. Our team will contact you by email to collect the files.</small>
+      <div className="lifestyle-form__drop" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); addFiles(e.dataTransfer.files) }}><strong>Choose file or Drag and drop image here</strong><small>{REFERENCE_FILE_HINT}</small><button type="button" onClick={() => fileInput.current?.click()}>Browse files</button><input ref={fileInput} type="file" multiple accept={REFERENCE_FILE_ACCEPT} hidden onChange={e => { addFiles(e.target.files); e.target.value = '' }} /></div>
+      <small>{REFERENCE_FILE_NOTE}</small>
       {files.length > 0 && <ul className="lifestyle-form__files">{files.map((file, index) => <li key={`${file.name}-${index}`}>{file.name}<button type="button" onClick={() => setFiles(current => current.filter((_, i) => i !== index))} aria-label={`Remove ${file.name}`}>Remove</button></li>)}</ul>}
     </section>
     <section className="lifestyle-form__section"><h3>05 - REQUIREMENTS</h3>
