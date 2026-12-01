@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from urllib.parse import urlsplit
 
+from django.core.cache import cache
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, status
@@ -13,7 +14,8 @@ from accounts.permissions import IsAdministrator
 from accounts.throttles import ClientErrorRateThrottle
 from monitoring.alerts import clear_bell
 from monitoring.capture import capture
-from monitoring.models import ErrorGroup
+from monitoring.checks import HEARTBEAT_KEY, LABELS, run_checks, uptime_percent
+from monitoring.models import ErrorGroup, Incident
 
 MAX_REPORT_BYTES = 16 * 1024
 
@@ -87,3 +89,26 @@ class AdminErrorDetailView(APIView):
             return Response({"detail": "Use action resolve or reopen."}, status=status.HTTP_400_BAD_REQUEST)
         group.save(update_fields=["resolved_at", "pending_alert"])
         return Response(ErrorGroupDetailSerializer(group).data)
+
+
+class AdminStatusView(APIView):
+    """Live check results, uptime and recent incidents for the admin Status page."""
+
+    permission_classes = [IsAuthenticated, IsAdministrator]
+
+    def get(self, request) -> Response:
+        checks = [
+            {"check": name, "label": LABELS[name], "problem": problem}
+            for name, problem in run_checks().items()
+        ]
+        incidents = [
+            {"id": row.pk, "check": row.kind, "label": LABELS.get(row.kind, row.kind),
+             "started_at": row.started_at, "ended_at": row.ended_at, "detail": row.detail}
+            for row in Incident.objects.all()[:20]
+        ]
+        return Response({
+            "checks": checks,
+            "uptime": {"day": uptime_percent(1), "week": uptime_percent(7), "month": uptime_percent(30)},
+            "last_heartbeat": cache.get(HEARTBEAT_KEY),
+            "incidents": incidents,
+        })

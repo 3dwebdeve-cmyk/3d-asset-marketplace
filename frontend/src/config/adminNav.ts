@@ -28,4 +28,5 @@ export const adminNavItems: AdminNavItem[] = [
   { label: 'Analytics', to: adminPath('analytics'), enabled: true },
   { label: 'Security', to: adminPath('security'), enabled: true },
   { label: 'Errors', to: adminPath('errors'), enabled: true },
+  { label: 'Status', to: adminPath('status'), enabled: true },
 ]

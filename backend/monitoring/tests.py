@@ -1,6 +1,6 @@
 import logging
 from datetime import timedelta
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from django.core import mail
 from django.core.cache import cache
@@ -10,10 +10,12 @@ from rest_framework.test import APITestCase
 
 from accounts.models import AdminNotification, Role, User
 from accounts.throttles import ClientErrorRateThrottle
+from mail_log.models import BackgroundJob
+from monitoring import checks
 from monitoring.alerts import send_due_alerts
 from monitoring.capture import capture, fingerprint, scrub
 from monitoring.management.commands.run_monitor import run_cycle
-from monitoring.models import ErrorGroup
+from monitoring.models import ErrorGroup, Incident
 
 TRACKING = override_settings(
     ERROR_TRACKING_ENABLED=True,
@@ -134,7 +136,7 @@ class AlertTests(TestCase):
     @patch("monitoring.management.commands.run_monitor.close_old_connections")  # keep the test's DB
     def test_monitor_cycle_survives_a_failing_step(self, _close):
         with patch("monitoring.management.commands.run_monitor.send_due_alerts", side_effect=RuntimeError):
-            self.assertEqual(run_cycle(), {"error_alerts": False})
+            self.assertEqual(run_cycle()["error_alerts"], False)
 
 
 @TRACKING
@@ -199,3 +201,114 @@ class AdminErrorViewTests(APITestCase):
         self.assertEqual(self.client.post(self.detail, {"action": "reopen"}, format="json").status_code, 200)
         self.assertIsNone(ErrorGroup.objects.get().resolved_at)
         self.assertEqual(self.client.post(self.detail, {"action": "delete"}, format="json").status_code, 400)
+
+
+LOCMEM = override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+                                               "LOCATION": "monitoring-tests"}})
+
+
+@TRACKING
+@LOCMEM
+class HealthCheckTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        checks._database_down_since = None
+
+    def test_healthy_site_has_no_problems(self):
+        self.assertEqual(checks.run_checks(), {"database": None, "cache": None, "jobs": None})
+
+    def test_jobs_waiting_too_long_are_a_problem(self):
+        BackgroundJob.objects.create(task_name="contact.send_submission",
+                                     available_at=timezone.now() - timedelta(minutes=20))
+        BackgroundJob.objects.create(task_name="contact.send_submission")  # just queued: fine
+        self.assertEqual(checks.run_checks()["jobs"], "1 email(s) or job(s) waiting more than 15 minutes")
+
+    def test_a_crashing_check_is_reported_not_raised(self):
+        with patch.dict(checks.CHECKS, {"cache": Mock(side_effect=ConnectionError)}):
+            self.assertEqual(checks.run_checks()["cache"], "Cache failed (ConnectionError)")
+
+    def test_problem_opens_once_then_resolves(self):
+        checks.update_incidents({"database": None, "jobs": "3 waiting"})
+        checks.update_incidents({"database": None, "jobs": "4 waiting"})
+        incident = Incident.objects.get()
+        self.assertIsNone(incident.ended_at)
+        self.assertEqual([m.subject for m in mail.outbox], ["AssetHive3D: Problem: Emails and background jobs"])
+        self.assertTrue(AdminNotification.objects.filter(kind="incident", resolved_at=None).exists())
+
+        checks.update_incidents({"database": None, "jobs": None})
+        self.assertIsNotNone(Incident.objects.get().ended_at)
+        self.assertEqual(mail.outbox[-1].subject, "AssetHive3D: Resolved: Emails and background jobs")
+        self.assertFalse(AdminNotification.objects.filter(kind="incident", resolved_at=None).exists())
+
+    def test_database_outage_is_emailed_at_once_and_saved_when_it_returns(self):
+        checks.update_incidents({"database": "down", "jobs": "anything"})
+        checks.update_incidents({"database": "down", "jobs": "anything"})
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertFalse(Incident.objects.exists())
+
+        checks.update_incidents({"database": None, "jobs": None})
+        incident = Incident.objects.get()
+        self.assertEqual((incident.kind, incident.ended_at is not None), ("database", True))
+        self.assertEqual(mail.outbox[-1].subject, "AssetHive3D: Resolved: Database")
+
+
+@TRACKING
+@LOCMEM
+class HeartbeatAndUptimeTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_first_and_regular_heartbeats_record_nothing(self):
+        checks.record_heartbeat()
+        cache.set(checks.HEARTBEAT_KEY, timezone.now() - timedelta(minutes=2), timeout=None)
+        checks.record_heartbeat()
+        self.assertFalse(Incident.objects.exists())
+
+    def test_long_gap_means_the_backend_was_down(self):
+        cache.set(checks.HEARTBEAT_KEY, timezone.now() - timedelta(minutes=30), timeout=None)
+        checks.record_heartbeat()
+        incident = Incident.objects.get()
+        self.assertEqual(incident.kind, "backend")
+        self.assertEqual(mail.outbox[0].subject, "AssetHive3D: The backend was down")
+
+    def test_gap_caused_by_a_database_outage_is_not_reported_twice(self):
+        cache.set(checks.HEARTBEAT_KEY, timezone.now() - timedelta(minutes=30), timeout=None)
+        Incident.objects.create(kind="database", started_at=timezone.now() - timedelta(minutes=29),
+                                ended_at=timezone.now())
+        checks.record_heartbeat()
+        self.assertEqual(Incident.objects.count(), 1)
+
+    def test_uptime_counts_overlapping_downtime_once_and_ignores_other_checks(self):
+        now = timezone.now()
+        self.assertEqual(checks.uptime_percent(1), 100.0)
+        Incident.objects.create(kind="backend", started_at=now - timedelta(hours=3), ended_at=now - timedelta(hours=2))
+        Incident.objects.create(kind="database", started_at=now - timedelta(hours=2, minutes=30),
+                                ended_at=now - timedelta(hours=1, minutes=48))
+        Incident.objects.create(kind="jobs", started_at=now - timedelta(hours=10), ended_at=now)
+        # 3h ago to 1h48m ago = 72 minutes down out of 1440.
+        self.assertAlmostEqual(checks.uptime_percent(1), 95.0, places=1)
+
+
+@TRACKING
+@LOCMEM
+class StatusViewTests(APITestCase):
+    url = "/api/v1/admin/monitoring/status/"
+
+    def test_only_administrators(self):
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+        customer = User.objects.create_user(email="status-customer@example.com", password="TestPass123!",
+            full_name="Customer", role=Role.objects.get(role_name="Customer"))
+        self.client.force_authenticate(customer)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_live_checks_uptime_and_incidents(self):
+        admin = User.objects.create_user(email="status-admin@example.com", password="TestPass123!",
+            full_name="Admin", role=Role.objects.get(role_name="Administrator"))
+        Incident.objects.create(kind="jobs", started_at=timezone.now(), detail="3 waiting")
+        self.client.force_authenticate(admin)
+
+        data = self.client.get(self.url).data
+
+        self.assertEqual([row["problem"] for row in data["checks"]], [None, None, None])
+        self.assertEqual(data["uptime"], {"day": 100.0, "week": 100.0, "month": 100.0})
+        self.assertEqual(data["incidents"][0]["label"], "Emails and background jobs")

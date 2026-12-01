@@ -11,7 +11,7 @@ from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 
 from accounts.models import ActivityLog
 from mail_log.models import OutboundEmailLog
-from monitoring.models import ErrorGroup
+from monitoring.models import ErrorGroup, Incident
 from payments.models import IdempotencyRecord
 
 
@@ -68,6 +68,7 @@ class Command(BaseCommand):
             "aged_activity_logs": ActivityLog.objects.filter(created_at__lt=now - timedelta(days=activity_days)),
             "aged_mail_logs": OutboundEmailLog.objects.filter(created_at__lt=now - timedelta(days=mail_days)),
             "old_fixed_errors": ErrorGroup.objects.filter(resolved_at__lt=now - timedelta(days=90)),
+            "old_incidents": Incident.objects.filter(ended_at__lt=now - timedelta(days=365)),
         }
         if _uses_database_cache_table():
             targets["expired_cache_entries"] = _ExpiredCacheRows(now)
