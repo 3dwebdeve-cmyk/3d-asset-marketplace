@@ -12,6 +12,7 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/home',
   '/Home',
   '/about',
+  '/sales',
   '/terms',
   '/privacy',
   '/cookies',

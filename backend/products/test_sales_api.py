@@ -9,7 +9,9 @@ from io import StringIO
 
 from django.core.cache import cache
 from django.core.management import call_command
+from django.db import connection
 from django.test import SimpleTestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -454,3 +456,72 @@ class SalesApiTests(APITestCase):
         )
         chair.refresh_from_db()
         self.assertIsNone(chair.sale)
+
+    # -- public ------------------------------------------------------------------------------
+
+    def test_buyers_see_the_running_sale_name_on_the_product(self) -> None:
+        chair = self._model("Chair")
+        start = timezone.now() + timedelta(days=1)
+        lamp = self._model("Lamp")
+        self._create([chair], name="Annual Sale")
+        self._create([lamp], name="Christmas Sale", starts=start, ends=start + timedelta(days=2))
+        self.client.credentials()
+
+        detail = self.client.get(reverse("products:product-detail", kwargs={"slug": chair.slug}))
+        self.assertEqual((detail.data["sale"]["name"], detail.data["sale"]["percent"]), ("Annual Sale", 20))
+        listing = self.client.get(reverse("products:product-list"))
+        sales = {row["name"]: row["sale"] for row in listing.data["results"]}
+        self.assertEqual(sales["Chair"]["name"], "Annual Sale")
+        self.assertIsNone(sales["Lamp"])  # scheduled: not shown before it starts
+
+    def test_the_product_list_does_not_query_each_sale(self) -> None:
+        self._create([self._model("Chair")], name="Annual Sale")
+        self.client.credentials()
+        url = reverse("products:product-list")
+        with CaptureQueriesContext(connection) as one:
+            self.client.get(url)
+        self._login(self.admin)
+        self._create([self._model("Desk"), self._model("Bench")], name="Other Sale")
+        self.client.credentials()
+        with CaptureQueriesContext(connection) as three:
+            response = self.client.get(url)
+        self.assertEqual(len(response.data["results"]), 3)
+        self.assertEqual(len(three), len(one))
+
+    def test_the_public_sale_list_shows_running_sales_with_models_only(self) -> None:
+        chair, desk = self._model("Chair"), self._model("Desk")
+        self._create([chair, desk], name="Annual Sale")
+        start = timezone.now() + timedelta(days=1)
+        self._create([self._model("Lamp")], name="Christmas Sale", starts=start, ends=start + timedelta(days=2))
+        empty_id = self._create([self._model("Stool")], name="Empty Sale").data["sale"]["id"]
+        self.client.post(
+            self._url("admin-sale-remove-models", empty_id),
+            {"product_ids": [str(Product.objects.get(name="Stool").pk)]},
+            format="json",
+        )
+        self.client.credentials()
+
+        response = self.client.get(reverse("sales:sale-list"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [(row["name"], row["percent"], row["models"]) for row in response.data["results"]],
+            [("Annual Sale", 20, 2)],
+        )
+
+    def test_a_running_sale_lists_its_models_as_product_cards(self) -> None:
+        chair, desk = self._model("Chair"), self._model("Desk")
+        sale_id = self._create([chair, desk], name="Annual Sale").data["sale"]["id"]
+        start = timezone.now() + timedelta(days=1)
+        later_id = self._create([self._model("Lamp")], starts=start, ends=start + timedelta(days=2)).data["sale"]["id"]
+        self.client.credentials()
+
+        response = self.client.get(reverse("sales:sale-models", args=[sale_id]))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(sorted(row["name"] for row in response.data["results"]), ["Chair", "Desk"])
+        self.assertEqual(response.data["results"][0]["discount_price"], "14.00")
+        self.assertEqual(
+            self.client.get(reverse("sales:sale-models", args=[later_id])).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )

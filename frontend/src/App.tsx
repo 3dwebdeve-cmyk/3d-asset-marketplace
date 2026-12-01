@@ -5,6 +5,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { ScrollToTop } from './components/ScrollToTop'
 import { SiteMotion } from './components/SiteMotion'
 import { Navbar } from './components/Navbar'
+import { SaleBanner } from './components/sales/SaleBanner'
 import { SiteBenefitsBanner } from './components/SiteBenefitsBanner'
 import { SiteFooter } from './components/SiteFooter'
 import { CartDrawer } from './components/cart/CartDrawer'
@@ -285,6 +286,11 @@ const AdminPricingPage = lazy(() =>
   })),
 )
 
+const SalesPage = lazy(() =>
+  import('./pages/Sales/SalesPage').then((module) => ({
+    default: module.SalesPage,
+  })),
+)
 const AboutPage = lazy(() =>
   import('./pages/About/AboutPage').then((module) => ({
     default: module.AboutPage,
@@ -365,6 +371,7 @@ function AppRoutes() {
       <ScrollToTop />
       <SiteMotion />
       {!hideNavbar ? <Navbar /> : null}
+      {!isAdminConsole && !isNotFound ? <SaleBanner /> : null}
       {!isNotFound ? <CartDrawer /> : null}
       {!isNotFound ? <AuthModal /> : null}
       {!isAdminConsole && !isNotFound ? <CookieNotice /> : null}
@@ -376,6 +383,7 @@ function AppRoutes() {
             <Route path="/home" element={<Navigate to="/" replace />} />
             <Route path="/Home" element={<Navigate to="/" replace />} />
             <Route path="/about" element={<AboutPage />} />
+            <Route path="/sales" element={<SalesPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/cookies" element={<CookiePolicyPage />} />

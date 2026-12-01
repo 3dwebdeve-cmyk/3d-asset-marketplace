@@ -261,6 +261,15 @@ export interface ProductFileUploadPayload {
   package_kind?: PackageKind
 }
 
+/** A running sale campaign as buyers see it (docs/SALES_PIPELINE.md). */
+export interface PublicSale {
+  id: string
+  name: string
+  percent: number
+  /** When the sale ends (ISO 8601 UTC). */
+  ends_at: string
+}
+
 export interface PublicProduct {
   id: string
   name: string
@@ -271,6 +280,8 @@ export interface PublicProduct {
   discount_price: string | null
   /** When the sale ends (ISO 8601 UTC); null means no end. */
   discount_ends_at?: string | null
+  /** The running sale campaign the model is in ("Christmas Sale"), else null. */
+  sale?: PublicSale | null
   /** Price 0: downloaded for free, without checkout. */
   is_free?: boolean
   thumbnail: string
@@ -324,6 +335,8 @@ export interface PublicProductDetail {
   discount_price: string | null
   /** When the sale ends (ISO 8601 UTC); null means no end. */
   discount_ends_at?: string | null
+  /** The running sale campaign the model is in ("Christmas Sale"), else null. */
+  sale?: PublicSale | null
   /** Price 0: downloaded for free, without checkout. */
   is_free?: boolean
   thumbnail: string

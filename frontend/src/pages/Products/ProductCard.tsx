@@ -94,6 +94,8 @@ export function ProductCard({ product }: ProductCardProps) {
           </Link>
         </h3>
 
+        {product.sale ? <p className="product-card__sale-name">{product.sale.name}</p> : null}
+
         <div className="product-card__price-container">
           {/* Several packages: the lowest price a buyer can pay now. */}
           {!isFree && product.price_from ? (

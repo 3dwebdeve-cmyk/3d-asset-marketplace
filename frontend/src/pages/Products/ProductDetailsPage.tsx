@@ -180,6 +180,9 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
               </span>
             )}
           </div>
+          {product.sale ? (
+            <p className="product-detail-purchase__sale-name">{product.sale.name}</p>
+          ) : null}
           {hasDiscount && product.discount_ends_at ? (
             <p className="product-detail-purchase__sale-ends">
               Sale ends {formatSaleEnd(product.discount_ends_at)}
