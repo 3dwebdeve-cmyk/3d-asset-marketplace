@@ -90,6 +90,7 @@ INSTALLED_APPS = [
     'payments',
     'search',
     'mail_log',
+    'monitoring',
 ]
 
 MIDDLEWARE = [
@@ -606,6 +607,7 @@ REST_FRAMEWORK = {
         "auth_token_refresh": "20/min",
         "catalog_search": "30/min",
         "csp_report": "30/min",
+        "client_error": "10/min",
         "avatar_upload": "10/hour",
         "admin_category_write": "60/min",
         "admin_product_write": "60/min",
@@ -789,10 +791,20 @@ LOGGING = {
             "class": "logging.StreamHandler",
             "formatter": "verbose",
         },
+        # Every logged error is counted and alerted by the monitoring app (our own Sentry).
+        "error_tracking": {
+            "()": "monitoring.handler.ErrorTrackingHandler",
+        },
+    },
+    # Warnings and errors still print to the console (as Python's default did) and errors are
+    # also tracked. Loggers below that do not propagate list the tracker themselves.
+    "root": {
+        "handlers": ["console", "error_tracking"],
+        "level": "WARNING",
     },
     "loggers": {
         "accounts.security": {
-            "handlers": ["console"],
+            "handlers": ["console", "error_tracking"],
             "level": "INFO",
             "propagate": False,
         },
@@ -802,12 +814,14 @@ LOGGING = {
             "propagate": False,
         },
         "config.storages": {
-            "handlers": ["console"],
+            "handlers": ["console", "error_tracking"],
             "level": "INFO",
             "propagate": False,
         },
     },
 }
+# Off in tests: hundreds of tests log errors on purpose. monitoring/tests.py turns it on.
+ERROR_TRACKING_ENABLED = config("ERROR_TRACKING_ENABLED", default=not _running_tests, cast=bool)
 
 # --- Email ---
 # Prefer Brevo HTTP API when BREVO_API_KEY is set (works on hosts that block

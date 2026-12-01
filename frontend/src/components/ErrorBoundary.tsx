@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { captureReactException } from '../lib/sentry'
+import { sendErrorReport } from '../lib/errorReporting'
 
 import { Button } from './ui/Button'
 import { ErrorState } from './ui/ErrorState'
@@ -27,6 +28,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   componentDidCatch(error: Error, info: ErrorInfo): void {
     // captureReactException preserves the React component stack in Sentry.
     captureReactException(error, info)
+    sendErrorReport(error)
     if (import.meta.env.DEV) {
       logger.error('Unhandled UI error', {
         message: error.message,

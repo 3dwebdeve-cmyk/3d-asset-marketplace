@@ -28,12 +28,13 @@ import { applyCatalogSeo, catalogApiUrl, modelSummaries } from './catalogSeo'
 import { hasCatalogFilters, readCatalogPage } from '../src/lib/modelCatalogSeo'
 import { ALL_MODELS_SEO } from '../src/lib/categorySeo'
 import { isAdminSpaPath } from '../src/config/adminPaths'
+import { watchBackend, type UptimeEnv } from './uptimeWatch'
 
 interface AssetsBinding {
   fetch(request: Request): Promise<Response>
 }
 
-export interface WorkerEnv {
+export interface WorkerEnv extends UptimeEnv {
   ASSETS: AssetsBinding
   BACKEND_ORIGIN?: string
   /** Public origin for canonical URLs and the sitemap, e.g. https://example.com. Defaults to the request origin. */
@@ -495,4 +496,6 @@ export async function handleRequest(
 
 export default {
   fetch: (request: Request, env: WorkerEnv, ctx?: WorkerContext) => handleRequest(request, env, ctx),
+  // Cron trigger (wrangler.jsonc): watch the backend for outages.
+  scheduled: (_event: unknown, env: WorkerEnv, ctx: WorkerContext) => ctx.waitUntil(watchBackend(env)),
 }

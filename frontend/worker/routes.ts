@@ -72,6 +72,8 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/console/users',
   '/console/users/:userId',
   '/console/security',
+  '/console/errors',
+  '/console/status',
 ]
 
 function toRegExp(pattern: string): RegExp {

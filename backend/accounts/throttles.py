@@ -200,6 +200,12 @@ class LicenseVerifyRateThrottle(IPRateThrottle):
     scope = "license_verify"
 
 
+class ClientErrorRateThrottle(IPRateThrottle):
+    """Browser crash reports (monitoring) are open to anyone: keep them from flooding the table."""
+
+    scope = "client_error"
+
+
 class CspReportRateThrottle(IPRateThrottle):
     """Keep anonymous CSP reports from becoming a log-amplification vector."""
 

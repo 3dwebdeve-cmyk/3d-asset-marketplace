@@ -34,6 +34,7 @@ class EntrypointStaticTests(SimpleTestCase):
         self.assertIn('${RUN_MAINTENANCE_LOOP_IN_WEB:-}', block)
         self.assertIn('"${1:-}" = "gunicorn"', block)
         self.assertIn("python manage.py run_maintenance_loop", block)
+        self.assertIn("python manage.py run_monitor", block)
 
     def test_bootstrap_needs_both_variables_and_gunicorn(self):
         block = _block("bootstrap administrator")
@@ -93,6 +94,7 @@ class EntrypointBehaviourTests(SimpleTestCase):
         block = "web maintenance loop"
         on = self._run(block, command="gunicorn app", env_vars={"RUN_MAINTENANCE_LOOP_IN_WEB": "true"})
         self.assertIn("manage.py run_maintenance_loop", on)
+        self.assertIn("manage.py run_monitor", on)
         self.assertEqual(self._run(block, command="gunicorn app"), "")
         self.assertEqual(self._run(block, command="worker", env_vars={"RUN_MAINTENANCE_LOOP_IN_WEB": "true"}), "")
 
