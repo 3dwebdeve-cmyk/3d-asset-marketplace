@@ -148,6 +148,7 @@ class ProductService(ProductMediaService):
                         "package_kind",
                         "price",
                         "discount_price",
+                        "discount_starts_at",
                         "discount_ends_at",
                     ),
                     to_attr="filter_files",
@@ -768,7 +769,16 @@ class ProductService(ProductMediaService):
                     None,
                     None,
                 )
-                package.save(update_fields=["price", "discount_price", "discount_ends_at", "updated_at"])
+                package.discount_starts_at = None
+                package.save(
+                    update_fields=[
+                        "price",
+                        "discount_price",
+                        "discount_starts_at",
+                        "discount_ends_at",
+                        "updated_at",
+                    ]
+                )
             sync_summary_price(product)
             cls._validate_status_transition(product.status, new_status)
             cls._validate_publish_ready(product, require_sku=True)

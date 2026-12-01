@@ -639,7 +639,15 @@ class PricingApiTests(APITestCase):
         # The unchanged package is not reported or recorded.
         self.assertEqual(
             response.data["changed"],
-            [{"kind": "glb_only", "label": "GLB Only", "old_price": "10.00", "price": "7.00"}],
+            [
+                {
+                    "kind": "glb_only",
+                    "label": "GLB Only",
+                    "old_price": "10.00",
+                    "price": "7.00",
+                    "sale_price": None,
+                }
+            ],
         )
         model.refresh_from_db()
         self.assertEqual(
