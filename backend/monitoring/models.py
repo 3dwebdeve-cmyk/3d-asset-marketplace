@@ -1,0 +1,30 @@
+from django.db import models
+from django.utils import timezone
+
+
+class ErrorGroup(models.Model):
+    """One kind of error, however many times it happened (like an issue in Sentry)."""
+
+    class Source(models.TextChoices):
+        BACKEND = "backend", "Backend"
+        BROWSER = "browser", "Visitor's browser"
+
+    fingerprint = models.CharField(max_length=64, unique=True)
+    source = models.CharField(max_length=16, choices=Source.choices)
+    title = models.CharField(max_length=255)
+    location = models.CharField(max_length=255, blank=True)
+    # The latest technical details, cleaned of emails, tokens and passwords.
+    sample = models.TextField(blank=True)
+    count = models.PositiveIntegerField(default=1)
+    first_seen = models.DateTimeField(default=timezone.now)
+    last_seen = models.DateTimeField(default=timezone.now, db_index=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    alerted_at = models.DateTimeField(null=True, blank=True)
+    # Waiting to be included in the next alert email.
+    pending_alert = models.BooleanField(default=True, db_index=True)
+
+    class Meta:
+        ordering = ["-last_seen"]
+
+    def __str__(self) -> str:
+        return f"{self.title} ({self.count})"

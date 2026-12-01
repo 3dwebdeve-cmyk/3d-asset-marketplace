@@ -102,6 +102,14 @@ case "$(printf '%s' "${RUN_MAINTENANCE_LOOP_IN_WEB:-}" | tr -d '[:space:]')" in
           sleep 60
         done
       ) &
+      # The monitor (alert emails for errors and outages) runs every minute beside it.
+      echo "Starting the monitor beside Gunicorn (RUN_MAINTENANCE_LOOP_IN_WEB)"
+      (
+        while true; do
+          python manage.py run_monitor || echo "monitor stopped; restarting in 60s" >&2
+          sleep 60
+        done
+      ) &
     fi
     ;;
 esac

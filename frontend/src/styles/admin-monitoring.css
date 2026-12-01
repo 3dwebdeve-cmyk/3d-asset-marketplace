@@ -1,0 +1,31 @@
+/* Site errors and Status pages in the admin console. */
+.admin-monitoring__title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.admin-monitoring__where {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-monitoring__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-monitoring__detail pre {
+  max-height: 28rem;
+  margin: 1rem 0 0;
+  padding: 1rem;
+  overflow: auto;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
