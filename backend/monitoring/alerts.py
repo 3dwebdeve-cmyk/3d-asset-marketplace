@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import logging
+import re
+from datetime import timedelta
 
+from django.db.models import Max
 from django.utils import timezone
 
 from accounts.models import AdminNotification
@@ -13,7 +16,12 @@ from monitoring.models import ErrorGroup
 logger = logging.getLogger("monitoring.alerts")
 
 MAX_PER_EMAIL = 20
+# Anyone can send browser error reports, and alert emails share the Brevo account with customers'
+# emails, so at most one alert email an hour (24 a day); errors that wait go in the next one.
+EMAIL_GAP = timedelta(hours=1)
 ERRORS_PATH = "/console/errors"
+# A report's text is written by whoever sent it, so the email carries no links from it.
+_LINK = re.compile(r"(https?://|www\.)\S+", re.IGNORECASE)
 
 
 def alert_recipients() -> list[str]:
@@ -24,14 +32,18 @@ def alert_recipients() -> list[str]:
 
 def send_due_alerts() -> int:
     """Send one email listing every error waiting for an alert. Returns how many it listed."""
+    now = timezone.now()
+    last_email = ErrorGroup.objects.aggregate(last=Max("alerted_at"))["last"]
+    if last_email and last_email > now - EMAIL_GAP:
+        return 0
     groups = list(ErrorGroup.objects.filter(pending_alert=True, resolved_at=None).order_by("first_seen")[:MAX_PER_EMAIL])
     recipients = alert_recipients()
     if not groups or not recipients:
         return 0
     lines = [
-        f"{'NEW' if group.alerted_at is None else 'AGAIN'}: {group.title}\n"
+        f"{'NEW' if group.alerted_at is None else 'AGAIN'}: {_LINK.sub('[link]', group.title)}\n"
         f"  {group.get_source_display()} - {group.count} time(s), last at {group.last_seen:%Y-%m-%d %H:%M} UTC\n"
-        f"  {group.location}"
+        f"  {_LINK.sub('[link]', group.location)}"
         for group in groups
     ]
     body = (
@@ -43,7 +55,6 @@ def send_due_alerts() -> int:
     except Exception as exc:  # noqa: BLE001 - a warning, so the alert failure is not itself tracked
         logger.warning("error_alert_failed reason=%s", type(exc).__name__)
         return 0
-    now = timezone.now()
     ErrorGroup.objects.filter(pk__in=[group.pk for group in groups]).update(pending_alert=False, alerted_at=now)
     for group in groups:
         _ring_bell(group, now)

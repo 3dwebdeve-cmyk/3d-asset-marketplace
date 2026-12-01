@@ -3,6 +3,8 @@
 An error is alerted when it is new, when it comes back after being marked fixed, and at most
 once an hour while it keeps happening. Recording must never break the code that hit the error,
 so ``capture`` swallows its own failures (a warning, which the error handler ignores).
+Anyone can send browser reports, so one hour makes at most MAX_NEW_BROWSER_GROUPS new browser
+groups; reports beyond that are counted in a single overflow group.
 """
 
 from __future__ import annotations
@@ -23,6 +25,8 @@ logger = logging.getLogger("monitoring.capture")
 
 ALERT_REPEAT = timedelta(hours=1)
 MAX_SAMPLE_CHARS = 8000
+MAX_NEW_BROWSER_GROUPS = 20
+OVERFLOW_TITLE = "Many different browser errors this hour (the extra ones are counted here)"
 
 _SECRETS = [
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"), "[email]"),
@@ -67,6 +71,8 @@ def capture(source: str, title: str, *, location: str = "", details: str = "", g
 def _record(source: str, title: str, location: str, details: str, group_by: str) -> None:
     now = timezone.now()
     key = fingerprint(source, title, group_by)
+    if source == ErrorGroup.Source.BROWSER and _too_many_new_browser_groups(key, now):
+        title, location, key = OVERFLOW_TITLE, "", fingerprint(source, OVERFLOW_TITLE, "overflow")
     defaults = {"source": source, "title": title, "location": location, "sample": details,
                 "first_seen": now, "last_seen": now}
     try:
@@ -82,3 +88,10 @@ def _record(source: str, title: str, location: str, details: str, group_by: str)
     if came_back or group.alerted_at is None or group.alerted_at <= now - ALERT_REPEAT:
         updates["pending_alert"] = True
     ErrorGroup.objects.filter(pk=group.pk).update(**updates)
+
+
+def _too_many_new_browser_groups(key: str, now) -> bool:
+    if ErrorGroup.objects.filter(fingerprint=key).exists():
+        return False  # a known error always counts in its own group
+    recent = ErrorGroup.objects.filter(source=ErrorGroup.Source.BROWSER, first_seen__gte=now - timedelta(hours=1))
+    return recent.count() >= MAX_NEW_BROWSER_GROUPS

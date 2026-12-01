@@ -11,6 +11,7 @@ import { WishlistToggle } from '../../components/wishlist/WishlistToggle'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import { getApiErrorMessage, isHttpNotFound } from '../../lib/apiError'
 import { formatMoney } from '../../lib/format'
+import { LICENSE_PATH } from '../../lib/legalDocuments'
 import { discountPercent } from '../../lib/pricing'
 import { buildBreadcrumbJsonLd, buildPluginPageTitle, buildPluginMetaDescription, buildPluginJsonLd } from '../../lib/seo'
 import { useTrackProductView } from '../../lib/trackProductView'
@@ -170,7 +171,7 @@ function PluginDetailContent({ plugin }: { plugin: PublicPluginDetail }) {
                   <span className="product-hub-detail__license-check" aria-hidden="true">
                     ✓
                   </span>
-                  {licenseLabel(plugin.license_type)} License
+                  <Link to={`${LICENSE_PATH}#plugins`}>{licenseLabel(plugin.license_type)} License</Link>
                 </p>
               </div>
 

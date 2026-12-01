@@ -16,6 +16,8 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/privacy',
   '/cookies',
   '/refunds',
+  '/license',
+  '/faq',
   '/contact',
   '/custom-projects',
   '/products',

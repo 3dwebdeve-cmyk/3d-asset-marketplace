@@ -53,6 +53,9 @@ export function SiteFooter() {
             <Link className="site-footer__link" to="/custom-projects">
               Hire a Freelancer
             </Link>
+            <Link className="site-footer__link" to="/faq">
+              Help &amp; FAQ
+            </Link>
             <Link className="site-footer__link" to="/contact">
               Contact
             </Link>
@@ -67,6 +70,9 @@ export function SiteFooter() {
             </Link>
             <Link className="site-footer__link" to="/refunds">
               Refund Policy
+            </Link>
+            <Link className="site-footer__link" to="/license">
+              License
             </Link>
             <Link className="site-footer__link" to="/cookies">
               Cookie Policy

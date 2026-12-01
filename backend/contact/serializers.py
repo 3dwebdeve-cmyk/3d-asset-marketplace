@@ -1,6 +1,9 @@
+from pathlib import Path
+
 from rest_framework import serializers
 
 from accounts.email_checks import email_problem
+from contact.attachment_checks import ALLOWED_EXTENSIONS, attachment_problem
 
 
 class ContactSubmissionSerializer(serializers.Serializer):
@@ -19,12 +22,14 @@ class ContactSubmissionSerializer(serializers.Serializer):
         return value
 
     def validate_attachments(self, files):
-        from pathlib import Path
-        allowed = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.pdf', '.obj', '.fbx', '.glb', '.gltf', '.blend', '.stl', '.step', '.stp', '.iges', '.igs', '.zip'}
         if sum(file.size for file in files) > 10 * 1024 * 1024:
             raise serializers.ValidationError('Reference files must total no more than 10 MB.')
-        if any(Path(file.name).suffix.lower() not in allowed for file in files):
+        if any(Path(file.name).suffix.lower() not in ALLOWED_EXTENSIONS for file in files):
             raise serializers.ValidationError('Choose images, PDF, CAD, 3D or ZIP files.')
+        for file in files:
+            problem = attachment_problem(file)
+            if problem:
+                raise serializers.ValidationError(problem)
         return files
 
     # Honeypot: bots fill this; humans leave it empty. Must be blank if provided.

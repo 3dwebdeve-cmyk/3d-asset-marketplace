@@ -38,7 +38,7 @@ export function AdminErrorsPage() {
     <AdminPageShell
       titleId="admin-errors-title"
       title="Site errors"
-      subtitle="Errors on the website and in visitors' browsers. You get an email when a new one appears, when one comes back, and at most once an hour while one keeps happening."
+      subtitle="Errors on the website and in visitors' browsers. You get an email about new errors, errors that come back and errors that keep happening, at most once an hour."
     >
       <div className="admin-filters">
         <select className="ui-input" value={status} aria-label="Show errors"

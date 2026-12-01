@@ -1427,6 +1427,12 @@ body:has(.product-purchase-dialog[open]) {
   font-weight: 600;
 }
 
+.product-hub-detail__license a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .product-hub-detail__license-check {
   display: inline-grid;
   place-items: center;

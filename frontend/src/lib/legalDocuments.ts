@@ -25,6 +25,8 @@ export function currentAcceptedLegalPayload(): Record<string, string> {
 export const TERMS_PATH = '/terms'
 export const PRIVACY_PATH = '/privacy'
 export const REFUND_POLICY_PATH = '/refunds'
+export const LICENSE_PATH = '/license'
+export const FAQ_PATH = '/faq'
 
 /** Shown on the Refund Policy page. Buyers agree to it by clicking Buy now / Checkout under the
  * immediate-access notice; the server records its own REFUND_POLICY_VERSION on each order, so
