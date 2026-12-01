@@ -6,7 +6,7 @@ import logging
 import re
 from datetime import timedelta
 
-from django.db.models import Max
+from django.db.models import F, Max
 from django.utils import timezone
 
 from accounts.models import AdminNotification
@@ -36,7 +36,9 @@ def send_due_alerts() -> int:
     last_email = ErrorGroup.objects.aggregate(last=Max("alerted_at"))["last"]
     if last_email and last_email > now - EMAIL_GAP:
         return 0
-    groups = list(ErrorGroup.objects.filter(pending_alert=True, resolved_at=None).order_by("first_seen")[:MAX_PER_EMAIL])
+    # Errors never emailed come first, so recurring old ones cannot crowd a new one out.
+    waiting = ErrorGroup.objects.filter(pending_alert=True, resolved_at=None)
+    groups = list(waiting.order_by(F("alerted_at").asc(nulls_first=True), "first_seen")[:MAX_PER_EMAIL])
     recipients = alert_recipients()
     if not groups or not recipients:
         return 0
@@ -55,9 +57,10 @@ def send_due_alerts() -> int:
     except Exception as exc:  # noqa: BLE001 - a warning, so the alert failure is not itself tracked
         logger.warning("error_alert_failed reason=%s", type(exc).__name__)
         return 0
-    ErrorGroup.objects.filter(pk__in=[group.pk for group in groups]).update(pending_alert=False, alerted_at=now)
+    sent_at = timezone.now()  # the gap counts from when the email went out
+    ErrorGroup.objects.filter(pk__in=[group.pk for group in groups]).update(pending_alert=False, alerted_at=sent_at)
     for group in groups:
-        _ring_bell(group, now)
+        _ring_bell(group, sent_at)
     return len(groups)
 
 
