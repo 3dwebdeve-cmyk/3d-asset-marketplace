@@ -112,3 +112,17 @@ export interface PricingPublishResult {
   failed: number
   results: { id: string; name: string; sku: string | null; published: boolean; reason: string }[]
 }
+
+/** Prices typed by hand for one live model, in whole dollars. `expected` is the price the admin
+ * saw for each package sent (409 when it no longer matches). */
+export interface LivePriceEditRequest {
+  product_id: string
+  prices: Partial<Record<PackageKind, string>>
+  expected: Partial<Record<PackageKind, string | null>>
+}
+
+export interface LivePriceEditResult {
+  id: string
+  batch_id: string
+  changed: { kind: PackageKind; label: string; old_price: string | null; price: string }[]
+}

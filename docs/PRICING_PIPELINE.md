@@ -14,7 +14,7 @@ Model Uploader -> R2 + import (sends hours_spent)
                                               Pricing page, "Waiting for price"
                                                 tick models, type the rate and the percents,
                                                 Calculate, then Publish -> published
-  Live models -> Pricing page, "Live models": read-only list
+  Live models -> Pricing page, "Live models": Edit prices (one model, whole dollars) -> stays published
   Re-upload of a live model -> stays published, pending_update -> QA (its section) -> Approve keeps
   the price, Reject takes it off the store
 ```
@@ -107,7 +107,7 @@ record_price_change(product, before, source=ProductPriceChange.Source.ADMIN_EDIT
 ```
 
 Inside the same transaction as the change. Nothing is written when nothing changed. Sources:
-`admin_edit`, `qa_approval`, `pricing_page`, `import`, `sale_ended`.
+`admin_edit`, `qa_approval`, `pricing_page`, `import`, `sale_ended`, `live_edit`.
 
 `GET /api/v1/admin/products/<id>/price-history/`: the latest 100 rows, newest first, admins only.
 
@@ -181,6 +181,25 @@ Returns `batch_id`, `models`, `published`, `failed` and `results` (`id`, `name`,
 Body: `items: [{id, hours_spent}]` (each model once, `null` clears). Hours above 0. Audit entry
 `pricing_hours`.
 
+### `POST pricing/live/`
+
+Prices typed by hand for **one live model** (Live models tab). Body: `product_id`,
+`prices: {kind: "52"}` and `expected: {kind: "45.00"}` (the price the admin saw, `null` for none),
+with the same kinds in both. Asks for the authenticator code (step-up), like publish.
+
+- Only a `published`, paid, USD model, and only the packages it sells (its variations, or a
+  single zip's one zip; never Whole File next to variations).
+- Whole dollars, from 1 to 100000. Hours are not used and not changed.
+- **409** if a stored price no longer equals `expected`: nothing is saved, the page reloads.
+- Unchanged packages are skipped; a request that changes nothing is refused (400).
+- In one transaction with the model locked: each changed package gets its new price (a stored sale
+  on it is cleared, as on publish), one `ProductPriceChange` row with source `live_edit` and one
+  shared `batch_id` (`live-...`), then the model's summary price is updated. The model stays
+  `published`, `pending_update` is untouched (a model with an update in QA can be edited).
+
+Returns `id`, `batch_id` and `changed` (`kind`, `label`, `old_price`, `price`). Audit entry
+`pricing_live_edit`.
+
 
 ## Part 3: screens
 
@@ -211,7 +230,12 @@ Console menu item "Pricing". Code: `pages/Admin/AdminPricingPage.tsx`, `api/pric
   how many will stay waiting), then `publish`, then the results with the reason for each model that
   stayed waiting. A 409 clears the calculation and asks for a new one.
 - Models with a pending re-upload show an "Update in QA" label.
-- The Live tab is read-only for now (no box, no publish).
+- **Live tab: Edit prices** (`pages/Admin/LivePriceEditor.tsx`): each live row has an "Edit prices"
+  button under its variations. It turns that row's prices into boxes (one per variation, whole
+  dollars); one row at a time. **Save** (enabled once a price changed) opens a confirm in the row
+  ("GLB Only: $45 → $52 ... live on the store straight away") with **Confirm** and **Back**;
+  **Cancel** closes without saving. Confirm sends `pricing/live/`; a 409 closes the editor and reloads
+  the list. The Live tab has no Model Pricing box and no publish; its hours stay read-only.
 
 
 ### Shop

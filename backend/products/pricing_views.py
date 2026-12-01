@@ -5,6 +5,7 @@ GET  /api/v1/admin/products/pricing/batches/    upload batch IDs in a tab (filte
 POST /api/v1/admin/products/pricing/calculate/  the prices the selection would get (no change)
 POST /api/v1/admin/products/pricing/publish/    save the calculated prices and publish
 POST /api/v1/admin/products/pricing/hours/      set the models' hours spent
+POST /api/v1/admin/products/pricing/live/       set prices typed by hand on one live model
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from products.pricing_serializers import (
     PricingCalculateSerializer,
     PricingHoursSerializer,
     PricingListQuerySerializer,
+    PricingLiveEditSerializer,
     PricingPublishSerializer,
     PricingRowSerializer,
 )
@@ -151,3 +153,27 @@ class AdminPricingHoursView(_PricingView):
             metadata={"models": len(items), "changed": changed},
         )
         return Response({"models": len(items), "changed": changed}, status=status.HTTP_200_OK)
+
+
+class AdminPricingLiveEditView(_PricingView):
+    # Changes prices on the live store: asks for a fresh authenticator code (accounts.step_up).
+    permission_classes = [*_PricingView.permission_classes, RequiresAdminStepUp]
+    throttle_classes = [AdminProductWriteRateThrottle]
+
+    def post(self, request: Request) -> Response:
+        serializer = PricingLiveEditSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            result = pricing.edit_live_prices(
+                data["product_id"], data["prices"], data["expected"], actor=request.user
+            )
+        except ProductError as exc:
+            return _error(exc)
+        log_admin_action(
+            action="pricing_live_edit",
+            actor_id=str(request.user.pk),
+            target_id=result["id"],
+            metadata={"batch_id": result["batch_id"], "changed": result["changed"]},
+        )
+        return Response(result, status=status.HTTP_200_OK)
