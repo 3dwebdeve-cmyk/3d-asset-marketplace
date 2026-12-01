@@ -1,0 +1,125 @@
+.admin-layout--dashboard {
+  --admin-line: #b9cbed;
+  --border: var(--admin-line);
+  --admin-panel-2: #f1f5ff;
+  --dashboard-shadow: 0 5px 14px rgb(36 77 153 / 12%);
+  background:
+    radial-gradient(ellipse at 35% 0, #c9dbff, transparent 51%),
+    linear-gradient(150deg, #f0f5ff 40%, #dce8ff);
+}
+
+.admin-layout--dashboard .admin-header {
+  background: #edf3ff;
+}
+
+.admin-layout--dashboard .dashboard-page {
+  background: transparent;
+}
+
+.admin-dashboard {
+  position: relative;
+}
+
+.admin-layout .admin-dashboard .admin-page__title {
+  margin: 0;
+  padding-inline-start: 4.3rem;
+}
+
+.admin-dashboard__title-icon {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  width: 3.5rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: #c6d9ff;
+  color: #0757ed;
+}
+
+.admin-dashboard > .home-page__subtitle {
+  margin: -0.7rem 0 0;
+  padding-inline-start: 4.3rem;
+  text-align: start;
+}
+
+.admin-dashboard .admin-stats-grid--marketplace {
+  gap: 0.65rem;
+}
+
+@media (min-width: 1240px) {
+  .admin-dashboard .admin-stats-grid--marketplace {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.admin-dashboard .admin-stat-card {
+  --dashboard-stat-tint: #e9f0ff;
+  --dashboard-stat-icon: #0757ed;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #fff, var(--dashboard-stat-tint));
+  box-shadow: var(--dashboard-shadow);
+}
+
+.admin-dashboard .admin-stat-card:nth-child(2) {
+  --dashboard-stat-tint: #e3f6ed;
+  --dashboard-stat-icon: #147443;
+}
+
+.admin-dashboard .admin-stat-card:nth-child(3) {
+  --dashboard-stat-tint: #fff3db;
+  --dashboard-stat-icon: #976000;
+}
+
+.admin-dashboard .admin-stat-card:nth-child(4) {
+  --dashboard-stat-tint: #f0eaff;
+  --dashboard-stat-icon: #6d28d9;
+}
+
+.admin-dashboard .admin-stat-card__icon {
+  border-color: transparent;
+  background: var(--dashboard-stat-tint);
+  color: var(--dashboard-stat-icon);
+}
+
+.admin-layout .admin-dashboard .admin-dashboard__categories {
+  --admin-line: #c4d3ee;
+  border-radius: 12px;
+  background: #f7f9ff;
+  box-shadow: var(--dashboard-shadow);
+}
+
+.admin-dashboard__categories h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 700;
+}
+
+.admin-dashboard__categories h2 .admin-icon,
+.admin-dashboard__shortcuts .admin-icon {
+  color: #0757ed;
+}
+
+.admin-layout .admin-dashboard .admin-dashboard__categories .admin-table th {
+  background: #dbe6fc;
+}
+
+.admin-layout .admin-dashboard .admin-dashboard__categories .admin-table tbody tr td {
+  padding-block: 0.55rem;
+  background: transparent;
+}
+
+.admin-dashboard__shortcuts {
+  gap: 0.6rem;
+}
+
+.admin-dashboard__shortcuts .home-page__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.8rem;
+  border-color: #b0c5ee;
+  background: #edf3ff;
+  box-shadow: var(--dashboard-shadow);
+}
