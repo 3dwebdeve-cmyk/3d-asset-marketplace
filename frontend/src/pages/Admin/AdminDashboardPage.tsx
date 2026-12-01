@@ -96,7 +96,7 @@ export function AdminDashboardPage() {
         />
       ) : stats ? (
         <>
-          <div className="admin-stats-grid" aria-label="Marketplace summary">
+          <div className="admin-stats-grid admin-stats-grid--marketplace" aria-label="Marketplace summary">
             <article className="admin-stat-card">
               <StatIcon name="user" />
               <div className="admin-stat-card__body">
@@ -134,9 +134,6 @@ export function AdminDashboardPage() {
                 <p className="admin-stat-card__meta">Plugin products overall</p>
               </div>
             </article>
-          </div>
-
-          <div className="admin-stats-grid admin-stats-grid--secondary">
             <article className="admin-stat-card">
               <StatIcon name="database" />
               <div className="admin-stat-card__body">
@@ -164,7 +161,7 @@ export function AdminDashboardPage() {
             </article>
           </div>
 
-          <section className="admin-dashboard__section" aria-labelledby="live-categories-title">
+          <section className="admin-dashboard__section admin-dashboard__categories" aria-labelledby="live-categories-title">
             <div className="admin-dashboard__section-head">
               <h2 id="live-categories-title">Live categories and product counts</h2>
               <label className="admin-dashboard__search">
