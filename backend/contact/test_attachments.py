@@ -1,6 +1,6 @@
 import base64
 from io import BytesIO
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 from unittest.mock import patch
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -15,7 +15,7 @@ PNG = b'\x89PNG\r\n\x1a\n'
 
 def zip_of(*files, encrypted=False):
     buffer = BytesIO()
-    with ZipFile(buffer, 'w') as archive:
+    with ZipFile(buffer, 'w', compression=ZIP_DEFLATED) as archive:
         for name, content in files:
             archive.writestr(name, content)
     data = bytearray(buffer.getvalue())
@@ -55,6 +55,10 @@ class AttachmentContentTests(SimpleTestCase):
             (SimpleUploadedFile('refs.zip', zip_of(('../chair.png', PNG))), 'unsafe folder names'),
             (SimpleUploadedFile('refs.zip', zip_of(('chair.png', PNG), encrypted=True)), 'password-protected'),
             (SimpleUploadedFile('refs.zip', b'PK\x03\x04 broken'), 'not a valid ZIP'),
+            (SimpleUploadedFile('specs.pdf', b'%PDF-1.7 << /S /J#61vaScript >>'), 'plain PDF'),
+            (SimpleUploadedFile('refs.zip', zip_of(('inner.dat', b'PK\x03\x04 hidden archive'))), 'another archive'),
+            (SimpleUploadedFile('refs.zip', zip_of(('specs.pdf', b'%PDF-1.7 << /S /JavaScript >>'))), 'scripts or attached files'),
+            (SimpleUploadedFile('refs.zip', zip_of(('run.py', b'print("example")'))), 'contains run.py'),
         ]
         for upload, reason in cases:
             with self.subTest(upload.name, reason=reason):
@@ -65,6 +69,14 @@ class AttachmentContentTests(SimpleTestCase):
         self.assertIn('too large when unpacked', attachment_errors(
             SimpleUploadedFile('refs.zip', zip_of(('big.png', PNG + b'\x00' * 5000))),
         ))
+
+    def test_zip_that_lies_about_its_size_is_refused(self):
+        # Python stops reading at the declared size, so forge a tiny one over a big member.
+        data = bytearray(zip_of(('big.png', PNG + b'\x00' * 5_000_000)))
+        central = data.find(b'PK\x01\x02')
+        data[central + 24:central + 28] = (8).to_bytes(4, 'little')
+        data[22:26] = (8).to_bytes(4, 'little')
+        self.assertIn('sizes do not add up', attachment_errors(SimpleUploadedFile('refs.zip', bytes(data))))
 
     def test_checked_file_is_left_at_its_start(self):
         upload = SimpleUploadedFile('chair.png', PNG + b'pixels')

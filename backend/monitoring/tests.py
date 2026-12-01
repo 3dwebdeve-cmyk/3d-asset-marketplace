@@ -153,6 +153,22 @@ class AlertTests(TestCase):
         self.assertEqual(len(mail.outbox), 2)
         self.assertIn("NEW: TypeError: x is undefined", mail.outbox[1].body)
 
+    @patch("monitoring.alerts.MAX_PER_EMAIL", 2)
+    def test_new_error_is_not_crowded_out_by_recurring_ones(self):
+        for name in ("old one", "old two"):
+            capture("backend", f"KeyError: '{name}'")
+        ErrorGroup.objects.update(alerted_at=timezone.now() - timedelta(hours=2), pending_alert=True)
+        capture("backend", "KeyError: 'new'")
+        self.assertEqual(send_due_alerts(), 2)
+        self.assertIn("NEW: KeyError: 'new'", mail.outbox[0].body)
+
+    def test_gap_counts_from_when_the_email_went_out(self):
+        capture("backend", "KeyError: 'price'")
+        started, sent = timezone.now(), timezone.now() + timedelta(minutes=2)
+        with patch("monitoring.alerts.timezone.now", side_effect=[started, sent]):
+            send_due_alerts()
+        self.assertEqual(ErrorGroup.objects.get().alerted_at, sent)
+
     def test_email_carries_no_links_from_a_report(self):
         capture("browser", "Error: fix it at https://evil.example/login or www.evil.example now")
         send_due_alerts()
