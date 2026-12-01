@@ -1,7 +1,11 @@
 # Launch readiness
 
-Checked on 2026-12-01 against `main` (62bdb8b) and the live site `assethive3d.com`.
-**Nothing below is done yet.** Tick a box (`[x]`) when an item is finished.
+First checked on 2026-12-01 against `main` (62bdb8b) and the live site `assethive3d.com`;
+updated the same day after the fixes, the licence and FAQ pages, the live price edit and the
+sales campaigns were merged into `develop`. Tick a box (`[x]`) when an item is finished.
+
+"On `develop`" means merged but not live: it goes live when `develop` is merged into `main` and
+deployed.
 
 ## 1. Must fix before real customers
 
@@ -25,8 +29,8 @@ Checked on 2026-12-01 against `main` (62bdb8b) and the live site `assethive3d.co
   limit liability. A lawyer reviews them; then the draft notes are removed from
   `frontend/src/pages/Legal/LegalDocumentPage.tsx` and `RefundPolicyPage.tsx`.
   *Owner: lawyer, then code.*
-- [x] *Draft written 2026-12-01 on branch `feature/license-and-faq-pages` (`/license`, linked
-  from every product and plugin page); still needs the lawyer review below.*
+- [x] *Draft written 2026-12-01 (`/license`, linked from every product and plugin page; on
+  `develop` through PR #681); still needs the lawyer review below.*
   **Add a licence page.** Every product shows "✓ Standard License", but nothing explains what
   Standard, Extended or Editorial allows. Terms section 3 says "Product pages describe license
   terms"; they do not. Write the licence terms, add a page, and link it from the product page.
@@ -37,9 +41,14 @@ Checked on 2026-12-01 against `main` (62bdb8b) and the live site `assethive3d.co
 
 - [ ] **Lawyer reviews the License page** (`/license`): the terms are defaults to confirm, and
   the page still shows the draft note.
-- [ ] **Deploy the fixes and check them live.** PRs #680 and #681 are merged into `develop`;
-  the review fixes (commit `1e0a5da`, branch `fix/alert-flood-and-contact-files`) need their own
-  PR. Then merge `develop` into `main`, deploy, and check L1 and L3 on the live site.
+- [ ] **Deploy `develop` and check it live.** Everything is merged into `develop`: PRs #680 and
+  #681, the review fixes (`1e0a5da`), the live price edit (#695) and the sales campaigns (#699).
+  Merge `develop` into `main` (started 2026-12-01), deploy, make sure migrations `products/0021`
+  and `0022` ran, then check on the live site:
+  - L1 and L3 (alert emails, contact-form files), `/license` and `/faq`;
+  - Pricing → Live models: edit one price, confirm, see it on the product page;
+  - Sales: create a short sale on one model, see the banner, `/sales` and the product page, then
+    End now and see the normal price again (`docs/SALES_PIPELINE.md`).
 
 - [ ] **Run the launch test plan** (`docs/LAUNCH_TEST_PLAN.md`) on a phone and a computer and fill
   in its Record table. It is empty.
@@ -54,14 +63,16 @@ Checked on 2026-12-01 against `main` (62bdb8b) and the live site `assethive3d.co
   `frontend/nginx.conf`, and delete `R2_PUBLIC_BASE_URL_PREVIOUS` on Render.
 - [ ] **Turn on visitor analytics.** Set `VITE_CF_ANALYTICS_TOKEN` in `frontend/.env.production`.
 - [x] ~~Scan uploads for malware~~: kept off on purpose (decided 2026-12-01, see L2).
-- [x] **Fix loophole L1** (alert-email flood): fixed on branch `fix/alert-flood-and-contact-files`.
+- [x] **Fix loophole L1** (alert-email flood): fixed, on `develop` (PR #680 and `1e0a5da`).
 - [ ] **Submit the sitemap** in Google Search Console: `https://assethive3d.com/sitemap.xml`
   (it works and `robots.txt` links it).
 
 ## 3. Fine to add after launch
 
-- [x] FAQ / help page (downloads, formats, licences, refunds): `/faq` on branch
-  `feature/license-and-faq-pages`.
+- [x] FAQ / help page (downloads, formats, licences, refunds): `/faq`, on `develop` (PR #681).
+- [x] Sales with a name, a percent off and dates: admin page `/console/sales`, a banner and a
+  `/sales` page for buyers (on `develop`, PR #699; `docs/SALES_PIPELINE.md`).
+- [x] Admins can change a live model's prices by hand on the Pricing page (on `develop`, PR #695).
 - [ ] Promo codes (Stripe `allow_promotion_codes`).
 - [ ] Marketing emails (planned separately).
 - [ ] Partial refunds: decide whether they should end download access (today they do not).
@@ -75,9 +86,9 @@ Read the code on `main` and made read-only requests to the live site. No attack 
 | A01 | Access control | Pass | Every API endpoint needs sign-in unless it says otherwise; orders, downloads, cart, reviews and invoices are limited to their owner; admin endpoints need the Administrator role; Django's own admin cannot be reached from the public site; the backend refuses traffic that does not come through Cloudflare. |
 | A02 | Cryptography and transport | Pass | HTTPS with HSTS (preload); refresh token in a Secure, httpOnly cookie; access token kept in memory, not browser storage; uploader keys stored only as hashes; private downloads by short-lived signed links. |
 | A03 | Injection | Pass | Database access through the ORM or parameterised SQL; React escapes all text; the Worker escapes HTML and structured data; email templates keep auto-escaping on. |
-| A04 | Insecure design | **Partial** | See L1: a public endpoint can trigger unlimited alert emails. |
+| A04 | Insecure design | Pass once deployed | L1 (a public endpoint could trigger unlimited alert emails) is fixed on `develop`. |
 | A05 | Security configuration | Pass | Strict CSP, `X-Frame-Options: DENY`, `nosniff`, Referrer and Permissions policies; CORS only for the site itself (a foreign origin gets no CORS headers); `DEBUG` and other unsafe settings refuse to start in production. |
-| A06 | Vulnerable components | Minor | `npm audit`: 1 advisory, `cross-spawn` 7.0.6 (via `@react-three/drei` → `cross-env`), a Windows build tool that is never sent to visitors. `pip-audit` on the local venv: old `certifi` and `pyasn1`; they are not pinned in `requirements.txt`, so Render installs current versions when it rebuilds. |
+| A06 | Vulnerable components | Minor | The `npm audit` advisory (`cross-spawn` 7.0.6 via `@react-three/drei` → `cross-env`) is fixed: the lockfile now has 7.1.2 (`787fc19`). The CI audit fails on any new moderate+ advisory, so a new one blocks every PR until the lockfile is updated. `pip-audit` on the local venv: old `certifi` and `pyasn1`; they are not pinned in `requirements.txt`, so Render installs current versions when it rebuilds. |
 | A07 | Sign-in | Pass | Login limit (5/min) and account lockout; breached-password check; 15-minute reset links; the reset form does not reveal whether an account exists; Google sign-in checks audience, issuer and verified email, and cannot take over an account someone else pre-registered; admin MFA and step-up are forced in production; admin sessions end after 8 hours; refresh tokens rotate and reuse is detected. |
 | A08 | Data integrity | Pass, one gap | Stripe webhooks are signature-checked; an order is fulfilled only when Stripe's amount, currency, customer and order all match; payment simulation cannot run in production; Gitleaks scans every PR. Gap: uploads are not virus-scanned (L2). |
 | A09 | Logging and monitoring | Pass | Own error tracker and status page; security log; outage watcher waits for the KV setup. |
@@ -91,7 +102,7 @@ likely eligible for the lightest PCI level (SAQ A). Hosted checkout alone does n
 ## 5. Loopholes found
 
 - [x] **L1 — Medium — Alert-email flood.** *Fixed 2026-12-01 on branch
-  `fix/alert-flood-and-contact-files` (live once merged): at most one alert email an hour,
+  `fix/alert-flood-and-contact-files`, now on `develop`: at most one alert email an hour,
   at most 20 new browser groups an hour (the rest are counted in one overflow group), and links
   from a report's text are replaced with `[link]` in the email.* The public browser-error report
   (`/api/v1/monitoring/client-errors/`, `ClientErrorView`) accepts 10 reports a minute per visitor. Each report with a new message
@@ -105,7 +116,7 @@ likely eligible for the lightest PCI level (SAQ A). Hosted checkout alone does n
   purpose (decided 2026-12-01): only the team uploads. Keep it off.*
 - [x] **L3 — Low — Contact-form attachments went to the team unchecked.** Anyone can send up to
   10 MB of images, PDFs, 3D files or ZIPs to the team inbox through the form. *Fixed 2026-12-01
-  on branch `fix/alert-flood-and-contact-files` without a scanner
+  without a scanner, now on `develop`
   (`backend/contact/attachment_checks.py`): each file must really be the type its name says and
   not a program; PDFs with scripts or hidden files are refused; ZIPs with programs, scripts,
   other archives, password locks, unsafe folder names or a huge unpacked size are refused. The
@@ -127,5 +138,5 @@ likely eligible for the lightest PCI level (SAQ A). Hosted checkout alone does n
   page (nothing leaks; unknown paths like `/nothing-here` correctly answer 404), and `HEAD`
   requests come back without the security headers that `GET` has. Automated scanners report
   both as problems, so expect them in any outside security report.
-- [ ] **L9 — Info — Dependencies.** Fix the `cross-spawn` advisory with `npm audit fix` (or an
-  `overrides` entry for `cross-spawn >=7.1.0`), and refresh the local venv.
+- [ ] **L9 — Info — Dependencies.** ~~Fix the `cross-spawn` advisory~~ (done: 7.1.2 in the
+  lockfile). Still to do: refresh the local venv (old `certifi` and `pyasn1`).
