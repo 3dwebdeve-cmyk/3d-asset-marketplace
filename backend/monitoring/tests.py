@@ -14,6 +14,7 @@ from mail_log.models import BackgroundJob
 from monitoring import checks
 from monitoring.alerts import send_due_alerts
 from monitoring.capture import OVERFLOW_TITLE, capture, fingerprint, scrub
+from monitoring.handler import DISALLOWED_HOST_TITLE
 from monitoring.management.commands.run_monitor import run_cycle
 from monitoring.models import ErrorGroup, Incident
 
@@ -122,6 +123,34 @@ class LoggingHandlerTests(TestCase):
         logger.warning("background_job_failed job_id=%s attempt=%s", 7, 1)
         logger.error("background_job_gave_up task=%s job_id=%s", "contact.send_submission", 7)
         self.assertEqual(ErrorGroup.objects.get().title, "background_job_gave_up task=contact.send_submission job_id=7")
+
+    @override_settings(ALLOWED_HOSTS=["assethive3d.com"])
+    def test_unknown_host_is_listed_in_one_row_but_never_emailed(self):
+        for host in ("api.assethive3d.com", "evil.example", "api.assethive3d.com"):
+            self.assertEqual(self.client.get("/api/v1/healthz/", HTTP_HOST=host).status_code, 400)
+
+        group = ErrorGroup.objects.get()
+        self.assertEqual((group.title, group.count), (DISALLOWED_HOST_TITLE, 3))
+        self.assertIn("api.assethive3d.com", group.sample)  # the host name stays in the details
+        self.assertFalse(group.pending_alert)
+        self.assertEqual(send_due_alerts(), 0)
+        self.assertEqual(mail.outbox, [])
+        self.assertFalse(AdminNotification.objects.exists())
+
+    def test_unknown_host_stays_quiet_when_it_comes_back_after_mark_fixed(self):
+        logger = logging.getLogger("django.security.DisallowedHost")
+        logger.error("Invalid HTTP_HOST header: 'a.example'.")
+        ErrorGroup.objects.update(resolved_at=timezone.now())
+        logger.error("Invalid HTTP_HOST header: 'b.example'.")
+        group = ErrorGroup.objects.get()
+        self.assertEqual((group.count, group.resolved_at, group.pending_alert), (2, None, False))
+
+    def test_other_errors_still_alert_next_to_unknown_hosts(self):
+        logging.getLogger("django.security.DisallowedHost").error("Invalid HTTP_HOST header: 'a.example'.")
+        logging.getLogger("orders.views").error("checkout failed")
+        self.assertEqual(send_due_alerts(), 1)
+        self.assertIn("checkout failed", mail.outbox[0].body)
+        self.assertNotIn("unknown host", mail.outbox[0].body)
 
 
 @TRACKING
