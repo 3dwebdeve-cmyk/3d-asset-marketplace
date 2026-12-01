@@ -61,8 +61,12 @@ def process_one(*, worker_id=None):
         current_app.tasks[job.task_name].run(*job.args, **job.kwargs)
     except Exception:
         # Do not log task arguments (they can contain password-reset tokens).
-        logger.error("background_job_failed job_id=%s attempt=%s", job.pk, job.attempts)
         final = job.attempts >= 5
+        # A retry is only a warning; giving up is an error, which monitoring alerts about.
+        if final:
+            logger.error("background_job_gave_up task=%s job_id=%s", job.task_name, job.pk)
+        else:
+            logger.warning("background_job_failed job_id=%s attempt=%s", job.pk, job.attempts)
         updates = {
             "status": "failed" if final else "queued",
             "available_at": timezone.now() + timedelta(seconds=min(3600, 60 * 2**job.attempts)),

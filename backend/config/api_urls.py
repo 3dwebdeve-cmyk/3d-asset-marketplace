@@ -9,10 +9,12 @@ from config.sitemap import sitemap_view
 from orders.views import LicenseVerifyView
 from accounts.admin_search import AdminSearchView
 from accounts.notifications import AdminNotificationsView
+from monitoring.views import AdminErrorDetailView, AdminErrorListView, ClientErrorView
 
 urlpatterns = [
     path("healthz/", HealthzView.as_view(), name="healthz"),
     path("security/csp-report/", CspReportView.as_view(), name="csp-report"),
+    path("monitoring/client-errors/", ClientErrorView.as_view(), name="client-errors"),
     path("sitemap.xml", sitemap_view, name="sitemap"),
     path("schema/", GatedSpectacularAPIView.as_view(), name="schema"),
     path(
@@ -23,6 +25,8 @@ urlpatterns = [
     path("auth/", include("accounts.urls")),
     path("admin/search/", AdminSearchView.as_view(), name="admin-search"),
     path("admin/notifications/", AdminNotificationsView.as_view(), name="admin-notifications"),
+    path("admin/monitoring/errors/", AdminErrorListView.as_view(), name="admin-errors"),
+    path("admin/monitoring/errors/<int:pk>/", AdminErrorDetailView.as_view(), name="admin-error-detail"),
     path("admin/activity-logs/", include("accounts.admin_activity_urls")),
     path("categories/", include("categories.urls")),
     path("admin/categories/", include("categories.admin_urls")),
