@@ -4,8 +4,7 @@
   --admin-panel-2: #f2f6fd;
   --products-panel-shadow: 0 5px 15px rgb(34 63 116 / 8%);
   color:var(--text-main);
-  background: radial-gradient(ellipse at 5% 0, #dce8fd, transparent 36%),
-    linear-gradient(145deg, #f5f8ff, #e8effc);
+  background: #fff;
 }
 
 .admin-products-page .products-heading {
