@@ -156,7 +156,12 @@
   transform: translateY(-0.12rem) rotate(45deg);
 }
 .faq-page__item[open] summary::after { transform: translateY(0.12rem) rotate(225deg); }
-.faq-page__item p { margin: 0 0 0.75rem; color: #465167; font-size: 0.9rem; }
+.faq-page__item p {
+  margin: 0 0 0.75rem;
+  color: #465167;
+  font-size: 0.9rem;
+  text-align: start;
+}
 
 .faq-page__support {
   flex-wrap: wrap;
