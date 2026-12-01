@@ -67,10 +67,10 @@ it('prints the full custom service specifications and selected file names', asyn
   const print = vi.spyOn(window, 'print').mockImplementation(() => {})
   const user = userEvent.setup()
   const { container } = render(<MemoryRouter><CustomServiceEnquiryForm onBack={vi.fn()} /></MemoryRouter>)
-  await user.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, new File(['reference'], 'concept.psd', { type: 'image/vnd.adobe.photoshop' }))
+  await user.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, new File(['reference'], 'concept.zip', { type: 'application/zip' }))
   await user.click(screen.getByRole('button', { name: /review enquiry/i }))
   const details = container.querySelector('.custom-service-enquiry__print-details')!
-  for (const value of ['Interactive demo', 'Web / E-commerce', 'Number of assets: 3', '50k polygons, PBR textures', 'Unreal Engine 5.3', 'Editable scene and textures', 'Include setup notes', 'concept.psd', 'alex@example.com']) {
+  for (const value of ['Interactive demo', 'Web / E-commerce', 'Number of assets: 3', '50k polygons, PBR textures', 'Unreal Engine 5.3', 'Editable scene and textures', 'Include setup notes', 'concept.zip', 'alex@example.com']) {
     expect(details.textContent).toContain(value)
   }
   await user.click(screen.getByRole('button', { name: 'Print summary' }))
@@ -115,11 +115,12 @@ it.each([
   expect(submitContactForm).toHaveBeenCalledWith(expect.objectContaining({
     name: 'Alex Smith', email: 'alex@example.com',
     message: expect.stringContaining('Updated production brief'),
+    attachments: [expect.objectContaining({ name: 'reference.pdf' })],
   }))
   const message = vi.mocked(submitContactForm).mock.calls[0][0].message
   expect(message).toContain(`Service: ${service}`)
   expect(message).toContain('Company / brand: Studio North')
-  expect(message).toContain('reference.pdf')
+  expect(message).toContain('Attached reference files: reference.pdf')
   const reference = message.match(/REF-ENQ-[A-F0-9]{10}/)?.[0]
   expect(reference).toBeDefined()
   expect(screen.getByText(reference!, { selector: 'strong' })).toBeInTheDocument()

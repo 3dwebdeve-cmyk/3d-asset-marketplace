@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { submitContactForm } from '../../api/contactApi'
+import { REFERENCE_FILE_ACCEPT, REFERENCE_FILE_HINT, referenceFilesProblem } from './referenceFiles'
 import { EmailSuggestion } from '../../components/ui/EmailSuggestion'
 import { getApiErrorMessage } from '../../lib/apiError'
 
@@ -40,8 +41,8 @@ export function BriefProjectDetails({step, setStep, onReset, services}:{step:num
   useEffect(() => { if (step) { heading.current?.focus(); heading.current?.scrollIntoView?.({block:'nearest', behavior:'smooth'}) } }, [step])
   function addFiles(incoming: FileList | null) {
     const next = [...files, ...Array.from(incoming ?? [])]
-    if(next.length > 10 || next.reduce((total,file)=>total+file.size,0) > 10 * 1024 * 1024) {setError('Choose up to 10 files, totalling no more than 10 MB.'); return}
-    if(next.some(file => !/\.(png|jpe?g|webp|gif|pdf|obj|fbx|glb|gltf|blend|stl|step|stp|iges|igs|zip)$/i.test(file.name))) {setError('Choose images, PDF, CAD, 3D or ZIP files.'); return}
+    const problem = referenceFilesProblem(next)
+    if (problem) { setError(problem); return }
     setFiles(next); setError('')
   }
   async function submit(event:FormEvent<HTMLFormElement>) {
@@ -62,7 +63,7 @@ export function BriefProjectDetails({step, setStep, onReset, services}:{step:num
           <label className="brief-detail-field">Scope of work<small>What should we make, and how many items, scenes or variations?</small><textarea value={scope} onChange={e=>setScope(e.target.value)} placeholder="e.g. 40 SKUs of bottled products: 3D models plus 5 marketplace images each." /></label>
           <Chips title="Purpose" help="Where will the final result be used?" values={purposes} selected={purpose} onChange={setPurpose}/>
           <Chips title="Output formats" help="Select all you need. Not sure? Leave blank and we’ll advise." values={formats} selected={output} onChange={setOutput}/>
-          <div className="brief-detail-field"><label htmlFor="brief-reference-files">Reference images</label><label className="brief-detail-drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();addFiles(e.dataTransfer.files)}}><input id="brief-reference-files" type="file" multiple accept="image/*,.pdf,.zip,.obj,.fbx,.glb,.gltf,.blend,.stl,.step,.stp,.iges,.igs" onChange={e=>{addFiles(e.target.files);e.target.value=''}}/><span>Drop files here or click to browse</span><small>Images, PDFs or CAD, up to 10 files (10 MB total)</small></label>{files.length ? <ul className="brief-file-list">{files.map((file,index)=><li key={`${file.name}-${index}`}><ReferenceFilePreview file={file}/><button type="button" aria-label={`Remove ${file.name}`} onClick={()=>setFiles(current=>current.filter((_,i)=>i!==index))}>×</button></li>)}</ul> : <small>No files selected.</small>}</div>
+          <div className="brief-detail-field"><label htmlFor="brief-reference-files">Reference images</label><label className="brief-detail-drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();addFiles(e.dataTransfer.files)}}><input id="brief-reference-files" type="file" multiple accept={REFERENCE_FILE_ACCEPT} onChange={e=>{addFiles(e.target.files);e.target.value=''}}/><span>Drop files here or click to browse</span><small>{REFERENCE_FILE_HINT}</small></label>{files.length ? <ul className="brief-file-list">{files.map((file,index)=><li key={`${file.name}-${index}`}><ReferenceFilePreview file={file}/><button type="button" aria-label={`Remove ${file.name}`} onClick={()=>setFiles(current=>current.filter((_,i)=>i!==index))}>×</button></li>)}</ul> : <small>No files selected.</small>}</div>
           <label className="brief-detail-field">Specifications and guidelines<small>Dimensions, materials, brand colours, camera angles, resolution, polycount, platform limits.</small><textarea value={specs} onChange={e=>setSpecs(e.target.value)} /></label>
           <label className="brief-detail-field">Briefs and links<small>Paste a brief, or links to a folder, Figma, Drive or a product page.</small><textarea value={links} onChange={e=>setLinks(e.target.value)} /></label>
           <label className="brief-detail-field">Budget range<select value={budget} onChange={e=>setBudget(e.target.value)}>{['Not sure yet', 'Under $500', '$500–$1,000', '$1,000–$5,000', '$5,000–$10,000', '$10,000+'].map(value=><option key={value}>{value}</option>)}</select></label>

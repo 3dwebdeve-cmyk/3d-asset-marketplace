@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { EmailSuggestion } from '../../components/ui/EmailSuggestion'
 import type { Brief } from './LifestyleEnquiryForm'
+import { REFERENCE_FILE_ACCEPT, REFERENCE_FILE_HINT, REFERENCE_FILE_NOTE } from './referenceFiles'
 import './enquiry-review.css'
 
 interface Props {
@@ -64,10 +65,10 @@ export function LifestyleEnquiryReview({ data, onChange, files, onAddFiles, onRe
         <span className="enquiry-review__file-icon" aria-hidden="true">↥</span>
         <button type="button" onClick={() => fileInput.current?.click()}>Choose reference files</button>
         <span>or drag and drop them here</span>
-        <small>PNG, JPG, WEBP, GIF, PDF or ZIP · up to 5 files, 20 MB each</small>
-        <input ref={fileInput} aria-label="Choose reference files" type="file" hidden multiple accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.zip" onChange={event => { onAddFiles(event.target.files); event.target.value = '' }} />
+        <small>{REFERENCE_FILE_HINT}</small>
+        <input ref={fileInput} aria-label="Choose reference files" type="file" hidden multiple accept={REFERENCE_FILE_ACCEPT} onChange={event => { onAddFiles(event.target.files); event.target.value = '' }} />
       </div>
-      <small>File names are included in your enquiry. Our team will collect the files by email.</small>
+      <small>{REFERENCE_FILE_NOTE}</small>
       {files.length > 0 && <ul className="enquiry-review__files">{files.map((file, index) => <li key={`${file.name}-${index}`}><span><span aria-hidden="true">▤</span> {file.name} <small>({(file.size / 1024 / 1024).toFixed(2)} MB)</small></span><button type="button" aria-label={`Remove ${file.name}`} onClick={() => onRemoveFile(index)}>×</button></li>)}</ul>}
     </section>
 
