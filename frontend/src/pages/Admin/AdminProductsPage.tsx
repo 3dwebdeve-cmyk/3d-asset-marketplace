@@ -304,9 +304,9 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
             <Link className="home-page__cta home-page__cta--secondary" to="/console/products">Back to products</Link>
           ) : (
             <>
-              <Button type="button" onClick={() => setShowCreate((value) => !value)}>
-                <AdminIcon name="plus-circle" size={16} /> {showCreate ? 'Hide create form' : 'Create product'}
-              </Button>
+              <Link className="home-page__cta home-page__cta--secondary" to="/console/archived">
+                <AdminIcon name="archive" size={16} /> View archived products
+              </Link>
               <Button
                 type="button"
                 variant="secondary"
@@ -314,9 +314,9 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
               >
                 <AdminIcon name="check-square" size={16} /> {isQaQueue ? 'All products' : 'QA queue'}
               </Button>
-              <Link className="home-page__cta home-page__cta--secondary" to="/console/archived">
-                View archived products
-              </Link>
+              <Button type="button" onClick={() => setShowCreate((value) => !value)}>
+                <AdminIcon name="plus-circle" size={16} /> {showCreate ? 'Hide create form' : 'Create product'}
+              </Button>
             </>
           )}
         </div>
@@ -324,11 +324,11 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
         </header>
         <div className="products-summary">
           {([
-            ['box', summaryQuery.data?.total, 'Total products', 'red'],
+            ['box', summaryQuery.data?.total, 'Total products', 'blue'],
             ['check-circle', summaryQuery.data?.published, 'Published', 'green'],
             ['clock', summaryQuery.data?.draft, 'Draft', 'amber'],
-            ['archive', summaryQuery.data?.archived, 'Archived', 'red'],
-            ['layers', categoriesQuery.data?.count, 'Categories', 'red'],
+            ['archive', summaryQuery.data?.archived, 'Archived', 'purple'],
+            ['layers', categoriesQuery.data?.count, 'Categories', 'blue'],
           ] as const).map(([icon, count, label, tone]) => (
             <div className={`products-summary__card products-summary__card--${tone}`} key={label}>
               <span className="products-summary__icon"><AdminIcon name={icon} size={28} /></span>
@@ -461,7 +461,7 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
 
         <div className="products-workspace">
           <aside className="products-folders" aria-label="Product folders">
-            <div className="products-folders__heading"><h2><AdminIcon name="folder" /> Folders <span className="products-count">{categoriesQuery.data?.count ?? 0}</span></h2><Link to="/console/categories" aria-label="Open categories" className="products-add-folder">+</Link></div>
+            <div className="products-folders__heading"><h2><AdminIcon name="folder" /> Categories <span className="products-count">{categoriesQuery.data?.count ?? 0}</span></h2><Link to="/console/categories" aria-label="Open categories" className="products-add-folder">+</Link></div>
             <label className="products-folder-search"><AdminIcon name="search" size={17} /><Input aria-label="Search folders" placeholder="Search folder..." value={folderSearch} onChange={(event) => setFolderSearch(event.target.value)} /></label>
             <button type="button" className={`products-folder ${!categoryId ? 'is-active' : ''}`} onClick={() => { setCategoryId(''); setPagination(1) }}><AdminIcon name="box" size={18} /><span>All Products</span><span className="products-folder__count">{summaryQuery.data?.total ?? '\u2014'}</span></button>
             {categoryOptions.filter((category) => category.name.toLowerCase().includes(folderSearch.toLowerCase())).slice(0, showAllCategories ? undefined : 10).map((category) => (
@@ -472,12 +472,15 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
           </aside>
           <div className="products-workspace__main">
         <div className="admin-filters products-filters">
-          <Input
-            aria-label="Search products"
-            placeholder="Search name, SKU, or description"
-            value={search}
-            onChange={(event) => { setSearch(event.target.value); setPagination(1) }}
-          />
+          <label className="products-filter-search">
+            <AdminIcon name="search" size={18} />
+            <Input
+              aria-label="Search products"
+              placeholder="Search name, SKU, or description"
+              value={search}
+              onChange={(event) => { setSearch(event.target.value); setPagination(1) }}
+            />
+          </label>
           {!archived ? (
             <select
               className="ui-input"
