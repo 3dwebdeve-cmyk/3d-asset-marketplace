@@ -13,7 +13,7 @@ from accounts.throttles import ClientErrorRateThrottle
 from mail_log.models import BackgroundJob
 from monitoring import checks
 from monitoring.alerts import send_due_alerts
-from monitoring.capture import capture, fingerprint, scrub
+from monitoring.capture import OVERFLOW_TITLE, capture, fingerprint, scrub
 from monitoring.management.commands.run_monitor import run_cycle
 from monitoring.models import ErrorGroup, Incident
 
@@ -73,6 +73,20 @@ class CaptureTests(TestCase):
         self.assertIsNone(group.resolved_at)
         self.assertTrue(group.pending_alert)
 
+    @patch("monitoring.capture.MAX_NEW_BROWSER_GROUPS", 2)
+    def test_a_flood_of_new_browser_errors_is_counted_in_one_group(self):
+        for word in ("alpha", "beta", "gamma", "delta", "epsilon"):
+            capture("browser", f"Error: {word}", location="/cart")
+        capture("browser", "Error: alpha")  # a known error still counts in its own group
+        for word in ("one", "two", "three"):
+            capture("backend", f"KeyError: '{word}'")  # only browser reports are open to anyone
+
+        browser = ErrorGroup.objects.filter(source="browser")
+        self.assertEqual(browser.count(), 3)
+        self.assertEqual(browser.get(title=OVERFLOW_TITLE).count, 3)
+        self.assertEqual(browser.get(title="Error: alpha").count, 2)
+        self.assertEqual(ErrorGroup.objects.filter(source="backend").count(), 3)
+
     @override_settings(ERROR_TRACKING_ENABLED=False)
     def test_switch_off_records_nothing(self):
         capture("backend", "KeyError: 'price'")
@@ -126,6 +140,26 @@ class AlertTests(TestCase):
         self.assertFalse(ErrorGroup.objects.filter(pending_alert=True).exists())
         self.assertEqual(AdminNotification.objects.filter(kind="site_error", resolved_at=None).count(), 2)
         self.assertEqual(send_due_alerts(), 0)
+
+    def test_at_most_one_email_an_hour_and_waiting_errors_go_in_the_next(self):
+        capture("backend", "KeyError: 'price'")
+        self.assertEqual(send_due_alerts(), 1)
+        capture("browser", "TypeError: x is undefined", location="/cart")
+        self.assertEqual(send_due_alerts(), 0)  # within the hour
+        self.assertTrue(ErrorGroup.objects.get(source="browser").pending_alert)
+
+        ErrorGroup.objects.exclude(alerted_at=None).update(alerted_at=timezone.now() - timedelta(minutes=61))
+        self.assertEqual(send_due_alerts(), 1)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn("NEW: TypeError: x is undefined", mail.outbox[1].body)
+
+    def test_email_carries_no_links_from_a_report(self):
+        capture("browser", "Error: fix it at https://evil.example/login or www.evil.example now")
+        send_due_alerts()
+        body = mail.outbox[0].body
+        self.assertNotIn("evil.example", body)
+        self.assertIn("Error: fix it at [link] or [link] now", body)
+        self.assertIn("https://assethive3d.com/console/errors", body)  # our own link stays
 
     def test_failed_email_keeps_errors_waiting(self):
         capture("backend", "KeyError: 'price'")
