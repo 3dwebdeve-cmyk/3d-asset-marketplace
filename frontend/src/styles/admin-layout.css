@@ -1,36 +1,38 @@
-/*
- * Admin area — dark theme with a red accent. The tokens are re-declared here
- * (not just overridden) because derived tokens in :root are resolved at :root.
- */
+/* Shared palette for the light admin theme. */
 .admin-layout {
   --admin-sidebar-width: 192px;
-  --admin-red: #ef2b2b;
-  --admin-red-strong: #ff3b3b;
-  --admin-panel: #101013;
-  --admin-panel-2: #151519;
-  --admin-line: #26262c;
+  --admin-accent: #1d4ed8;
+  --admin-success: #166534;
+  --admin-success-soft: #dcfce7;
+  --admin-warning: #854d0e;
+  --admin-warning-soft: #fef3c7;
+  --admin-danger: #b91c1c;
+  --admin-danger-soft: #fee2e2;
+  --admin-panel: #ffffff;
+  --admin-panel-2: #f7f7f7;
+  --admin-line: #000000;
 
-  --bg-primary: #0b0b0e;
-  --bg-page: #09090b;
+  --bg-primary: #f2f2f2;
+  --bg-page: #f2f2f2;
   --bg-card: var(--admin-panel);
   --bg-section: var(--admin-panel-2);
   --bg-main: var(--bg-page);
   --bg-surface: var(--admin-panel);
-  --text-main: #f4f4f5;
-  --action-color: var(--admin-red);
-  --primary-accent: var(--admin-red);
+  --text-main: #000000;
+  --action-color: var(--admin-accent);
+  --primary-accent: var(--admin-accent);
   --text-primary: var(--text-main);
-  --text-heading: #ffffff;
-  --text-body: #d4d4d8;
-  --text-secondary: #a1a1aa;
-  --text-muted: #a1a1aa;
+  --text-heading: var(--text-main);
+  --text-body: var(--text-main);
+  --text-secondary: #525252;
+  --text-muted: #525252;
   --border: var(--admin-line);
-  --accent-soft: rgb(239 43 43 / 12%);
-  --accent-border: rgb(239 43 43 / 45%);
+  --accent-soft: rgb(29 78 216 / 12%);
+  --accent-border: rgb(29 78 216 / 45%);
   --bg: var(--bg-main);
   --text: var(--text-body);
   --text-h: var(--text-heading);
-  --accent: var(--admin-red);
+  --accent: var(--admin-accent);
   --accent-bg: var(--accent-soft);
   --code-bg: var(--admin-panel-2);
 
@@ -40,7 +42,7 @@
   text-align: left;
   background: var(--bg-page);
   color: var(--text-body);
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 .admin-layout--centered {
@@ -68,7 +70,7 @@
   min-width: 0;
   align-self: start;
   border-right: 1px solid var(--admin-line);
-  background: #080809;
+  background: var(--admin-panel);
   position: sticky;
   top: 0;
   height: 100svh;
@@ -90,7 +92,7 @@
   justify-self: start;
   padding: 0.4rem 0.65rem;
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--admin-panel);
 }
 
 .admin-sidebar__logo {
@@ -164,7 +166,7 @@
 }
 
 .admin-sidebar__link:focus-visible {
-  outline: 2px solid var(--admin-red-strong);
+  outline: 2px solid var(--admin-accent);
   outline-offset: 2px;
 }
 
@@ -174,20 +176,20 @@
 }
 
 .admin-sidebar__link:hover {
-  background: rgb(255 255 255 / 5%);
-  color: #ffffff;
+  background: var(--admin-panel-2);
+  color: var(--text-main);
 }
 
 .admin-sidebar__link--active,
 .admin-sidebar__link--active:hover {
-  background: linear-gradient(110deg, #650909, #350c0c);
-  color: #ffffff;
+  background: var(--accent-soft);
+  color: var(--text-main);
   border-color: var(--accent-border);
-  box-shadow: 0 0 18px rgb(239 43 43 / 22%);
+  box-shadow: 0 0 18px rgb(29 78 216 / 22%);
 }
 
 .admin-sidebar__link--active .admin-icon {
-  color: var(--admin-red-strong);
+  color: var(--admin-accent);
 }
 
 .admin-sidebar__link--disabled {
@@ -230,7 +232,7 @@
   box-sizing: border-box;
   padding: 0.5rem 1.25rem;
   border-bottom: 1px solid var(--admin-line);
-  background: linear-gradient(115deg, #101012, #080809);
+  background: var(--admin-panel);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -367,7 +369,7 @@
   background: var(--admin-panel-2);
   border: 1px solid var(--admin-line);
   font-weight: 700;
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .admin-header__profile-text {
@@ -425,11 +427,11 @@
   font-size: 28px;
   font-weight: 800;
   line-height: 1.1;
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .admin-layout .admin-page__title-accent {
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .admin-dashboard {
@@ -464,9 +466,9 @@
   width: 3.4rem;
   height: 3.4rem;
   border-radius: 12px;
-  background: rgb(239 43 43 / 14%);
-  border: 1px solid rgb(239 43 43 / 25%);
-  color: var(--admin-red-strong);
+  background: rgb(29 78 216 / 14%);
+  border: 1px solid rgb(29 78 216 / 25%);
+  color: var(--admin-accent);
 }
 
 .admin-stat-card__body {
@@ -487,7 +489,7 @@
   font-size: 1.9rem;
   font-weight: 700;
   line-height: 1.15;
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .admin-stat-card__meta {
@@ -497,7 +499,7 @@
 }
 
 .admin-layout .auth-link {
-  color: var(--admin-red-strong);
+  color: var(--admin-accent);
 }
 
 .admin-dashboard__section {
@@ -518,7 +520,7 @@
 .admin-dashboard__section h2 {
   margin: 0;
   font-size: 1.35rem;
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .admin-dashboard__search {
@@ -550,11 +552,11 @@
 
 .admin-layout .admin-table th {
   background: var(--admin-panel-2);
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .admin-layout .admin-table tbody tr:nth-child(even) td {
-  background: rgb(255 255 255 / 2%);
+  background: var(--admin-panel-2);
 }
 
 .admin-layout .admin-table td {
@@ -593,7 +595,7 @@
 
 .admin-pagination__button:hover:not(:disabled) {
   border-color: var(--accent-border);
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .admin-pagination__button:disabled {
@@ -602,9 +604,9 @@
 }
 
 .admin-pagination__button--active {
-  background: var(--admin-red);
-  border-color: var(--admin-red);
-  color: #ffffff;
+  background: var(--admin-accent);
+  border-color: var(--admin-accent);
+  color: #fff;
 }
 
 /* ---------- Responsive ---------- */
@@ -703,23 +705,23 @@
     select,
     textarea
   ) {
-  background-color: #2a2a30;
-  color: #ffffff;
-  border: 1px solid #3a3a42;
+  background-color: var(--admin-panel-2);
+  color: var(--text-main);
+  border: 1px solid var(--admin-line);
   border-radius: 10px;
-  caret-color: #ffffff;
-  -webkit-text-fill-color: #ffffff;
+  caret-color: var(--text-main);
+  -webkit-text-fill-color: var(--text-main);
 }
 
 .admin-layout :is(input, textarea)::placeholder {
-  color: #a1a1aa;
-  -webkit-text-fill-color: #a1a1aa;
+  color: var(--text-secondary);
+  -webkit-text-fill-color: var(--text-secondary);
 }
 
 .admin-layout :is(input, select, textarea):focus {
-  border-color: var(--admin-red);
+  border-color: var(--admin-accent);
   outline: 0;
-  box-shadow: 0 0 0 3px rgb(239 43 43 / 25%);
+  box-shadow: 0 0 0 3px rgb(29 78 216 / 25%);
 }
 
 .admin-layout :is(input, select, textarea):disabled {
@@ -728,13 +730,13 @@
 }
 
 .admin-layout select option {
-  background-color: #2a2a30;
-  color: #ffffff;
+  background-color: var(--admin-panel-2);
+  color: var(--text-main);
 }
 
 .admin-layout input:-webkit-autofill {
   -webkit-box-shadow: 0 0 0 1000px #2a2a30 inset;
-  -webkit-text-fill-color: #ffffff;
+  -webkit-text-fill-color: var(--text-main);
 }
 
 /* Search boxes already sit inside a grey wrapper, so keep their inner input flat. */
@@ -747,34 +749,34 @@
 
 .admin-layout .admin-header__search,
 .admin-layout .admin-dashboard__search {
-  background-color: #2a2a30;
-  border-color: #3a3a42;
+  background-color: var(--admin-panel);
+  border-color: var(--admin-line);
 }
 
 /* ---------- White surfaces -> grey, so light text stays readable ---------- */
 
 .admin-layout :is(.ui-input, .ui-state, .admin-format-badge, .admin-media-upload, .admin-media-item) {
-  background: #2a2a30;
-  color: #ffffff;
-  border-color: #3a3a42;
+  background: var(--admin-panel-2);
+  color: var(--text-main);
+  border-color: var(--admin-line);
 }
 
 .admin-layout .admin-media-upload--active {
-  background: rgb(239 43 43 / 14%);
-  border-color: var(--admin-red);
+  background: rgb(29 78 216 / 14%);
+  border-color: var(--admin-accent);
 }
 
 .admin-layout :is(.admin-media-upload__label, .admin-media-item__title, .admin-format-badge) {
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .admin-layout :is(.admin-media-item__meta, .admin-media-panel__hint) {
-  color: #b4b4bc;
+  color: var(--text-secondary);
 }
 
 .admin-layout .admin-media-thumb {
-  background: #2a2a30;
-  border-color: #3a3a42;
+  background: var(--admin-panel);
+  border-color: var(--admin-line);
 }
 
 /* Checkbox/radio cards (label.ui-input) */
@@ -785,14 +787,14 @@
 }
 
 .admin-layout :is(input[type='checkbox'], input[type='radio']) {
-  accent-color: var(--admin-red);
+  accent-color: var(--admin-accent);
 }
 
 /* Secondary buttons: grey with white text instead of a pale tint */
 .admin-layout .ui-button--secondary {
-  background: #2a2a30;
-  border-color: #3a3a42;
-  color: #ffffff;
+  background: var(--admin-panel);
+  border-color: var(--admin-line);
+  color: var(--text-main);
 }
 
 .admin-layout .ui-button--secondary:hover:not(:disabled) {
@@ -800,7 +802,7 @@
 }
 
 .admin-layout fieldset {
-  border-color: #3a3a42;
+  border-color: var(--admin-line);
 }
 
 /* A live model uploaded again: on sale, waiting in the QA queue (product list and page). */
@@ -808,10 +810,10 @@
   display: inline-block;
   margin-left: 0.5rem;
   padding: 0.15rem 0.55rem;
-  border: 1px solid #b45309;
+  border: 1px solid var(--admin-line);
   border-radius: 999px;
   background: rgb(245 158 11 / 14%);
-  color: #fcd34d;
+  color: var(--admin-warning);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.4;
@@ -827,10 +829,10 @@
   gap: 0.35rem 0.75rem;
   margin-bottom: 1rem;
   padding: 0.75rem 1rem;
-  border: 1px solid #b45309;
+  border: 1px solid var(--admin-line);
   border-radius: 0.75rem;
   background: rgb(245 158 11 / 10%);
-  color: #fcd34d;
+  color: var(--admin-warning);
   text-decoration: none;
 }
 
@@ -859,7 +861,7 @@
 .admin-layout .admin-packages-table th,
 .admin-layout .admin-packages-table td {
   padding: 0.4rem 0.6rem;
-  border-bottom: 1px solid #3a3a42;
+  border-bottom: 1px solid var(--admin-line);
   text-align: left;
   overflow-wrap: anywhere;
 }
@@ -892,13 +894,13 @@
 }
 
 .admin-layout .admin-qa-sections__tab--active {
-  border-color: var(--admin-red);
+  border-color: var(--admin-accent);
   background: var(--accent-soft);
   color: var(--text-heading);
 }
 
 .admin-layout .admin-qa-sections__tab:focus-visible {
-  outline: 2px solid var(--admin-red);
+  outline: 2px solid var(--admin-accent);
   outline-offset: 2px;
 }
 
@@ -913,19 +915,19 @@
 }
 
 .admin-layout .admin-kind-badge--free {
-  border: 1px solid #15803d;
+  border: 1px solid var(--admin-line);
   background: rgb(34 197 94 / 14%);
-  color: #86efac;
+  color: var(--admin-success);
 }
 
 .admin-layout .admin-kind-badge--paid {
-  border: 1px solid #1d4ed8;
+  border: 1px solid var(--admin-line);
   background: rgb(59 130 246 / 14%);
-  color: #93c5fd;
+  color: var(--admin-accent);
 }
 
 /* ---------- Protected action prompt (step-up code) ---------- */
-/* It reuses the light sign-in card, so repaint it to match the dark console. */
+/* Match the shared sign-in card to the admin palette. */
 
 .admin-layout .auth-modal__backdrop {
   background: rgb(0 0 0 / 70%);
@@ -934,10 +936,10 @@
 .admin-layout .auth-modal__panel.auth-card {
   width: min(100%, 460px);
   padding: 1.75rem;
-  border: 1px solid #3a3a42;
+  border: 1px solid var(--admin-line);
   border-radius: 16px;
   background: var(--admin-panel-2);
-  color: #ffffff;
+  color: var(--text-main);
   box-shadow: 0 24px 60px rgb(0 0 0 / 55%);
 }
 
@@ -946,42 +948,42 @@
 }
 
 .admin-layout .auth-modal__panel .auth-card__eyebrow {
-  color: var(--admin-red-strong);
+  color: var(--admin-accent);
 }
 
 .admin-layout .auth-modal__panel h2 {
   margin: 0 0 0.5rem;
   font-size: 1.5rem;
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .admin-layout .auth-modal__panel :is(.auth-card__subtitle, .auth-card__hint) {
-  color: #e4e4e7;
+  color: var(--text-secondary);
 }
 
 .admin-layout .auth-modal__panel .form-field__label {
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .admin-layout .auth-modal__panel .ui-input {
-  background: #2a2a30;
-  border-color: #3a3a42;
-  color: #ffffff;
+  background: var(--admin-panel-2);
+  border-color: var(--admin-line);
+  color: var(--text-main);
 }
 
 .admin-layout .auth-modal__panel .ui-input:focus {
-  outline: 2px solid var(--admin-red);
+  outline: 2px solid var(--admin-accent);
   outline-offset: 0;
-  border-color: var(--admin-red);
+  border-color: var(--admin-accent);
 }
 
 .admin-layout .auth-modal__panel .ui-button--primary {
-  background: var(--admin-red);
-  color: #ffffff;
+  background: var(--admin-accent);
+  color: #fff;
 }
 
 .admin-layout .auth-modal__panel .ui-alert--error {
-  background: rgb(239 43 43 / 14%);
-  border-color: var(--accent-border);
-  color: #ffffff;
+  background: var(--admin-danger-soft);
+  border-color: var(--admin-line);
+  color: var(--admin-danger);
 }

@@ -38,8 +38,8 @@
   display: inline-flex;
   padding: 3px 10px;
   border-radius: 18px;
-  background: #123b2c;
-  color: #55e7a4;
+  background: var(--admin-success-soft);
+  color: var(--admin-success);
   font-size: 12px;
 }
 

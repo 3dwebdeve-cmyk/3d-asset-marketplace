@@ -10,9 +10,9 @@
 .admin-search-results h2 { font-size: .8rem; margin: 12px 4px 4px; color: var(--text-secondary); }
 .admin-search-results ul { list-style: none; margin: 0; padding: 0; }
 .admin-search-results a { display: block; padding: 8px; border-radius: 6px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
-.admin-search-results a:hover, .admin-search-results a:focus-visible { background: var(--admin-panel-2); outline: 2px solid var(--admin-red); }
+.admin-search-results a:hover, .admin-search-results a:focus-visible { background: var(--admin-panel-2); outline: 2px solid var(--admin-accent); }
 .admin-search-results small { display: block; color: var(--text-secondary); margin-top: 3px; }
-.admin-global-search:focus-within { outline: 2px solid var(--admin-red); outline-offset: 2px; }
+.admin-global-search:focus-within { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
 @media (max-width: 1100px) {
   .admin-layout .admin-global-search { display: flex; flex: 1 1 100%; width: 100%; max-width: none; order: 3; }
   .admin-layout .admin-header { flex-wrap: wrap; }

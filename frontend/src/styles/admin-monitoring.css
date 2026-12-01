@@ -22,8 +22,8 @@
   padding: 1rem;
   overflow: auto;
   border-radius: 8px;
-  background: #0f172a;
-  color: #e2e8f0;
+  background: var(--admin-panel);
+  color: var(--text-main);
   font-size: 0.8125rem;
   line-height: 1.5;
   white-space: pre-wrap;
@@ -43,17 +43,17 @@
 .admin-monitoring__checks li,
 .admin-monitoring__uptime div {
   padding: 0.85rem 1rem;
-  border: 1px solid #dbe3ee;
+  border: 1px solid var(--admin-line);
   border-radius: 8px;
 }
 
 .admin-monitoring__ok {
-  color: #15803d;
+  color: var(--admin-success);
   font-weight: 600;
 }
 
 .admin-monitoring__problem {
-  color: #b91c1c;
+  color: var(--admin-accent);
   font-weight: 600;
 }
 
