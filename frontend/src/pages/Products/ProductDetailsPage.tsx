@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 
 import { getPublicProduct, listPublicProducts } from '../../api/productsApi'
 import { RatingDisplay } from '../../components/reviews/RatingDisplay'
@@ -16,6 +16,7 @@ import {
 } from '../../hooks/useDocumentSeo'
 import { getApiErrorMessage, isHttpNotFound } from '../../lib/apiError'
 import { formatMoney } from '../../lib/format'
+import { LICENSE_PATH } from '../../lib/legalDocuments'
 import { discountPercent, formatSaleEnd } from '../../lib/pricing'
 import { NOINDEX_CATEGORY_SLUGS, categoryPath } from '../../lib/categorySeo'
 import { buildBreadcrumbJsonLd, buildProductJsonLd } from '../../lib/seo'
@@ -189,7 +190,9 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
             <span className="product-hub-detail__license-check" aria-hidden="true">
               ✓
             </span>
-            {licenseLabel(product.license_type)} License
+            <Link to={`${LICENSE_PATH}#${product.license_type || 'standard'}`}>
+              {licenseLabel(product.license_type)} License
+            </Link>
           </p>
         </div>
       </div>

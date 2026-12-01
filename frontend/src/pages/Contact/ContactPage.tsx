@@ -363,7 +363,7 @@ export function ContactPage() {
             <section className="enquiry-faq" aria-labelledby="enquiry-faq-title">
               <div className="enquiry-faq__header">
                 <h2 id="enquiry-faq-title">Frequently Asked Questions</h2>
-                <Link className="enquiry-faq__view-all" to="/about">
+                <Link className="enquiry-faq__view-all" to="/faq">
                   View All
                 </Link>
               </div>
