@@ -6,6 +6,7 @@ from products.pricing_views import (
     AdminPricingCalculateView,
     AdminPricingHoursView,
     AdminPricingListView,
+    AdminPricingLiveEditView,
     AdminPricingPublishView,
 )
 from products.views import (
@@ -53,6 +54,7 @@ admin_urlpatterns = [
     path("pricing/calculate/", AdminPricingCalculateView.as_view(), name="admin-pricing-calculate"),
     path("pricing/publish/", AdminPricingPublishView.as_view(), name="admin-pricing-publish"),
     path("pricing/hours/", AdminPricingHoursView.as_view(), name="admin-pricing-hours"),
+    path("pricing/live/", AdminPricingLiveEditView.as_view(), name="admin-pricing-live-edit"),
     path(
         "<uuid:product_id>/",
         AdminProductDetailView.as_view(),

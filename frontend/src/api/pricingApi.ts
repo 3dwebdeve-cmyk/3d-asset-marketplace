@@ -1,5 +1,7 @@
 import { apiClient } from './client'
 import type {
+  LivePriceEditRequest,
+  LivePriceEditResult,
   PaginatedPricingRows,
   PricingCalculation,
   PricingInputBody,
@@ -42,5 +44,11 @@ export async function savePricingHours(
   const response = await apiClient.post<{ models: number; changed: number }>(`${BASE}/hours/`, {
     items,
   })
+  return response.data
+}
+
+/** Save prices typed by hand on one live model; it stays on the store. 409: reload first. */
+export async function editLivePrices(body: LivePriceEditRequest): Promise<LivePriceEditResult> {
+  const response = await apiClient.post<LivePriceEditResult>(`${BASE}/live/`, body)
   return response.data
 }

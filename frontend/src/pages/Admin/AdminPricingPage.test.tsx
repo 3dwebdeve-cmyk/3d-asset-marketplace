@@ -17,6 +17,7 @@ vi.mock('../../api/pricingApi', () => ({
   calculatePricing: vi.fn(),
   publishPricing: vi.fn(),
   savePricingHours: vi.fn(),
+  editLivePrices: vi.fn(),
 }))
 vi.mock('../../api/categoriesApi', async () => {
   const actual = await vi.importActual<typeof import('../../api/categoriesApi')>('../../api/categoriesApi')
@@ -401,5 +402,117 @@ describe('AdminPricingPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/number to multiply the hours by/i)
     expect(pricingApi.calculatePricing).not.toHaveBeenCalled()
+  })
+
+  // ─── Live models: prices typed by hand ────────────────────────────────────
+
+  function conflict() {
+    return new AxiosError('Conflict', 'ERR_BAD_REQUEST', undefined, undefined, {
+      status: 409, statusText: 'Conflict', headers: {}, config: { headers: new AxiosHeaders() }, data: {},
+    })
+  }
+
+  it('has an Edit prices button on live models only', async () => {
+    renderPage('/console/pricing?tab=live')
+    expect(await screen.findByRole('button', { name: 'Edit prices of Live Lamp' })).toBeInTheDocument()
+  })
+
+  it('has no Edit prices button on the waiting tab', async () => {
+    renderPage()
+    expect(await screen.findByText('Oak Chair')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /edit prices of/i })).not.toBeInTheDocument()
+  })
+
+  it('edits a live price in whole dollars after a confirm, sending the price that was seen', async () => {
+    const user = userEvent.setup()
+    vi.mocked(pricingApi.editLivePrices).mockResolvedValue({
+      id: '9', batch_id: 'live-1',
+      changed: [{ kind: 'environment', label: 'With Environment', old_price: '20.00', price: '25.00' }],
+    })
+    renderPage('/console/pricing?tab=live')
+
+    await user.click(await screen.findByRole('button', { name: 'Edit prices of Live Lamp' }))
+    const input = screen.getByLabelText('With Environment price for Live Lamp')
+    expect(input).toHaveValue('20')
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await user.clear(input)
+    await user.type(input, '25')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    const confirm = screen.getByRole('group', { name: /change prices for live lamp/i })
+    expect(confirm).toHaveTextContent('With Environment: $20 → $25')
+    expect(pricingApi.editLivePrices).not.toHaveBeenCalled()
+    await user.click(within(confirm).getByRole('button', { name: 'Confirm' }))
+
+    await waitFor(() =>
+      expect(pricingApi.editLivePrices).toHaveBeenCalledWith({
+        product_id: '9', prices: { environment: '25' }, expected: { environment: '20.00' },
+      }),
+    )
+    expect(await screen.findByRole('button', { name: 'Edit prices of Live Lamp' })).toBeInTheDocument()
+  })
+
+  it('refuses cents and prices below 1 before asking the server', async () => {
+    const user = userEvent.setup()
+    renderPage('/console/pricing?tab=live')
+    await user.click(await screen.findByRole('button', { name: 'Edit prices of Live Lamp' }))
+    const input = screen.getByLabelText('With Environment price for Live Lamp')
+
+    for (const bad of ['25.50', '0']) {
+      await user.clear(input)
+      await user.type(input, bad)
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+      expect(screen.getByRole('alert')).toHaveTextContent(/whole dollars from 1/i)
+    }
+    expect(screen.queryByRole('group', { name: /change prices/i })).not.toBeInTheDocument()
+    expect(pricingApi.editLivePrices).not.toHaveBeenCalled()
+  })
+
+  it('goes back from the confirm and cancels without saving', async () => {
+    const user = userEvent.setup()
+    renderPage('/console/pricing?tab=live')
+    await user.click(await screen.findByRole('button', { name: 'Edit prices of Live Lamp' }))
+    const input = screen.getByLabelText('With Environment price for Live Lamp')
+    await user.clear(input)
+    await user.type(input, '30')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.getByLabelText('With Environment price for Live Lamp')).toHaveValue('30')
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByLabelText('With Environment price for Live Lamp')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit prices of Live Lamp' })).toBeEnabled()
+    expect(pricingApi.editLivePrices).not.toHaveBeenCalled()
+  })
+
+  it('edits one model at a time', async () => {
+    const user = userEvent.setup()
+    vi.mocked(pricingApi.listPricingModels).mockImplementation(async () => ({
+      count: 2, next: null, previous: null,
+      results: [
+        row('9', 'Live Lamp', { status: 'published', packages: [environment('20.00')], price: '20.00' }),
+        row('10', 'Live Desk', { status: 'published', packages: [glb('9.00')], price: '9.00' }),
+      ],
+    }))
+    renderPage('/console/pricing?tab=live')
+
+    await user.click(await screen.findByRole('button', { name: 'Edit prices of Live Lamp' }))
+    expect(screen.getByRole('button', { name: 'Edit prices of Live Desk' })).toBeDisabled()
+  })
+
+  it('reloads the list and closes the editor when the prices changed meanwhile (409)', async () => {
+    const user = userEvent.setup()
+    vi.mocked(pricingApi.editLivePrices).mockRejectedValue(conflict())
+    renderPage('/console/pricing?tab=live')
+    await user.click(await screen.findByRole('button', { name: 'Edit prices of Live Lamp' }))
+    const input = screen.getByLabelText('With Environment price for Live Lamp')
+    await user.clear(input)
+    await user.type(input, '40')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    const calls = vi.mocked(pricingApi.listPricingModels).mock.calls.length
+    await user.click(screen.getByRole('button', { name: 'Confirm' }))
+
+    expect(await screen.findByRole('button', { name: 'Edit prices of Live Lamp' })).toBeInTheDocument()
+    expect(vi.mocked(pricingApi.listPricingModels).mock.calls.length).toBeGreaterThan(calls)
   })
 })

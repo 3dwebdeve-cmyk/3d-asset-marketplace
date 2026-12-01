@@ -4,6 +4,7 @@ export type PriceChangeSource =
   | 'pricing_page'
   | 'import'
   | 'sale_ended'
+  | 'live_edit'
 
 export interface PriceChangeActor {
   id: string

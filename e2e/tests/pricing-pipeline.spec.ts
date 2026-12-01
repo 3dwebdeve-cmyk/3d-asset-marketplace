@@ -43,6 +43,7 @@ const WAIT_MID = { sku: 'PRC-WAIT-MID', name: 'E2E Mid Poly Armchair' }
 const WAIT_HIGH = { sku: 'PRC-WAIT-HIGH', name: 'E2E High Poly Sofa' }
 const WAIT_UNKNOWN = { sku: 'PRC-WAIT-UNKNOWN', name: 'E2E Desk Lamp No Poly Count' }
 const LIVE = { sku: 'PRC-LIVE', name: 'E2E Live Dining Chair', slug: 'prc-live' }
+const LIVE_UPDATE = { sku: 'PRC-LIVE-UPDATE', name: 'E2E Live Bench With Update', slug: 'prc-live-update' }
 
 /** Console errors and failed page loads, printed per test so a run surfaces them. */
 function watchConsole(page: Page): string[] {
@@ -281,6 +282,38 @@ test.describe('admin pricing pipeline', () => {
     await expect(pricingRow(page, WAIT_LOW.sku)).toContainText('$80.00')
     await expect(pricingRow(page, WAIT_MID.sku)).toContainText('$120.00')
 
+    reportConsole(errors)
+  })
+
+  test('5. Live models: edit a price by hand, confirm, and the shop shows it at once', async ({ adminPage: page }) => {
+    const errors = watchConsole(page)
+    await openPricing(page, 'live')
+    await searchPricing(page, LIVE_UPDATE.sku)
+    const row = pricingRow(page, LIVE_UPDATE.sku)
+    // A model with an update in QA is still on sale, so its price can be edited.
+    await expect(row).toContainText('Update in QA')
+    await expect(row).toContainText('GLB Only: $45.00')
+
+    await row.getByRole('button', { name: `Edit prices of ${LIVE_UPDATE.name}` }).click()
+    const input = row.getByLabel(`GLB Only price for ${LIVE_UPDATE.name}`)
+    await expect(input).toHaveValue('45')
+    // Whole dollars only.
+    await input.fill('52.50')
+    await row.getByRole('button', { name: 'Save' }).click()
+    await expect(row.getByRole('alert')).toContainText('whole dollars')
+    await input.fill('52')
+    await row.getByRole('button', { name: 'Save' }).click()
+    const confirm = row.getByRole('group', { name: `Change prices for ${LIVE_UPDATE.name}?` })
+    await expect(confirm).toContainText('GLB Only: $45 → $52')
+    await confirm.getByRole('button', { name: 'Confirm' }).click()
+
+    await expect(toast(page, `${LIVE_UPDATE.name}: 1 price changed.`)).toBeVisible()
+    await expect(row).toContainText('GLB Only: $52.00')
+    await expect(row).toContainText('Update in QA')
+
+    await page.goto(`/products/${LIVE_UPDATE.slug}`)
+    await expect(page.getByRole('heading', { name: LIVE_UPDATE.name })).toBeVisible()
+    await expect(page.getByRole('main')).toContainText(/\$52(\.00)?/)
     reportConsole(errors)
   })
 

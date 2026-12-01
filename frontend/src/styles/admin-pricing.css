@@ -178,3 +178,33 @@
 .admin-layout .admin-pricing__calc-summary {
   margin: 0.5rem 0;
 }
+
+/* Live models tab: prices typed by hand for one model at a time. */
+.admin-layout .admin-pricing__edit-button {
+  margin-top: 0.5rem;
+}
+
+.admin-layout .admin-pricing__live-form,
+.admin-layout .admin-pricing__live-confirm {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.admin-layout .admin-pricing__live-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.admin-layout .admin-pricing__live-confirm p {
+  margin: 0;
+}
+
+.admin-layout .admin-pricing__live-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
