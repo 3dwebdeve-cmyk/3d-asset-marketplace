@@ -2,6 +2,7 @@
  * Money is a string with two decimals. */
 
 import type { PackageKind, PricedKind } from '../lib/packages'
+import type { ModelSale } from './sales'
 
 export type PricingTab = 'waiting' | 'live'
 
@@ -43,6 +44,8 @@ export interface PricingRow {
   packages: PricingPackage[]
   /** Its only zip is the Whole File zip: priced in the Single zip section. */
   single_zip: boolean
+  /** The scheduled or running sale the model is in, else null. */
+  sale: ModelSale | null
   import_batch_id: string
   created_at: string
 }

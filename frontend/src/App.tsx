@@ -274,6 +274,11 @@ const AdminAnalyticsPage = lazy(() =>
     default: module.AdminAnalyticsPage,
   })),
 )
+const AdminSalesPage = lazy(() =>
+  import('./pages/Admin/AdminSalesPage').then((module) => ({
+    default: module.AdminSalesPage,
+  })),
+)
 const AdminPricingPage = lazy(() =>
   import('./pages/Admin/AdminPricingPage').then((module) => ({
     default: module.AdminPricingPage,
@@ -435,6 +440,7 @@ function AppRoutes() {
               <Route path={`${ADMIN_BASE}/products`} element={<AdminProductsPage key="products" />} />
               <Route path={`${ADMIN_BASE}/archived`} element={<AdminProductsPage key="archived" archived />} />
               <Route path={`${ADMIN_BASE}/pricing`} element={<AdminPricingPage />} />
+              <Route path={`${ADMIN_BASE}/sales`} element={<AdminSalesPage />} />
               <Route path={`${ADMIN_BASE}/archived/:productId`} element={<AdminProductDetailPage />} />
               <Route
                 path={`${ADMIN_BASE}/products/:productId`}

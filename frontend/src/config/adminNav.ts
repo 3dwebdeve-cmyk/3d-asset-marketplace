@@ -18,6 +18,7 @@ export const adminNavItems: AdminNavItem[] = [
     enabled: true,
   },
   { label: 'Pricing', to: adminPath('pricing'), enabled: true },
+  { label: 'Sales', to: adminPath('sales'), enabled: true },
   { label: 'Plugins', to: adminPath('plugins'), enabled: true },
   { label: 'Categories', to: adminPath('categories'), enabled: true },
   { label: 'Users', to: adminPath('users'), enabled: true },

@@ -60,6 +60,7 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/console/archived',
   '/console/archived/:productId',
   '/console/pricing',
+  '/console/sales',
   '/console/plugins',
   '/console/plugins/:pluginId',
   '/console/plugin-categories',
