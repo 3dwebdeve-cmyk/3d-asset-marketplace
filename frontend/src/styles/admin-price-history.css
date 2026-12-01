@@ -4,10 +4,10 @@
   width: fit-content;
   max-width: 100%;
   margin: 1.25rem 0 0;
-  border: 1px solid #303038;
+  border: 1px solid var(--admin-line);
   border-radius: 12px;
-  background: #141418;
-  color: #d4d4d8;
+  background: var(--admin-panel);
+  color: var(--text-main);
 }
 
 .admin-layout .admin-price-history__heading {
@@ -24,7 +24,7 @@
   padding: 0.75rem 1.25rem;
   border: 0;
   background: transparent;
-  color: #ffffff;
+  color: var(--text-main);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -53,12 +53,12 @@
 .admin-layout .admin-price-history__table th,
 .admin-layout .admin-price-history__table td {
   padding: 0.45rem 0.75rem 0.45rem 0;
-  border-bottom: 1px solid #303038;
+  border-bottom: 1px solid var(--admin-line);
   text-align: left;
   white-space: nowrap;
 }
 
 .admin-layout .admin-price-history__table th {
-  color: #a1a1aa;
+  color: var(--text-secondary);
   font-weight: 600;
 }

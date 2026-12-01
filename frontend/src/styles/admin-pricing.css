@@ -20,12 +20,12 @@
 }
 
 .admin-layout .admin-pricing__tab--active {
-  border-bottom-color: var(--admin-red);
+  border-bottom-color: var(--admin-accent);
   color: var(--text-heading);
 }
 
 .admin-layout .admin-pricing__tab:focus-visible {
-  outline: 2px solid var(--admin-red);
+  outline: 2px solid var(--admin-accent);
   outline-offset: 2px;
 }
 
@@ -73,7 +73,7 @@
 }
 
 .admin-layout .admin-pricing__row--error td {
-  background: rgb(239 43 43 / 8%);
+  background: rgb(29 78 216 / 8%);
 }
 
 /* Each model's packages and their prices (one line each). */
@@ -136,7 +136,7 @@
 }
 
 .admin-layout .admin-pricing__preview:focus-visible {
-  outline: 2px solid var(--admin-red);
+  outline: 2px solid var(--admin-accent);
   outline-offset: 2px;
 }
 
@@ -171,7 +171,7 @@
 
 .admin-layout .admin-pricing__row-error {
   margin: 0.35rem 0 0;
-  color: var(--admin-danger, #b3261e);
+  color: var(--admin-danger);
   font-size: 0.85rem;
 }
 
