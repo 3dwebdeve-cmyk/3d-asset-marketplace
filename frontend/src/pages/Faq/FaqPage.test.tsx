@@ -22,3 +22,17 @@ it('lists the questions by topic and opens an answer in place', async () => {
   expect(screen.getByRole('link', { name: 'Refund Policy' })).toHaveAttribute('href', '/refunds')
   expect(document.title).toMatch(/FAQ/)
 })
+
+it('filters by category and can return to all questions', async () => {
+  const user = userEvent.setup()
+  render(<MemoryRouter><FaqPage /></MemoryRouter>)
+
+  await user.click(screen.getByRole('button', { name: 'Downloads and files' }))
+  expect(screen.getByRole('heading', { name: 'Downloads and files' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Buying and payment' })).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'All questions' }))
+  expect(screen.getByText('Do I get an invoice?')).toBeInTheDocument()
+  expect(screen.getByText('Where do I find my files?')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Contact support' })).toHaveAttribute('href', '/contact')
+})

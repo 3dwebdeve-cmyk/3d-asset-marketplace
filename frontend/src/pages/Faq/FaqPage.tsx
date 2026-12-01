@@ -1,20 +1,21 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import { FAQ_PATH, LICENSE_PATH, REFUND_POLICY_PATH } from '../../lib/legalDocuments'
 import { LINE_LABELS, PRICED_KINDS } from '../../lib/packages'
 import { FAQ_SEO } from '../../lib/seoPages'
-import '../../styles/marketing.css'
+import '../../styles/faq.css'
 
 /** Keep in step with the backend's DOWNLOADS_PER_PURCHASE. */
 const DOWNLOADS_PER_PURCHASE = 5
 
 const link = (to: string, text: string) => <Link className="auth-link" to={to}>{text}</Link>
 
-const FAQ_GROUPS: { title: string; items: { question: string; answer: ReactNode }[] }[] = [
+const FAQ_GROUPS: { title: string; icon: string; items: { question: string; answer: ReactNode }[] }[] = [
   {
     title: 'Buying and payment',
+    icon: 'M3 9h18M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z',
     items: [
       {
         question: 'Do I need an account to buy?',
@@ -36,6 +37,7 @@ const FAQ_GROUPS: { title: string; items: { question: string; answer: ReactNode 
   },
   {
     title: 'Downloads and files',
+    icon: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
     items: [
       {
         question: 'Where do I find my files?',
@@ -57,6 +59,7 @@ const FAQ_GROUPS: { title: string; items: { question: string; answer: ReactNode 
   },
   {
     title: 'Licenses',
+    icon: 'M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5',
     items: [
       {
         question: 'What may I do with a model I buy?',
@@ -74,6 +77,7 @@ const FAQ_GROUPS: { title: string; items: { question: string; answer: ReactNode 
   },
   {
     title: 'Refunds',
+    icon: 'M4 4v6h6M4 10a8 8 0 1 1 2 8',
     items: [
       {
         question: 'Can I get a refund?',
@@ -87,6 +91,7 @@ const FAQ_GROUPS: { title: string; items: { question: string; answer: ReactNode 
   },
   {
     title: 'Your account',
+    icon: 'M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
     items: [
       {
         question: 'I forgot my password.',
@@ -104,6 +109,7 @@ const FAQ_GROUPS: { title: string; items: { question: string; answer: ReactNode 
   },
   {
     title: 'Custom projects',
+    icon: 'm12 3 9 5v8l-9 5-9-5V8l9-5Zm-9 5 9 5 9-5m-9 5v8',
     items: [
       {
         question: 'Can you make a custom model or render for me?',
@@ -117,24 +123,43 @@ const FAQ_GROUPS: { title: string; items: { question: string; answer: ReactNode 
   },
 ]
 
+function FaqIcon({ path }: { path: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={path} />
+    </svg>
+  )
+}
+
 export function FaqPage() {
   useDocumentSeo({ title: FAQ_SEO.title, canonicalPath: FAQ_PATH, description: FAQ_SEO.description })
+  const [category, setCategory] = useState('')
+  const visibleGroups = FAQ_GROUPS.filter((group) => !category || category === group.title)
 
   return (
-    <main className="marketing-page legal-document-page faq-page">
-      <div className="marketing-page__inner">
-        <header className="marketing-page__intro">
-          <p className="marketing-page__eyebrow">Help</p>
+    <main className="faq-page">
+      <div className="faq-page__inner">
+        <header className="faq-page__intro">
+          <p className="faq-page__eyebrow">Help Center</p>
           <h1>Frequently asked questions</h1>
-          <p className="home-page__subtitle">
-            Answers about buying, downloads, licenses, refunds, your account and custom projects.
-          </p>
         </header>
 
-        <div className="legal-document-page__body">
-          {FAQ_GROUPS.map((group) => (
-            <section key={group.title}>
-              <h2>{group.title}</h2>
+        <div className="faq-page__categories" role="group" aria-label="FAQ categories">
+          <button type="button" aria-pressed={!category} onClick={() => setCategory('')}>All questions</button>
+          {FAQ_GROUPS.map(({ title }) => (
+            <button key={title} type="button" aria-pressed={category === title} onClick={() => setCategory(title)}>
+              {title === 'Your account' ? 'My account' : title}
+            </button>
+          ))}
+        </div>
+
+        <div className="faq-page__topics">
+          {visibleGroups.map((group) => (
+            <section className="faq-page__topic" key={group.title}>
+              <header className="faq-page__topic-header">
+                <span className="faq-page__icon"><FaqIcon path={group.icon} /></span>
+                <h2>{group.title}</h2>
+              </header>
               {group.items.map((item) => (
                 <details key={item.question} className="faq-page__item">
                   <summary>{item.question}</summary>
@@ -145,13 +170,14 @@ export function FaqPage() {
           ))}
         </div>
 
-        <p className="home-page__subtitle">
-          Didn&apos;t find your answer?{' '}
-          <Link className="auth-link" to="/contact">
-            Contact us
-          </Link>
-          .
-        </p>
+        <section className="faq-page__support">
+          <span className="faq-page__icon"><FaqIcon path="M4 13v-2a8 8 0 0 1 16 0v2m-16 0h3v6H4a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2Zm16 0h-3v6h3a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2Zm0 6c0 2-3 3-8 3" /></span>
+          <div>
+            <h2>Still have questions?</h2>
+            <p>Can’t find the answer you’re looking for? Contact our support team.</p>
+          </div>
+          <Link className="faq-page__action" to="/contact">Contact support <FaqIcon path="M4 12h15m-6-6 6 6-6 6" /></Link>
+        </section>
       </div>
     </main>
   )
