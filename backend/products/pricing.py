@@ -29,6 +29,7 @@ from uuid import UUID
 
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q, QuerySet
+from django.utils import timezone
 
 from config.currency import MINIMUM_CHECKOUT_AMOUNTS
 from products.errors import ProductError
@@ -102,7 +103,7 @@ def list_models(
     the store (free models never have a price). ``kind`` keeps one section: single-zip models
     (their only zip is Whole File) or the models with variations."""
     queryset = (
-        Product.objects.select_related("category")
+        Product.objects.select_related("category", "sale")
         .prefetch_related("files")
         .annotate(free_upload=ProductService.free_upload_exists())
     )
@@ -428,8 +429,9 @@ def edit_live_prices(
 
     ``prices`` maps a package kind to its new price in whole dollars; ``expected`` maps the same
     kinds to the price the admin saw (``"9.00"``, or None for no price). If a stored price no
-    longer matches, nothing is saved and ``PricingConflict`` asks for a reload. A changed
-    package loses any stored sale, as on publish. Unchanged packages are skipped; a request
+    longer matches, nothing is saved and ``PricingConflict`` asks for a reload. While the model
+    is in an open sale, a changed package gets the sale's percent off its new price (no sale
+    when that rounds to no discount); otherwise it loses any stored sale, as on publish. Unchanged packages are skipped; a request
     that changes nothing is refused.
     """
     product = (
@@ -476,6 +478,10 @@ def edit_live_prices(
             )
         new_prices[kind] = price.quantize(CENT)
 
+    # Imported here: products.sales imports this module.
+    from products.sales import live_sale_values
+
+    now = timezone.now()
     batch_id = f"live-{uuid.uuid4().hex[:16]}"
     changed = []
     for kind, price in new_prices.items():
@@ -484,9 +490,19 @@ def edit_live_prices(
             continue
         before = PriceState.of(package)
         package.price = price
-        package.discount_price = None
-        package.discount_ends_at = None
-        package.save(update_fields=["price", "discount_price", "discount_ends_at", "updated_at"])
+        # In an open sale the new price gets the sale's percent off; otherwise no sale.
+        package.discount_price, package.discount_starts_at, package.discount_ends_at = (
+            live_sale_values(product, price, now)
+        )
+        package.save(
+            update_fields=[
+                "price",
+                "discount_price",
+                "discount_starts_at",
+                "discount_ends_at",
+                "updated_at",
+            ]
+        )
         record_price_change(
             package,
             before,
@@ -500,6 +516,7 @@ def edit_live_prices(
                 "label": PACKAGE_LABELS[kind],
                 "old_price": _text(before.price),
                 "price": _text(price),
+                "sale_price": _text(package.discount_price),
             }
         )
     if not changed:
@@ -579,8 +596,17 @@ def _publish_one(
                 package.price = item.new_price
                 # A fresh price replaces any sale: a sale price could be above the new price.
                 package.discount_price = None
+                package.discount_starts_at = None
                 package.discount_ends_at = None
-                package.save(update_fields=["price", "discount_price", "discount_ends_at", "updated_at"])
+                package.save(
+                    update_fields=[
+                        "price",
+                        "discount_price",
+                        "discount_starts_at",
+                        "discount_ends_at",
+                        "updated_at",
+                    ]
+                )
                 record_price_change(
                     package,
                     before,

@@ -5,6 +5,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { ScrollToTop } from './components/ScrollToTop'
 import { SiteMotion } from './components/SiteMotion'
 import { Navbar } from './components/Navbar'
+import { SaleBanner } from './components/sales/SaleBanner'
 import { SiteBenefitsBanner } from './components/SiteBenefitsBanner'
 import { SiteFooter } from './components/SiteFooter'
 import { CartDrawer } from './components/cart/CartDrawer'
@@ -274,12 +275,22 @@ const AdminAnalyticsPage = lazy(() =>
     default: module.AdminAnalyticsPage,
   })),
 )
+const AdminSalesPage = lazy(() =>
+  import('./pages/Admin/AdminSalesPage').then((module) => ({
+    default: module.AdminSalesPage,
+  })),
+)
 const AdminPricingPage = lazy(() =>
   import('./pages/Admin/AdminPricingPage').then((module) => ({
     default: module.AdminPricingPage,
   })),
 )
 
+const SalesPage = lazy(() =>
+  import('./pages/Sales/SalesPage').then((module) => ({
+    default: module.SalesPage,
+  })),
+)
 const AboutPage = lazy(() =>
   import('./pages/About/AboutPage').then((module) => ({
     default: module.AboutPage,
@@ -360,6 +371,7 @@ function AppRoutes() {
       <ScrollToTop />
       <SiteMotion />
       {!hideNavbar ? <Navbar /> : null}
+      {!isAdminConsole && !isNotFound ? <SaleBanner /> : null}
       {!isNotFound ? <CartDrawer /> : null}
       {!isNotFound ? <AuthModal /> : null}
       {!isAdminConsole && !isNotFound ? <CookieNotice /> : null}
@@ -371,6 +383,7 @@ function AppRoutes() {
             <Route path="/home" element={<Navigate to="/" replace />} />
             <Route path="/Home" element={<Navigate to="/" replace />} />
             <Route path="/about" element={<AboutPage />} />
+            <Route path="/sales" element={<SalesPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/cookies" element={<CookiePolicyPage />} />
@@ -435,6 +448,7 @@ function AppRoutes() {
               <Route path={`${ADMIN_BASE}/products`} element={<AdminProductsPage key="products" />} />
               <Route path={`${ADMIN_BASE}/archived`} element={<AdminProductsPage key="archived" archived />} />
               <Route path={`${ADMIN_BASE}/pricing`} element={<AdminPricingPage />} />
+              <Route path={`${ADMIN_BASE}/sales`} element={<AdminSalesPage />} />
               <Route path={`${ADMIN_BASE}/archived/:productId`} element={<AdminProductDetailPage />} />
               <Route
                 path={`${ADMIN_BASE}/products/:productId`}

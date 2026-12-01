@@ -9,6 +9,15 @@ from products.pricing_views import (
     AdminPricingLiveEditView,
     AdminPricingPublishView,
 )
+from products.sales_views import (
+    AdminSaleAddModelsView,
+    AdminSaleCancelView,
+    AdminSaleDetailView,
+    AdminSaleEndView,
+    AdminSaleListCreateView,
+    AdminSalePreviewView,
+    AdminSaleRemoveModelsView,
+)
 from products.views import (
     AdminCatalogImportView,
     AdminProductApproveView,
@@ -55,6 +64,21 @@ admin_urlpatterns = [
     path("pricing/publish/", AdminPricingPublishView.as_view(), name="admin-pricing-publish"),
     path("pricing/hours/", AdminPricingHoursView.as_view(), name="admin-pricing-hours"),
     path("pricing/live/", AdminPricingLiveEditView.as_view(), name="admin-pricing-live-edit"),
+    path("sales/", AdminSaleListCreateView.as_view(), name="admin-sales"),
+    path("sales/preview/", AdminSalePreviewView.as_view(), name="admin-sales-preview"),
+    path("sales/<uuid:sale_id>/", AdminSaleDetailView.as_view(), name="admin-sale-detail"),
+    path(
+        "sales/<uuid:sale_id>/models/add/",
+        AdminSaleAddModelsView.as_view(),
+        name="admin-sale-add-models",
+    ),
+    path(
+        "sales/<uuid:sale_id>/models/remove/",
+        AdminSaleRemoveModelsView.as_view(),
+        name="admin-sale-remove-models",
+    ),
+    path("sales/<uuid:sale_id>/end/", AdminSaleEndView.as_view(), name="admin-sale-end"),
+    path("sales/<uuid:sale_id>/cancel/", AdminSaleCancelView.as_view(), name="admin-sale-cancel"),
     path(
         "<uuid:product_id>/",
         AdminProductDetailView.as_view(),

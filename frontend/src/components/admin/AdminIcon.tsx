@@ -1,5 +1,6 @@
 export type AdminIconName =
   | 'tag'
+  | 'percent'
   | 'plus-circle'
   | 'filter'
   | 'folder'
@@ -69,6 +70,7 @@ const PATHS: Record<AdminIconName, string[]> = {
   link: ['M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1', 'M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1'],
   'check-circle': ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'm8.5 12.5 2.5 2.5 4.5-5'],
   tag: ['M3 12.5V4h8.5l9 9-8.5 8.5-9-9Z', 'M7.5 8h.01'],
+  percent: ['M19 5 5 19', 'M7 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z', 'M17 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z'],
 }
 
 /** Decorative stroke icon; always hidden from assistive tech. */
@@ -109,6 +111,7 @@ const NAV_ICONS: Record<string, AdminIconName> = {
   Analytics: 'chart',
   Security: 'shield',
   Pricing: 'tag',
+  Sales: 'percent',
 }
 
 export function navIconFor(label: string): AdminIconName {

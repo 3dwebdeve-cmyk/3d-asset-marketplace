@@ -28,6 +28,8 @@ class PricingRowSerializer(serializers.ModelSerializer):
     packages = serializers.SerializerMethodField()
     # Its only zip is the Whole File zip: it is priced in the Single zip section.
     single_zip = serializers.SerializerMethodField()
+    # The scheduled or running sale the model is in, else null (products.sales).
+    sale = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -50,6 +52,7 @@ class PricingRowSerializer(serializers.ModelSerializer):
             "buyer_pays",
             "packages",
             "single_zip",
+            "sale",
             "import_batch_id",
             "created_at",
         )
@@ -74,6 +77,13 @@ class PricingRowSerializer(serializers.ModelSerializer):
 
     def get_packages(self, obj: Product) -> list[dict]:
         return self._packages(obj)
+
+    def get_sale(self, obj: Product) -> dict | None:
+        sale = obj.sale
+        now = self.context.get("now") or timezone.now()
+        if sale is None or not sale.is_open(now):
+            return None
+        return {"id": str(sale.pk), "name": sale.name, "percent": sale.percent, "status": sale.status(now)}
 
     def get_single_zip(self, obj: Product) -> bool:
         return is_single_zip(obj.files.all())
