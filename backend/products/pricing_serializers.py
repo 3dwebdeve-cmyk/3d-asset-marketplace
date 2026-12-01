@@ -134,3 +134,17 @@ class PricingHoursSerializer(serializers.Serializer):
         if len(set(ids)) != len(ids):
             raise serializers.ValidationError("Each model may appear once.")
         return items
+
+
+class PricingLiveEditSerializer(serializers.Serializer):
+    """Prices typed by hand for one live model. The service checks the kinds and the amounts."""
+
+    product_id = serializers.UUIDField()
+    # Package kind -> new price in whole dollars.
+    prices = serializers.DictField(
+        child=serializers.DecimalField(max_digits=10, decimal_places=2), allow_empty=False
+    )
+    # Package kind -> the price the admin saw ("9.00", or null when it had none).
+    expected = serializers.DictField(
+        child=serializers.CharField(allow_null=True, max_length=16), allow_empty=False
+    )

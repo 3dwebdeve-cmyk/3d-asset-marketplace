@@ -34,6 +34,7 @@ import type {
   PricingKind,
   PricingTab,
 } from '../../types/pricing'
+import { LivePriceEditor } from './LivePriceEditor'
 import '../../styles/admin-pricing.css'
 
 const PAGE_SIZE = 50
@@ -139,6 +140,8 @@ export function AdminPricingPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [showPublishSummary, setShowPublishSummary] = useState(false)
   const [publishResult, setPublishResult] = useState<PricingPublishResult | null>(null)
+  // Live models tab: the one model whose prices are being typed by hand (null: none).
+  const [editingId, setEditingId] = useState<string | null>(null)
   // The publish summary and the results open below the table: bring each into view and
   // move focus to it, or the click looks like it did nothing.
   const publishSummaryRef = useRef<HTMLElement>(null)
@@ -193,6 +196,8 @@ export function AdminPricingPage() {
   const rows = modelsQuery.data?.results ?? []
   const selectedRows = useMemo(() => [...selected.values()], [selected])
   const selectedIds = selectedRows.map((row) => row.id)
+  // A filter or another page can hide the model being edited: then no editor is open.
+  const openEditorId = tab === 'live' && rows.some((row) => row.id === editingId) ? editingId : null
   const calculatedById = useMemo(
     () => new Map((calculation?.result.rows ?? []).map((row) => [row.id, row])),
     [calculation],
@@ -204,7 +209,10 @@ export function AdminPricingPage() {
     setShowPublishSummary(false)
     setFormError(null)
   }
-  const resetPage = () => setPage(1)
+  const resetPage = () => {
+    setPage(1)
+    setEditingId(null)
+  }
 
   const switchTab = (next: PricingTab) => {
     const params = new URLSearchParams(searchParams)
@@ -215,6 +223,7 @@ export function AdminPricingPage() {
     setBatch('')
     setPage(1)
     setPublishResult(null)
+    setEditingId(null)
     resetCalculation()
   }
 
@@ -226,6 +235,7 @@ export function AdminPricingPage() {
     setHoursDraft({})
     setPage(1)
     setPublishResult(null)
+    setEditingId(null)
     resetCalculation()
   }
 
@@ -624,10 +634,28 @@ export function AdminPricingPage() {
                         )}
                       </td>
                       <td>
-                        <PackagePrices
-                          packages={row.packages}
-                          calculated={calculatedById.get(row.id)}
-                        />
+                        {openEditorId === row.id ? (
+                          <LivePriceEditor row={row} onClose={() => setEditingId(null)} onSaved={refreshLists} />
+                        ) : (
+                          <>
+                            <PackagePrices
+                              packages={row.packages}
+                              calculated={calculatedById.get(row.id)}
+                            />
+                            {tab === 'live' && row.packages.length > 0 ? (
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                className="admin-pricing__edit-button"
+                                aria-label={`Edit prices of ${row.name}`}
+                                disabled={openEditorId !== null}
+                                onClick={() => setEditingId(row.id)}
+                              >
+                                Edit prices
+                              </Button>
+                            ) : null}
+                          </>
+                        )}
                       </td>
                       <td>{Number(row.price) > 0 ? money(row.buyer_pays) : <em>Not set</em>}</td>
                     </tr>
@@ -645,9 +673,9 @@ export function AdminPricingPage() {
             <nav className="plugins-pagination" aria-label="Pricing pagination">
               <span>{modelsQuery.data?.count ?? 0} models</span>
               <div>
-                <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)}>&lsaquo;</button>
+                <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => { setPage(page - 1); setEditingId(null) }}>&lsaquo;</button>
                 <span className="plugins-pagination__current" aria-current="page">{page}</span>
-                <button type="button" aria-label="Next page" disabled={!modelsQuery.data?.next} onClick={() => setPage(page + 1)}>&rsaquo;</button>
+                <button type="button" aria-label="Next page" disabled={!modelsQuery.data?.next} onClick={() => { setPage(page + 1); setEditingId(null) }}>&rsaquo;</button>
               </div>
             </nav>
           </div>

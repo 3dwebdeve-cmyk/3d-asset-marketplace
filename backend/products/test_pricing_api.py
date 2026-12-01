@@ -605,6 +605,150 @@ class PricingApiTests(APITestCase):
             ProductService._validate_publish_ready(lone, require_sku=True)
         self.assertIn("price", raised.exception.errors)
 
+    # -- live price edit ----------------------------------------------------------------------
+    # On the Live models tab the admin types new prices for one model, in whole dollars. The
+    # model stays on the store; each change is in the price history as a live price edit.
+
+    def _live(self, name: str = "Live Chair", **kwargs) -> Product:
+        kwargs.setdefault("kinds", ("with_light_rig", "glb_only"))
+        kwargs.setdefault("price", "10.00")
+        model = self._model(name, status_value=Product.Status.PUBLISHED, **kwargs)
+        from products.packages import sync_summary_price
+
+        sync_summary_price(model)
+        return model
+
+    def _edit(self, model: Product, prices: dict, expected: dict | None = None):
+        if expected is None:
+            current = self._prices(model)
+            expected = {
+                kind: (None if current.get(kind) is None else str(current[kind])) for kind in prices
+            }
+        return self.client.post(
+            reverse("products_admin:admin-pricing-live-edit"),
+            {"product_id": str(model.pk), "prices": prices, "expected": expected},
+            format="json",
+        )
+
+    def test_a_live_price_edit_saves_the_price_and_the_model_stays_live(self, _exists) -> None:
+        model = self._live()
+
+        response = self._edit(model, {"glb_only": "7", "with_light_rig": "10"})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        # The unchanged package is not reported or recorded.
+        self.assertEqual(
+            response.data["changed"],
+            [{"kind": "glb_only", "label": "GLB Only", "old_price": "10.00", "price": "7.00"}],
+        )
+        model.refresh_from_db()
+        self.assertEqual(
+            self._prices(model), {"with_light_rig": Decimal("10.00"), "glb_only": Decimal("7.00")}
+        )
+        self.assertEqual(model.status, Product.Status.PUBLISHED)
+        self.assertEqual(model.price, Decimal("7.00"))  # the "From" summary follows
+        change = ProductPriceChange.objects.get(product=model, batch_id=response.data["batch_id"])
+        self.assertEqual(
+            (change.source, change.changed_by, change.package_kind, change.old_price, change.new_price),
+            ("live_edit", self.admin, "glb_only", Decimal("10.00"), Decimal("7.00")),
+        )
+        self.assertTrue(
+            ActivityLog.objects.filter(action="pricing_live_edit", target_id=str(model.pk)).exists()
+        )
+
+    def test_a_live_edit_that_changes_nothing_is_refused(self, _exists) -> None:
+        model = self._live()
+        response = self._edit(model, {"glb_only": "10"})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(ProductPriceChange.objects.filter(product=model).exists())
+
+    def test_live_prices_are_whole_dollars_from_1_to_the_maximum(self, _exists) -> None:
+        model = self._live()
+        for bad in ("7.50", "0.50", "0", "-3", "100001"):
+            with self.subTest(price=bad):
+                response = self._edit(model, {"glb_only": bad})
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, response.data)
+        self.assertEqual(self._edit(model, {"glb_only": "1"}).status_code, status.HTTP_200_OK)
+        model.refresh_from_db()
+        self.assertEqual(self._prices(model)["glb_only"], Decimal("1.00"))
+
+    def test_only_live_paid_models_can_be_edited(self, _exists) -> None:
+        waiting = self._model("Waiting Chair", price="10.00")
+        free = self._model("Free Chair", status_value=Product.Status.PUBLISHED, free=True)
+        for model in (waiting, free):
+            with self.subTest(model=model.name):
+                response = self._edit(model, {"glb_only": "20"}, {"glb_only": "10.00"})
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, response.data)
+        waiting.refresh_from_db()
+        self.assertEqual(waiting.status, Product.Status.AWAITING_PRICE)
+        self.assertEqual(self._prices(waiting)["glb_only"], Decimal("10.00"))
+
+    def test_only_the_packages_the_model_sells_can_be_edited(self, _exists) -> None:
+        model = self._live(kinds=("glb_only", SINGLE_ZIP_KIND))  # Whole File is not sold alone
+        for kind in ("environment", SINGLE_ZIP_KIND, "nonsense"):
+            with self.subTest(kind=kind):
+                response = self._edit(model, {kind: "20"}, {kind: "10.00"})
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, response.data)
+
+    def test_a_single_zip_model_edits_its_one_zip(self, _exists) -> None:
+        lone = self._live("Lone Lamp", kinds=(SINGLE_ZIP_KIND,))
+        response = self._edit(lone, {SINGLE_ZIP_KIND: "25"})
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        lone.refresh_from_db()
+        self.assertEqual((lone.price, lone.status), (Decimal("25.00"), Product.Status.PUBLISHED))
+
+    def test_a_stale_live_edit_is_refused_and_saves_nothing(self, _exists) -> None:
+        model = self._live()
+        response = self._edit(
+            model, {"glb_only": "20", "with_light_rig": "30"}, {"glb_only": "10.00", "with_light_rig": "9.00"}
+        )
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT, response.data)
+        self.assertEqual(
+            self._prices(model), {"with_light_rig": Decimal("10.00"), "glb_only": Decimal("10.00")}
+        )
+        # "10" and "10.00" are the same price.
+        self.assertEqual(
+            self._edit(model, {"glb_only": "20"}, {"glb_only": "10"}).status_code, status.HTTP_200_OK
+        )
+
+    def test_the_seen_prices_must_match_the_edited_packages(self, _exists) -> None:
+        model = self._live()
+        response = self._edit(model, {"glb_only": "20"}, {"with_light_rig": "10.00"})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, response.data)
+
+    def test_a_live_edit_replaces_a_stored_sale(self, _exists) -> None:
+        model = self._live(kinds=("glb_only",))
+        ProductFile.objects.filter(product=model).update(
+            discount_price=Decimal("8.00"), discount_ends_at=timezone.now() + timedelta(days=3)
+        )
+        self.assertEqual(self._edit(model, {"glb_only": "12"}).status_code, status.HTTP_200_OK)
+        package = model.files.get(is_preview=False)
+        self.assertEqual(
+            (package.price, package.discount_price, package.discount_ends_at),
+            (Decimal("12.00"), None, None),
+        )
+
+    def test_a_model_with_an_update_in_qa_can_be_edited(self, _exists) -> None:
+        model = self._live()
+        Product.objects.filter(pk=model.pk).update(pending_update=True)
+        self.assertEqual(self._edit(model, {"glb_only": "15"}).status_code, status.HTTP_200_OK)
+        model.refresh_from_db()
+        self.assertTrue(model.pending_update)
+
+    def test_customers_cannot_edit_live_prices(self, _exists) -> None:
+        model = self._live()
+        self._login(self.customer)
+        response = self._edit(model, {"glb_only": "20"}, {"glb_only": "10.00"})
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_the_shop_shows_the_edited_price(self, _exists) -> None:
+        model = self._live(kinds=("glb_only",))
+        self._edit(model, {"glb_only": "14"})
+        self.client.credentials()
+        response = self.client.get(reverse("products:product-detail", kwargs={"slug": model.slug}))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["price"], "14.00")
+
 
 class PricingInputKindTests(SimpleTestCase):
     """The section a calculation belongs to is part of its input and of its token."""

@@ -230,6 +230,7 @@ class ProductPriceChange(models.Model):
         PRICING_PAGE = "pricing_page", "Pricing page"
         IMPORT = "import", "Upload import"
         SALE_ENDED = "sale_ended", "Sale ended"
+        LIVE_EDIT = "live_edit", "Live price edit"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="price_changes")
