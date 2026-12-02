@@ -9,7 +9,7 @@ import { loginAsAdmin } from '../helpers/auth'
  */
 
 /**
- * One `test` for the whole file, so Playwright keeps the file order (admin steps, then the shop).
+ * The tests run in file order (admin steps, then the shop), each on the data the one before left.
  * Admin steps take `adminPage`: a tab in one signed-in browser context shared by the worker,
  * like an admin who keeps one browser open. Signing in before every step trips the login rate
  * limit (HTTP 429), and a saved storage state cannot be reused: the app rotates the refresh
@@ -34,6 +34,7 @@ const test = base.extend<{ adminPage: Page }, { adminContext: BrowserContext }>(
     await page.close()
   },
 })
+// JUSTIFIED: each step uses the data the step before changed (approve → price → publish → sale).
 test.describe.configure({ mode: 'serial' })
 
 const PAID_QA = { sku: 'PRC-PAID-QA', name: 'E2E Paid Chair In QA' }
@@ -149,6 +150,7 @@ test.describe('admin pricing pipeline', () => {
     const qa = page.locator('.admin-create-form').filter({ has: page.getByRole('heading', { name: 'Import QA' }) })
     await expect(qa.getByText('Paid', { exact: true })).toBeVisible()
     await expect(qa.getByText(/Suggested price/)).toHaveCount(0)
+    await expect(qa).toContainText('Check the quality, then approve to send it to the Pricing page.')
     await qa.getByRole('button', { name: 'Approve quality → send to Pricing' }).click()
     await expect(toast(page, 'Approved. The model now waits on the Pricing page.')).toBeVisible()
     await expect(qa.getByText(/Waiting for price\. Set a price for each package on the/)).toBeVisible()
@@ -160,6 +162,7 @@ test.describe('admin pricing pipeline', () => {
     const freeQa = page.locator('.admin-create-form').filter({ has: page.getByRole('heading', { name: 'Import QA' }) })
     await expect(freeQa.getByText('Free', { exact: true })).toBeVisible()
     await expect(freeQa.getByText(/Suggested price/)).toHaveCount(0)
+    await expect(freeQa).toContainText('Approve to publish it as a free download.')
     await freeQa.getByRole('button', { name: 'Publish as free' }).click()
     await expect(toast(page, 'Published as a free download')).toBeVisible()
     // Once published the QA block goes away.
@@ -294,6 +297,8 @@ test.describe('admin pricing pipeline', () => {
     const errors = watchConsole(page)
     await openPricing(page, 'live')
     await searchPricing(page, LIVE_UPDATE.sku)
+    // Wait for the search to finish: the filtered list redraws the row and would wipe an open edit.
+    await expect(page.getByRole('navigation', { name: 'Pricing pagination' })).toContainText('1 models')
     const row = pricingRow(page, LIVE_UPDATE.sku)
     // A model with an update in QA is still on sale, so its price can be edited.
     await expect(row).toContainText('Update in QA')
@@ -331,11 +336,16 @@ test.describe('admin pricing pipeline', () => {
     const summary = page.getByRole('dialog', { name: 'Publish 1 model?' })
     await expect(summary).toBeInViewport()
     await summary.getByRole('button', { name: 'Cancel' }).click()
+    await expect(summary).toBeHidden()
+    // Cancel publishes nothing: after a fresh load the model still waits for a price.
+    await openPricing(page)
+    await expect(pricingRow(page, WAIT_UNKNOWN.sku)).toBeVisible()
   })
 
   test('7. Sales: create a running sale, buyers see it on /sales and the product, then end it', async ({ adminPage: page }) => {
     const errors = watchConsole(page)
-    const saleName = 'E2E Christmas Sale'
+    // A new name each run: the seed resets models but keeps sales from earlier runs.
+    const saleName = `E2E Christmas Sale ${Date.now()}`
     await page.goto('/console/sales')
     await expect(page.getByRole('heading', { name: 'Sales', level: 1 })).toBeVisible()
     await page.getByRole('button', { name: 'New sale' }).click()
@@ -371,7 +381,7 @@ test.describe('admin pricing pipeline', () => {
 
     // End it: the model goes back to its normal price.
     await page.goto('/console/sales')
-    await page.getByRole('button', { name: saleName }).click()
+    await page.getByRole('button', { name: saleName, exact: true }).click()
     await page.getByRole('button', { name: 'End now…' }).click()
     await page.getByRole('button', { name: 'End sale now' }).click()
     await expect(toast(page, /Sale ended/)).toBeVisible()
@@ -398,7 +408,7 @@ test.describe('pricing pages at phone width', () => {
     await expect(page.getByRole('heading', { name: 'Pricing', exact: true })).toBeVisible()
     await page.screenshot({ path: test.info().outputPath('pricing-390.png'), fullPage: true })
     // The table is wider than the phone; its wrapper scrolls sideways to the price columns.
-    const tableWrap = page.locator('.admin-pricing__layout .admin-table-wrap').first()
+    const tableWrap = page.locator('.admin-pricing__layout .admin-table-wrap')
     await expect(tableWrap).toHaveCSS('overflow-x', 'auto')
     await page.getByRole('columnheader', { name: 'From', exact: true }).scrollIntoViewIfNeeded()
     await expect(page.getByRole('columnheader', { name: 'From', exact: true })).toBeInViewport()

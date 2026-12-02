@@ -1,42 +1,72 @@
-.admin-categories-page { background: var(--bg-page); }
+.admin-categories-page {
+  --admin-accent: #1051e8;
+  --admin-line: #d6deef;
+  --admin-panel-2: #f4f6fc;
+  --accent-soft: #e8eeff;
+  --text-main: #111827;
+  --text-secondary: #475569;
+  --categories-control-line: #c5cfe2;
+  --categories-shadow: 0 5px 16px rgb(39 69 133 / 7%);
+  background: var(--bg-page);
+}
 .categories-heading { display: flex; align-items: center; gap: 20px; position: relative; isolation: isolate; margin-bottom: 18px; }
 .categories-heading__icon { display: grid; place-items: center; flex: none; width: 65px; height: 65px; color: var(--admin-accent); background: var(--accent-soft); border-radius: 13px; }
-.admin-categories-page .categories-heading h1 { font-size: 28px; margin: 0 0 6px; line-height: 1.2; }
-.admin-categories-page .home-page__subtitle { font-size: 13px; margin: 0; color: var(--text-secondary); }
-.categories-waves { position: absolute; right: -15px; top: -35px; width: 55%; height: 130px; z-index: -1; pointer-events: none; fill: none; stroke: var(--admin-accent); stroke-width: .6; opacity: .35; }
-.categories-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; margin-bottom: 15px; }
-.categories-stat { display: flex; align-items: center; gap: 22px; min-width: 0; padding: 12px 20px; border: 1px solid var(--admin-line); border-radius: 15px; background: var(--admin-panel); }
-.categories-stat__icon { display: grid; place-items: center; flex: none; width: 52px; height: 52px; color: var(--admin-accent); background: var(--accent-soft); border-radius: 11px; }
+.admin-categories-page .categories-heading h1 { font-size: 30px; font-weight: 700; margin: 0 0 4px; line-height: 1.2; }
+.admin-categories-page .home-page__subtitle { font-size: 15px; margin: 0; color: var(--text-secondary); }
+.categories-waves { position: absolute; right: 0; top: -28px; width: 60%; height: 112px; z-index: -1; pointer-events: none; fill: none; stroke: var(--admin-accent); stroke-width: .6; opacity: .2; }
+.categories-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-bottom: 16px; }
+.categories-stat {
+  --categories-stat-tint: #e7edff;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  padding: 14px 20px;
+  border: 1px solid var(--admin-line);
+  border-radius: 15px;
+  background: linear-gradient(145deg, #fff 30%, var(--categories-stat-tint));
+  box-shadow: var(--categories-shadow);
+}
+.categories-stat:nth-child(2) { --categories-stat-tint: #e4f6ee; }
+.categories-stat:nth-child(3) { --categories-stat-tint: #fff4df; }
+.categories-stat:nth-child(4) { --categories-stat-tint: #eeeafe; }
+.categories-stat__icon { display: grid; place-items: center; flex: none; width: 56px; height: 56px; color: var(--admin-accent); background: var(--accent-soft); border-radius: 12px; }
 .categories-stat__icon--green { color: var(--admin-success); background: var(--admin-success-soft); }
-.categories-stat strong { display: block; color: var(--text-main); font-size: 23px; line-height: 1.2; margin-bottom: 6px; }
-.categories-stat div > span { font-size: 13px; color: var(--text-main); }
+.categories-stat strong { display: block; color: var(--text-main); font-size: 26px; line-height: 1.2; margin-bottom: 4px; }
+.categories-stat div > span { font-size: 14px; color: var(--text-secondary); }
 .admin-layout .admin-categories-page .dashboard-card__actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 16px; }
-.admin-layout .admin-categories-page .dashboard-card__actions .ui-button { width: auto; display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 39px; padding: 9px 22px; font-size: 13px; border-radius: 9px; background: var(--admin-accent); border: 1px solid var(--admin-line); color: #fff; }
-.admin-layout .admin-categories-page .dashboard-card__actions .ui-button--secondary { border-color: var(--admin-line); background: var(--accent-soft); }
-.admin-layout .admin-categories-page .admin-filters { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(180px, 1fr) auto; gap: 14px; padding: 10px 14px; margin-bottom: 18px; border: 1px solid var(--admin-line); border-radius: 15px; background: var(--admin-panel); }
-.admin-layout .admin-categories-page .admin-filters .ui-input { width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; border-radius: 9px; font-size: 13px; background: var(--admin-panel-2); border: 1px solid var(--admin-line); }
+.admin-layout .admin-categories-page .dashboard-card__actions .ui-button { width: auto; display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 42px; padding: 9px 22px; font-size: 14px; border-radius: 10px; background: var(--admin-accent); border: 1px solid var(--admin-line); color: #fff; }
+.admin-layout .admin-categories-page .dashboard-card__actions .ui-button--secondary { border-color: var(--categories-control-line); background: var(--accent-soft); color: var(--text-secondary); }
+.admin-layout .admin-categories-page .dashboard-card__actions .ui-button--secondary[aria-pressed='true'] { color: var(--admin-accent); border-color: var(--admin-accent); }
+.admin-layout .admin-categories-page .admin-filters { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(135px, 1fr) auto; align-items: center; gap: 14px; padding: 11px 12px; margin-bottom: 16px; border: 1px solid var(--admin-line); border-radius: 15px; background: var(--admin-panel); box-shadow: var(--categories-shadow); }
+.admin-layout .admin-categories-page .admin-filters .ui-input { width: 100%; min-width: 0; min-height: 42px; box-sizing: border-box; border-radius: 9px; font-size: 14px; background: var(--admin-panel-2); border: 1px solid var(--categories-control-line); }
+.categories-search { position: relative; min-width: 0; }
+.categories-search > .admin-icon { position: absolute; inset-inline-start: 16px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none; }
+.admin-layout .admin-categories-page .categories-search .ui-input { padding-inline-start: 46px; }
 .categories-view { display: flex; align-items: center; gap: 3px; }
-.categories-view button { width: 42px; height: 38px; border-radius: 8px; border: 1px solid var(--admin-line); color: var(--text-main); background: var(--admin-panel); font-size: 23px; cursor: pointer; }
-.categories-view button[aria-pressed='true'] { background: var(--admin-accent); border-color: var(--admin-line); color: #fff; }
-.admin-layout .admin-categories-page .categories-table-panel { border: 1px solid var(--admin-line); border-radius: 16px; background: var(--admin-panel); }
-.admin-layout .admin-categories-page .admin-table { margin: 0; width: 100%; border-collapse: collapse; font-size: 13px; }
-.admin-layout .admin-categories-page .admin-table th { text-align: left; padding: 13px 22px; background: var(--admin-panel-2); color: var(--text-main); font-size: 12px; }
-.admin-layout .admin-categories-page .admin-table td { padding: 6px 22px; border-bottom: 1px solid var(--admin-line); background: transparent; }
+.categories-view button { display: grid; place-items: center; width: 46px; height: 42px; border-radius: 10px; border: 1px solid var(--categories-control-line); color: var(--text-secondary); background: var(--admin-panel); cursor: pointer; }
+.categories-view button[aria-pressed='true'] { background: var(--admin-accent); border-color: var(--admin-accent); color: #fff; }
+.admin-layout .admin-categories-page .categories-table-panel { overflow-x: auto; border: 1px solid var(--admin-line); border-radius: 16px; background: var(--admin-panel); box-shadow: var(--categories-shadow); }
+.admin-layout .admin-categories-page .admin-table { margin: 0; width: 100%; border-collapse: collapse; font-size: 14px; }
+.admin-layout .admin-categories-page .admin-table th { text-align: left; padding: 12px 22px; border-bottom: 1px solid var(--admin-line); background: #edf1fd; color: var(--text-main); font-size: 14px; }
+.admin-layout .admin-categories-page .admin-table td { padding: 5px 22px; border-bottom: 1px solid var(--admin-line); vertical-align: middle; color: var(--text-secondary); }
+.admin-layout .admin-categories-page .admin-table tbody tr:nth-child(even) td { background: #fbfcff; }
 .categories-name { display: flex; align-items: center; gap: 18px; font-weight: 650; color: var(--text-main); }
-.categories-folder { display: grid; place-items: center; width: 50px; height: 30px; flex: none; color: var(--admin-accent); border-radius: 8px; background: var(--admin-panel); }
-.categories-slug { display: inline-block; padding: 5px 9px; border-radius: 7px; background: var(--admin-panel-2); color: var(--text-main); font-size: 12px; }
-.categories-status { display: inline-flex; align-items: center; gap: 7px; border-radius: 7px; padding: 5px 10px; border: 1px solid var(--admin-line); background: var(--admin-warning-soft); color: var(--admin-warning); font-size: 12px; }
-.categories-status--active { background: var(--admin-success-soft); border-color: var(--admin-line); color: var(--admin-success); }
-.categories-manage { display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 8px; color: var(--admin-warning); text-decoration: none; background: var(--accent-soft); font-size: 12px; }
+.categories-folder { display: grid; place-items: center; width: 36px; height: 25px; flex: none; color: var(--admin-accent); }
+.admin-layout .admin-categories-page .admin-table code { display: inline-block; padding: 3px 8px; border-radius: 7px; background: #edf0f6; color: var(--text-main); font-size: 13px; }
+.categories-status { display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; padding: 3px 9px; border: 1px solid transparent; background: var(--admin-warning-soft); color: var(--admin-warning); font-size: 13px; line-height: 1.2; }
+.categories-status--active { background: var(--admin-success-soft); border-color: #bbefcb; color: var(--admin-success); }
+.categories-manage { display: inline-flex; align-items: center; gap: 8px; padding: 3px 13px; border: 1px solid var(--admin-line); border-radius: 999px; color: var(--admin-accent); text-decoration: none; background: var(--accent-soft); font-size: 13px; line-height: 1.2; }
+.categories-manage:hover { background: #dce7ff; }
 .categories-manage svg { color: var(--admin-accent); }
-.categories-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding: 20px 18px; font-size: 13px; color: var(--text-main); }
+.categories-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding: 18px 22px; font-size: 14px; color: var(--text-secondary); }
 .categories-pagination > span:first-child { margin-right: auto; }
 .categories-pagination label { display: flex; align-items: center; gap: 10px; margin-right: 24px; }
-.admin-layout .categories-pagination select { padding: 7px 12px; font-size: 13px; }
-.categories-pagination button, .categories-current { display: grid; place-items: center; min-width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--admin-line); background: var(--admin-panel); color: var(--text-main); }
+.admin-layout .categories-pagination select { min-width: 76px; min-height: 38px; padding: 7px 12px; border: 1px solid var(--categories-control-line); border-radius: 9px; background: var(--admin-panel-2); color: var(--text-main); font: inherit; }
+.categories-pagination button, .categories-current { display: grid; place-items: center; min-width: 38px; height: 38px; border-radius: 9px; border: 1px solid var(--categories-control-line); background: var(--admin-panel); color: var(--text-main); }
 .categories-pagination button { cursor: pointer; font-size: 24px; }
 .categories-pagination button:disabled { opacity: .4; cursor: default; }
-.categories-current { background: var(--admin-accent); border-color: var(--admin-line); color: #fff; }
+.categories-current { background: var(--admin-accent); border-color: var(--admin-accent); color: #fff; }
 .categories-hierarchy, .admin-categories-page .admin-create-form { margin-bottom: 18px; padding: 20px; border: 1px solid var(--admin-line); border-radius: 14px; background: var(--admin-panel); }
 .categories-hierarchy h2 { margin: 0; font-size: 18px; }
 .categories-hierarchy a { display: block; padding: 8px; color: var(--text-main); }
