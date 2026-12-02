@@ -75,8 +75,13 @@ export function AdminUsersPage() {
   return (
     <main className="dashboard-page admin-users-page">
       <section className="dashboard-card dashboard-card--wide" aria-labelledby="admin-users-title">
-        <h1 id="admin-users-title">Users</h1>
-        <p className="home-page__subtitle">Create, review, and manage platform accounts.</p>
+        <header className="users-heading">
+          <span className="users-heading__icon"><AdminIcon name="users" size={30} /></span>
+          <div>
+            <h1 id="admin-users-title">Users</h1>
+            <p className="home-page__subtitle">Create, review, and manage platform accounts.</p>
+          </div>
+        </header>
 
         {showCreate ? (
           <form className="admin-create-form" onSubmit={onCreateSubmit} noValidate>
@@ -155,12 +160,15 @@ export function AdminUsersPage() {
         ) : null}
 
         <div className="admin-filters">
-          <Input
-            aria-label="Search users"
-            placeholder="Search by name or email..."
-            value={search}
-            onChange={(event) => { setSearch(event.target.value); setPage(1) }}
-          />
+          <div className="users-search">
+            <AdminIcon name="search" size={18} />
+            <Input
+              aria-label="Search users"
+              placeholder="Search by name or email..."
+              value={search}
+              onChange={(event) => { setSearch(event.target.value); setPage(1) }}
+            />
+          </div>
           <select
             className="ui-input"
             aria-label="Filter by role"
@@ -177,7 +185,7 @@ export function AdminUsersPage() {
             <option value="inactive">Inactive</option>
           </select>
           <Button type="button" onClick={() => setShowCreate((value) => !value)}>
-            <AdminIcon name="plus-circle" size={16} /> {showCreate ? 'Hide create form' : 'Create user'}
+            <AdminIcon name="plus" size={18} /> {showCreate ? 'Hide create form' : 'Create user'}
           </Button>
         </div>
 
@@ -212,11 +220,11 @@ export function AdminUsersPage() {
                     <td><span className="users-name"><span className={`users-avatar users-avatar--${user.role === 'Administrator' ? 'admin' : user.role === 'Customer' ? 'customer' : 'other'}`}>{(user.full_name || user.email).trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</span>{user.full_name}</span></td>
                     <td>{user.email}</td>
                     <td><span className={`users-role users-role--${user.role === 'Administrator' ? 'admin' : user.role === 'Customer' ? 'customer' : 'other'}`}>{user.role}</span></td>
-                    <td><span className={`users-verified${user.email_verified ? ' users-verified--yes' : ''}`}>{user.email_verified ? 'Yes' : 'No'}</span></td>
-                    <td><span className={`users-status${user.is_active ? ' users-status--active' : ''}`}>{user.deleted_at ? 'Deleted' : user.is_active ? 'Active' : 'Inactive'}</span></td>
+                    <td><span className="users-verified">{user.email_verified ? <AdminIcon name="check-circle" size={18} /> : <span className="users-verified__no" aria-hidden="true" />}{user.email_verified ? 'Yes' : 'No'}</span></td>
+                    <td><span className={`users-status${user.is_active && !user.deleted_at ? ' users-status--active' : ''}`}>{user.deleted_at ? 'Deleted' : user.is_active ? 'Active' : 'Inactive'}</span></td>
                     <td>
                       <Link className="users-manage" to={`/console/users/${user.id}`}>
-                        Manage
+                        <AdminIcon name="settings" size={15} /> Manage
                       </Link>
                     </td>
                   </tr>
