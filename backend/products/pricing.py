@@ -12,6 +12,7 @@ with one box, the multiplier, and no percents. Every price is calculated by the 
 A model gets a price only for the packages it has. ``calculate`` shows the result and changes
 nothing. ``publish`` recalculates, saves each model's package prices and puts the model on the
 store, one model at a time: a model that fails stays waiting and its reason is returned.
+``edit_live_prices`` sets prices typed by hand (whole dollars) on one live model's packages.
 """
 
 from __future__ import annotations
@@ -22,12 +23,13 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from datetime import timezone as dt_timezone
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, ROUND_UP, Decimal
 from typing import Any
 from uuid import UUID
 
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q, QuerySet
+from django.utils import timezone
 
 from config.currency import MINIMUM_CHECKOUT_AMOUNTS
 from products.errors import ProductError
@@ -61,6 +63,8 @@ WHOLE_DOLLAR = Decimal("1")
 MAX_RATE = Decimal("100000")
 MAX_PERCENT = Decimal("200")
 MAX_HOURS = Decimal("99999.99")
+# The highest price typed by hand on a live model.
+MAX_LIVE_PRICE = Decimal("100000")
 
 LIST_ORDERINGS = frozenset(
     {
@@ -99,7 +103,7 @@ def list_models(
     the store (free models never have a price). ``kind`` keeps one section: single-zip models
     (their only zip is Whole File) or the models with variations."""
     queryset = (
-        Product.objects.select_related("category")
+        Product.objects.select_related("category", "sale")
         .prefetch_related("files")
         .annotate(free_upload=ProductService.free_upload_exists())
     )
@@ -401,6 +405,126 @@ def save_hours(items: list[dict[str, Any]]) -> int:
     return changed
 
 
+# ─── Live price edit ────────────────────────────────────────────────────────
+
+
+def _expected_price(value: Any) -> Decimal | None:
+    if value is None:
+        return None
+    try:
+        return Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP)
+    except ArithmeticError:
+        raise ProductError("The price you saw is not a number.", field="expected") from None
+
+
+@transaction.atomic
+def edit_live_prices(
+    product_id: UUID,
+    prices: dict[str, Any],
+    expected: dict[str, Any],
+    *,
+    actor,
+) -> dict[str, Any]:
+    """Set prices typed by hand on one live model's packages. The model stays published.
+
+    ``prices`` maps a package kind to its new price in whole dollars; ``expected`` maps the same
+    kinds to the price the admin saw (``"9.00"``, or None for no price). If a stored price no
+    longer matches, nothing is saved and ``PricingConflict`` asks for a reload. While the model
+    is in an open sale, a changed package gets the sale's percent off its new price (no sale
+    when that rounds to no discount); otherwise it loses any stored sale, as on publish. Unchanged packages are skipped; a request
+    that changes nothing is refused.
+    """
+    product = (
+        Product.objects.select_for_update(of=("self",))
+        .prefetch_related("files")
+        .filter(pk=product_id)
+        .first()
+    )
+    if product is None:
+        raise ProductError("This model no longer exists. Reload the page.", field="product_id")
+    if product.status != Product.Status.PUBLISHED:
+        raise ProductError("Only live models can be edited here.", field="product_id")
+    if product.currency != CURRENCY:
+        raise ProductError(f"Only {CURRENCY} prices are supported.", field="product_id")
+    if ProductService.upload_kind(product) == UPLOAD_KIND_FREE:
+        raise ProductError("Free models have no price.", field="product_id")
+    if not prices:
+        raise ProductError("Enter at least one price.", field="prices")
+    if set(prices) != set(expected):
+        raise ProductError("Send the price you saw for every package you change.", field="expected")
+
+    packages = {row.package_kind: row for row in package_rows(product)}
+    new_prices: dict[str, Decimal] = {}
+    for kind, value in prices.items():
+        package = packages.get(kind)
+        if package is None:
+            raise ProductError("This model has no such package.", field="prices")
+        label = PACKAGE_LABELS[kind]
+        try:
+            price = Decimal(str(value))
+        except ArithmeticError:
+            raise ProductError(f"Enter a price for {label}.", field="prices") from None
+        if not price.is_finite() or price != price.to_integral_value():
+            raise ProductError(f"{label}: prices are whole dollars.", field="prices")
+        if not MINIMUM_PRICE <= price <= MAX_LIVE_PRICE:
+            raise ProductError(
+                f"{label}: the price must be from {MINIMUM_PRICE.to_integral_value(ROUND_UP)} "
+                f"to {MAX_LIVE_PRICE:.0f} dollars.",
+                field="prices",
+            )
+        if package.price != _expected_price(expected[kind]):
+            raise PricingConflict(
+                "Prices changed since the page loaded. Reload and try again.", field="expected"
+            )
+        new_prices[kind] = price.quantize(CENT)
+
+    # Imported here: products.sales imports this module.
+    from products.sales import live_sale_values
+
+    now = timezone.now()
+    batch_id = f"live-{uuid.uuid4().hex[:16]}"
+    changed = []
+    for kind, price in new_prices.items():
+        package = packages[kind]
+        if package.price == price:
+            continue
+        before = PriceState.of(package)
+        package.price = price
+        # In an open sale the new price gets the sale's percent off; otherwise no sale.
+        package.discount_price, package.discount_starts_at, package.discount_ends_at = (
+            live_sale_values(product, price, now)
+        )
+        package.save(
+            update_fields=[
+                "price",
+                "discount_price",
+                "discount_starts_at",
+                "discount_ends_at",
+                "updated_at",
+            ]
+        )
+        record_price_change(
+            package,
+            before,
+            source=ProductPriceChange.Source.LIVE_EDIT,
+            actor=actor,
+            batch_id=batch_id,
+        )
+        changed.append(
+            {
+                "kind": kind,
+                "label": PACKAGE_LABELS[kind],
+                "old_price": _text(before.price),
+                "price": _text(price),
+                "sale_price": _text(package.discount_price),
+            }
+        )
+    if not changed:
+        raise ProductError("No price changed.", field="prices")
+    sync_summary_price(product)
+    return {"id": str(product.pk), "batch_id": batch_id, "changed": changed}
+
+
 # ─── Publish ────────────────────────────────────────────────────────────────
 
 
@@ -472,8 +596,17 @@ def _publish_one(
                 package.price = item.new_price
                 # A fresh price replaces any sale: a sale price could be above the new price.
                 package.discount_price = None
+                package.discount_starts_at = None
                 package.discount_ends_at = None
-                package.save(update_fields=["price", "discount_price", "discount_ends_at", "updated_at"])
+                package.save(
+                    update_fields=[
+                        "price",
+                        "discount_price",
+                        "discount_starts_at",
+                        "discount_ends_at",
+                        "updated_at",
+                    ]
+                )
                 record_price_change(
                     package,
                     before,

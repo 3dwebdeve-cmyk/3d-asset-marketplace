@@ -34,11 +34,15 @@ _SIGNATURES = {
 # Windows, Linux and Mac programs, and Java classes.
 _PROGRAM_STARTS = (b"MZ", b"\x7fELF", b"\xca\xfe\xba\xbe", b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe")
 _PDF_ACTIVE = re.compile(rb"/(JavaScript|JS|Launch|EmbeddedFile)\b")
+_PDF_NAME_ESCAPE = re.compile(rb"#([0-9A-Fa-f]{2})")
+# A ZIP, RAR, 7z or CAB archive, whatever its member is called.
+_ARCHIVE_STARTS = (b"PK\x03\x04", b"PK\x05\x06", b"Rar!\x1a\x07", b"7z\xbc\xaf\x27\x1c", b"MSCF")
 _RISKY_IN_ZIP = {
     # Programs and scripts that run when opened.
     ".exe", ".dll", ".com", ".bat", ".cmd", ".scr", ".pif", ".msi", ".msp", ".ps1", ".psm1",
     ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta", ".lnk", ".url", ".jar", ".reg",
-    ".cpl", ".scf", ".chm", ".sh", ".app", ".apk", ".docm", ".xlsm", ".pptm",
+    ".cpl", ".scf", ".chm", ".sh", ".bash", ".command", ".app", ".apk", ".docm", ".xlsm", ".pptm",
+    ".py", ".pyw", ".pyc", ".rb", ".pl", ".php", ".msc", ".gadget", ".dmg", ".pkg", ".deb", ".rpm",
     # Archives and disk images, which these checks cannot look inside.
     ".zip", ".rar", ".7z", ".tar", ".gz", ".tgz", ".bz2", ".xz", ".cab", ".iso", ".img", ".vhd",
     ".vhdx",
@@ -60,7 +64,7 @@ def attachment_problem(file: UploadedFile) -> str | None:
             return f"“{name}” is not really a {extension[1:].upper()} file."
         if extension == ".pdf":
             file.seek(0)
-            if _PDF_ACTIVE.search(file.read()):
+            if _pdf_is_active(file.read()):
                 return f"“{name}” contains scripts or attached files. Please send a plain PDF."
         if extension == ".zip":
             file.seek(0)
@@ -80,6 +84,12 @@ def _has_signature(extension: str, head: bytes) -> bool:
     return starts is None or head.startswith(starts)
 
 
+def _pdf_is_active(data: bytes) -> bool:
+    """Scripts, launch actions or attached files, also when a name is written with #xx escapes
+    (/J#61vaScript). Scripts inside compressed object streams are not seen: that needs a scanner."""
+    return bool(_PDF_ACTIVE.search(_PDF_NAME_ESCAPE.sub(lambda m: bytes([int(m.group(1), 16)]), data)))
+
+
 def _zip_problem(file: UploadedFile) -> str | None:
     try:
         with ZipFile(file) as archive:
@@ -97,15 +107,27 @@ def _zip_problem(file: UploadedFile) -> str | None:
                     return "contains shortcuts (symbolic links), which can't be sent."
                 if path.suffix.lower() in _RISKY_IN_ZIP:
                     return f"contains {path.name}. Programs, scripts and archives inside a ZIP can't be sent."
+                # Python stops reading at the size the entry declares, so a forged small size
+                # would hide a bomb. Compressed data never needs much more room than it unpacks to.
+                if entry.compress_size > entry.file_size + entry.file_size // 50 + 1024:
+                    return f"has a file ({path.name}) whose sizes do not add up."
+                is_pdf = path.suffix.lower() == ".pdf"
+                pdf_data = bytearray()
                 with archive.open(entry) as member:
                     chunk = member.read(64 * 1024)
                     if chunk.startswith(_PROGRAM_STARTS):
                         return f"contains a program ({path.name}), which can't be sent."
-                    while chunk:  # count real bytes: the sizes a ZIP declares can be forged
+                    if chunk.startswith(_ARCHIVE_STARTS):
+                        return f"contains another archive ({path.name}). Please put all files in one ZIP."
+                    while chunk:
                         unpacked += len(chunk)
                         if unpacked > ZIP_MAX_UNPACKED_BYTES:
                             return "is too large when unpacked."
+                        if is_pdf:
+                            pdf_data += chunk
                         chunk = member.read(64 * 1024)
+                if is_pdf and _pdf_is_active(bytes(pdf_data)):
+                    return f"contains {path.name}, which has scripts or attached files. Please send a plain PDF."
     except (BadZipFile, zlib.error, RuntimeError, NotImplementedError, EOFError):
         return "is not a valid ZIP file."
     return None

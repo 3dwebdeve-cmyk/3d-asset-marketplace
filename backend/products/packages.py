@@ -83,8 +83,9 @@ def line_title(name: str, kind: str) -> str:
 def sync_summary_price(product: Product) -> None:
     """Keep the product's price fields equal to its cheapest priced package.
 
-    ``Product.price`` / ``discount_price`` / ``discount_ends_at`` are a summary that keeps the
-    price filters, sorting and ``is_free`` working; nobody types them. The summary is the
+    ``Product.price`` / ``discount_price`` / ``discount_starts_at`` / ``discount_ends_at`` are
+    a summary that keeps the price filters, sorting and ``is_free`` working; nobody types them.
+    The summary is the
     lowest regular price among the priced packages, with that package's sale. With no priced
     package it is 0 and no sale (a paid model waiting for its prices, as before packages).
     A tie goes to the package listed first in PACKAGE_ORDER. Call after every package change.
@@ -100,13 +101,37 @@ def sync_summary_price(product: Product) -> None:
         default=None,
     )
     if cheapest is None:
-        summary = (Decimal("0.00"), None, None)
+        summary = (Decimal("0.00"), None, None, None)
     else:
-        summary = (cheapest.price, cheapest.discount_price, cheapest.discount_ends_at)
-    if summary == (product.price, product.discount_price, product.discount_ends_at):
+        summary = (
+            cheapest.price,
+            cheapest.discount_price,
+            cheapest.discount_starts_at,
+            cheapest.discount_ends_at,
+        )
+    current = (
+        product.price,
+        product.discount_price,
+        product.discount_starts_at,
+        product.discount_ends_at,
+    )
+    if summary == current:
         return
-    product.price, product.discount_price, product.discount_ends_at = summary
-    product.save(update_fields=["price", "discount_price", "discount_ends_at", "updated_at"])
+    (
+        product.price,
+        product.discount_price,
+        product.discount_starts_at,
+        product.discount_ends_at,
+    ) = summary
+    product.save(
+        update_fields=[
+            "price",
+            "discount_price",
+            "discount_starts_at",
+            "discount_ends_at",
+            "updated_at",
+        ]
+    )
 
 
 @dataclass(frozen=True)

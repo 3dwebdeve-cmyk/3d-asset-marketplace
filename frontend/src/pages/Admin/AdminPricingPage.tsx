@@ -34,6 +34,7 @@ import type {
   PricingKind,
   PricingTab,
 } from '../../types/pricing'
+import { LivePriceEditor } from './LivePriceEditor'
 import '../../styles/admin-pricing.css'
 
 const PAGE_SIZE = 50
@@ -139,6 +140,8 @@ export function AdminPricingPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [showPublishSummary, setShowPublishSummary] = useState(false)
   const [publishResult, setPublishResult] = useState<PricingPublishResult | null>(null)
+  // Live models tab: the one model whose prices are being typed by hand (null: none).
+  const [editingId, setEditingId] = useState<string | null>(null)
   // The publish summary and the results open below the table: bring each into view and
   // move focus to it, or the click looks like it did nothing.
   const publishSummaryRef = useRef<HTMLElement>(null)
@@ -193,6 +196,8 @@ export function AdminPricingPage() {
   const rows = modelsQuery.data?.results ?? []
   const selectedRows = useMemo(() => [...selected.values()], [selected])
   const selectedIds = selectedRows.map((row) => row.id)
+  // A filter or another page can hide the model being edited: then no editor is open.
+  const openEditorId = tab === 'live' && rows.some((row) => row.id === editingId) ? editingId : null
   const calculatedById = useMemo(
     () => new Map((calculation?.result.rows ?? []).map((row) => [row.id, row])),
     [calculation],
@@ -204,7 +209,10 @@ export function AdminPricingPage() {
     setShowPublishSummary(false)
     setFormError(null)
   }
-  const resetPage = () => setPage(1)
+  const resetPage = () => {
+    setPage(1)
+    setEditingId(null)
+  }
 
   const switchTab = (next: PricingTab) => {
     const params = new URLSearchParams(searchParams)
@@ -215,6 +223,7 @@ export function AdminPricingPage() {
     setBatch('')
     setPage(1)
     setPublishResult(null)
+    setEditingId(null)
     resetCalculation()
   }
 
@@ -226,6 +235,7 @@ export function AdminPricingPage() {
     setHoursDraft({})
     setPage(1)
     setPublishResult(null)
+    setEditingId(null)
     resetCalculation()
   }
 

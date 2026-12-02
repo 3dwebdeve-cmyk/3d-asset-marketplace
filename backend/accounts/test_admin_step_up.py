@@ -123,6 +123,13 @@ class AdminStepUpTests(_AdminSessionMixin, APITestCase):
             ("post", reverse("products_admin:admin-product-bulk-delete")),
             ("post", reverse("products_admin:admin-catalog-import")),
             ("post", reverse("products_admin:admin-pricing-publish")),
+            ("post", reverse("products_admin:admin-pricing-live-edit")),
+            ("post", reverse("products_admin:admin-sales")),
+            ("patch", reverse("products_admin:admin-sale-detail", args=[missing])),
+            ("post", reverse("products_admin:admin-sale-add-models", args=[missing])),
+            ("post", reverse("products_admin:admin-sale-remove-models", args=[missing])),
+            ("post", reverse("products_admin:admin-sale-end", args=[missing])),
+            ("post", reverse("products_admin:admin-sale-cancel", args=[missing])),
             ("patch", reverse("orders_admin:admin-order-detail", args=[missing])),
         ]
         for method, url in routes:

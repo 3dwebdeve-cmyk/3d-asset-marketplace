@@ -26,19 +26,24 @@ PRODUCT_SKU_VALIDATOR = RegexValidator(
 class PricedMixin:
     """The sale rules shared by a product (its summary price) and each of its packages.
 
-    The class needs ``price``, ``discount_price`` and ``discount_ends_at``. A package's
-    ``price`` may be None: it has no price yet and is not sold.
+    The class needs ``price``, ``discount_price``, ``discount_starts_at`` and
+    ``discount_ends_at``. A package's ``price`` may be None: it has no price yet and is not sold.
+    A sale runs from ``discount_starts_at`` (null: already started) until ``discount_ends_at``.
     """
 
     price: Decimal | None
     discount_price: Decimal | None
+    discount_starts_at: datetime | None
     discount_ends_at: datetime | None
 
     def active_discount_price(self, now=None) -> Decimal | None:
         """The sale price while the sale runs, else None. The only way to read a sale price."""
         if self.discount_price is None:
             return None
-        if self.discount_ends_at is not None and (now or timezone.now()) >= self.discount_ends_at:
+        now = now or timezone.now()
+        if self.discount_starts_at is not None and now < self.discount_starts_at:
+            return None
+        if self.discount_ends_at is not None and now >= self.discount_ends_at:
             return None
         return self.discount_price
 
@@ -104,10 +109,17 @@ class Product(PricedMixin, models.Model):
         blank=True,
         validators=[MinValueValidator(Decimal("0.00"))],
     )
+    # When a scheduled sale starts (UTC). Null: the sale price applies already.
+    discount_starts_at = models.DateTimeField(null=True, blank=True)
     # When the sale price stops applying (UTC). Null: the sale runs until removed. Every
     # price read goes through active_discount_price(), so an ended sale is never charged,
     # even before the maintenance loop clears these fields.
     discount_ends_at = models.DateTimeField(null=True, blank=True)
+    # The sale campaign the model is in (products.sales). Only a pointer: read it with
+    # Sale.status(), since an ended sale is cleared later by the maintenance loop.
+    sale = models.ForeignKey(
+        "Sale", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
     thumbnail = models.URLField(blank=True)
     preview_model = models.URLField(blank=True)
     # Triangles in the public preview, measured when it was stored. The preview must
@@ -230,6 +242,8 @@ class ProductPriceChange(models.Model):
         PRICING_PAGE = "pricing_page", "Pricing page"
         IMPORT = "import", "Upload import"
         SALE_ENDED = "sale_ended", "Sale ended"
+        LIVE_EDIT = "live_edit", "Live price edit"
+        SALE = "sale", "Sale"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="price_changes")
@@ -334,6 +348,7 @@ class ProductFile(PricedMixin, models.Model):
         blank=True,
         validators=[MinValueValidator(Decimal("0.00"))],
     )
+    discount_starts_at = models.DateTimeField(null=True, blank=True)
     discount_ends_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -360,3 +375,75 @@ class ProductFile(PricedMixin, models.Model):
 
     def __str__(self) -> str:
         return f"{self.product.name} ({self.file_format})"
+
+
+class Sale(models.Model):
+    """A sale campaign: a percent off every package of its models between two times
+    (products.sales, docs/SALES_PIPELINE.md). The sale prices themselves are written on the
+    packages, so every price read (active_discount_price) follows the times on its own."""
+
+    class Status(models.TextChoices):
+        SCHEDULED = "scheduled", "Scheduled"
+        RUNNING = "running", "Running"
+        ENDED = "ended", "Ended"
+        CANCELLED = "cancelled", "Cancelled"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=80)
+    # Whole percent off, 1 to 90.
+    percent = models.PositiveSmallIntegerField()
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    # Set by End now (a running sale stops at once) and by Cancel (a scheduled one never runs).
+    ended_early_at = models.DateTimeField(null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "product_sales"
+        ordering = ["-starts_at", "-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.percent}%)"
+
+    @property
+    def effective_ends_at(self) -> datetime:
+        return self.ended_early_at or self.ends_at
+
+    def status(self, now: datetime | None = None) -> str:
+        now = now or timezone.now()
+        if self.cancelled_at is not None:
+            return self.Status.CANCELLED
+        if now >= self.effective_ends_at:
+            return self.Status.ENDED
+        if now < self.starts_at:
+            return self.Status.SCHEDULED
+        return self.Status.RUNNING
+
+    def is_open(self, now: datetime | None = None) -> bool:
+        """Scheduled or running: its models cannot join another sale."""
+        return self.status(now) in (self.Status.SCHEDULED, self.Status.RUNNING)
+
+
+class SaleItem(models.Model):
+    """A model in a sale. ``removed_at`` keeps the row as history when it is taken out."""
+
+    sale = models.ForeignKey(Sale, on_delete=models.CASCADE, related_name="items")
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="sale_items")
+    added_at = models.DateTimeField(auto_now_add=True)
+    removed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "product_sale_items"
+        ordering = ["added_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["sale", "product"], name="unique_sale_product"),
+        ]

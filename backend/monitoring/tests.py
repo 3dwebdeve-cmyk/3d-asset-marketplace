@@ -14,6 +14,7 @@ from mail_log.models import BackgroundJob
 from monitoring import checks
 from monitoring.alerts import send_due_alerts
 from monitoring.capture import OVERFLOW_TITLE, capture, fingerprint, scrub
+from monitoring.handler import DISALLOWED_HOST_TITLE
 from monitoring.management.commands.run_monitor import run_cycle
 from monitoring.models import ErrorGroup, Incident
 
@@ -123,6 +124,34 @@ class LoggingHandlerTests(TestCase):
         logger.error("background_job_gave_up task=%s job_id=%s", "contact.send_submission", 7)
         self.assertEqual(ErrorGroup.objects.get().title, "background_job_gave_up task=contact.send_submission job_id=7")
 
+    @override_settings(ALLOWED_HOSTS=["assethive3d.com"])
+    def test_unknown_host_is_listed_in_one_row_but_never_emailed(self):
+        for host in ("api.assethive3d.com", "evil.example", "api.assethive3d.com"):
+            self.assertEqual(self.client.get("/api/v1/healthz/", HTTP_HOST=host).status_code, 400)
+
+        group = ErrorGroup.objects.get()
+        self.assertEqual((group.title, group.count), (DISALLOWED_HOST_TITLE, 3))
+        self.assertIn("api.assethive3d.com", group.sample)  # the host name stays in the details
+        self.assertFalse(group.pending_alert)
+        self.assertEqual(send_due_alerts(), 0)
+        self.assertEqual(mail.outbox, [])
+        self.assertFalse(AdminNotification.objects.exists())
+
+    def test_unknown_host_stays_quiet_when_it_comes_back_after_mark_fixed(self):
+        logger = logging.getLogger("django.security.DisallowedHost")
+        logger.error("Invalid HTTP_HOST header: 'a.example'.")
+        ErrorGroup.objects.update(resolved_at=timezone.now())
+        logger.error("Invalid HTTP_HOST header: 'b.example'.")
+        group = ErrorGroup.objects.get()
+        self.assertEqual((group.count, group.resolved_at, group.pending_alert), (2, None, False))
+
+    def test_other_errors_still_alert_next_to_unknown_hosts(self):
+        logging.getLogger("django.security.DisallowedHost").error("Invalid HTTP_HOST header: 'a.example'.")
+        logging.getLogger("orders.views").error("checkout failed")
+        self.assertEqual(send_due_alerts(), 1)
+        self.assertIn("checkout failed", mail.outbox[0].body)
+        self.assertNotIn("unknown host", mail.outbox[0].body)
+
 
 @TRACKING
 class AlertTests(TestCase):
@@ -152,6 +181,22 @@ class AlertTests(TestCase):
         self.assertEqual(send_due_alerts(), 1)
         self.assertEqual(len(mail.outbox), 2)
         self.assertIn("NEW: TypeError: x is undefined", mail.outbox[1].body)
+
+    @patch("monitoring.alerts.MAX_PER_EMAIL", 2)
+    def test_new_error_is_not_crowded_out_by_recurring_ones(self):
+        for name in ("old one", "old two"):
+            capture("backend", f"KeyError: '{name}'")
+        ErrorGroup.objects.update(alerted_at=timezone.now() - timedelta(hours=2), pending_alert=True)
+        capture("backend", "KeyError: 'new'")
+        self.assertEqual(send_due_alerts(), 2)
+        self.assertIn("NEW: KeyError: 'new'", mail.outbox[0].body)
+
+    def test_gap_counts_from_when_the_email_went_out(self):
+        capture("backend", "KeyError: 'price'")
+        started, sent = timezone.now(), timezone.now() + timedelta(minutes=2)
+        with patch("monitoring.alerts.timezone.now", side_effect=[started, sent]):
+            send_due_alerts()
+        self.assertEqual(ErrorGroup.objects.get().alerted_at, sent)
 
     def test_email_carries_no_links_from_a_report(self):
         capture("browser", "Error: fix it at https://evil.example/login or www.evil.example now")

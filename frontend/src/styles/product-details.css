@@ -1036,3 +1036,11 @@ button.product-detail-cta__link {
     width: 100%;
   }
 }
+
+/* The running sale's name ("Christmas Sale"). */
+.product-detail-purchase__sale-name {
+  margin: 0;
+  color: var(--action-color);
+  font-size: 0.8rem;
+  font-weight: 600;
+}

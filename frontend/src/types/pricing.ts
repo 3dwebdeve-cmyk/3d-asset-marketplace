@@ -2,6 +2,7 @@
  * Money is a string with two decimals. */
 
 import type { PackageKind, PricedKind } from '../lib/packages'
+import type { ModelSale } from './sales'
 
 export type PricingTab = 'waiting' | 'live'
 
@@ -43,6 +44,8 @@ export interface PricingRow {
   packages: PricingPackage[]
   /** Its only zip is the Whole File zip: priced in the Single zip section. */
   single_zip: boolean
+  /** The scheduled or running sale the model is in, else null. */
+  sale: ModelSale | null
   import_batch_id: string
   created_at: string
 }
@@ -111,4 +114,18 @@ export interface PricingPublishResult {
   published: number
   failed: number
   results: { id: string; name: string; sku: string | null; published: boolean; reason: string }[]
+}
+
+/** Prices typed by hand for one live model, in whole dollars. `expected` is the price the admin
+ * saw for each package sent (409 when it no longer matches). */
+export interface LivePriceEditRequest {
+  product_id: string
+  prices: Partial<Record<PackageKind, string>>
+  expected: Partial<Record<PackageKind, string | null>>
+}
+
+export interface LivePriceEditResult {
+  id: string
+  batch_id: string
+  changed: { kind: PackageKind; label: string; old_price: string | null; price: string }[]
 }
