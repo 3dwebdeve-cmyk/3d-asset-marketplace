@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { LazyModelViewer } from '../../components/viewer/LazyModelViewer'
 import type { ModelViewerProps } from '../../components/viewer/ModelViewer'
@@ -65,6 +65,41 @@ function buildGalleryImages(
   }
 
   return []
+}
+
+/** Width ÷ height of the stage until the first render's real shape is known. */
+const DEFAULT_STAGE_RATIO = 1.9
+const MIN_STAGE_RATIO = 0.5
+const MAX_STAGE_RATIO = 3
+const stageRatioCache = new Map<string, number>()
+
+/**
+ * The real shape of the product's first render, so the stage (3D viewer, 360° and
+ * images alike) hugs it at every screen size with no empty bands around it.
+ */
+function useStageRatio(src: string | undefined): number {
+  const [measured, setMeasured] = useState<{ src: string; ratio: number } | null>(null)
+
+  useEffect(() => {
+    if (!src || stageRatioCache.has(src) || typeof Image === 'undefined') return
+    let cancelled = false
+    const probe = new Image()
+    probe.decoding = 'async'
+    probe.onload = () => {
+      if (cancelled || !probe.naturalWidth || !probe.naturalHeight) return
+      const ratio = Math.min(MAX_STAGE_RATIO, Math.max(MIN_STAGE_RATIO, probe.naturalWidth / probe.naturalHeight))
+      stageRatioCache.set(src, ratio)
+      setMeasured({ src, ratio })
+    }
+    probe.src = src
+    return () => {
+      cancelled = true
+      probe.onload = null
+    }
+  }, [src])
+
+  if (!src) return DEFAULT_STAGE_RATIO
+  return stageRatioCache.get(src) ?? (measured?.src === src ? measured.ratio : DEFAULT_STAGE_RATIO)
 }
 
 /**
@@ -150,6 +185,7 @@ export function ProductImageGallery({
   const showModelStage = hasSafePreviewModel && viewMode === 'model'
   const showSpinStage = hasSpinView && viewMode === 'spin'
   const showImageStage = !showModelStage && !showSpinStage
+  const stageRatio = useStageRatio(galleryImages.find((image) => !imgErrorIds.has(image.id))?.src)
 
   const markFailed = useCallback((id: string) => {
     setImgErrorIds((current) => {
@@ -347,7 +383,10 @@ export function ProductImageGallery({
   }, [lightboxOpen, closeLightbox, stepLightbox])
 
   return (
-    <div className="product-detail-gallery">
+    <div
+      className="product-detail-gallery"
+      style={{ '--stage-ratio': String(stageRatio) } as CSSProperties}
+    >
       <div
         className={`product-detail-stage${showImageStage && !activeFailed ? ' product-detail-stage--image' : ''}`}
         ref={stageRef}
