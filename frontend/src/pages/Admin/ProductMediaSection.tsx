@@ -1,3 +1,4 @@
+import { AdminIcon } from '../../components/admin/AdminIcon'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent } from 'react'
@@ -190,14 +191,14 @@ export function ProductMediaSection({
 
   return (
     <section className="admin-media-section admin-media-section--product" aria-labelledby="product-media-title">
-      <h2 id="product-media-title">Images and model files</h2>
+      <h2 id="product-media-title"><AdminIcon name="image" size={22} /> Images and model files</h2>
       <p className="home-page__subtitle">
         Upload gallery images for thumbnails and downloadable 3D model files for customers.
       </p>
       {mediaError ? <Alert variant="error" message={mediaError} /> : null}
 
       <div className="admin-media-panel">
-        <h3 className="admin-media-panel__title">3D preview</h3>
+        <h3 className="admin-media-panel__title"><AdminIcon name="box" size={22} /> 3D preview</h3>
         {product.preview_model ? (
           <Suspense fallback={<Spinner label="Loading 3D viewer..." />}>
             <ModelViewer
@@ -217,7 +218,7 @@ export function ProductMediaSection({
       </div>
 
       <div className="admin-media-panel">
-        <h3 className="admin-media-panel__title">360° view</h3>
+        <h3 className="admin-media-panel__title"><AdminIcon name="clock" size={22} /> 360° view</h3>
         {hasSpin(product.spin_images) ? (
           <>
             <p className="admin-media-panel__hint">360: {SPIN_FRAME_COUNT} frames, from the uploader.</p>
@@ -230,108 +231,114 @@ export function ProductMediaSection({
             />
           </>
         ) : (
-          <p className="admin-media-panel__hint">
-            No 360. Set 360 Render to YES in the uploader sheet and upload the model again to add one.
-          </p>
+          <div className="admin-media-spin-empty">
+            <span className="admin-media-spin-empty__icon"><AdminIcon name="box" size={64} /></span>
+            <p className="admin-media-panel__hint">
+              No 360. Set 360 Render to YES in the uploader sheet and upload the model again to add one.
+            </p>
+          </div>
         )}
       </div>
 
       <div className="admin-media-panel admin-media-panel--images">
-        <h3 className="admin-media-panel__title">Product images</h3>
+        <h3 className="admin-media-panel__title"><AdminIcon name="image" size={22} /> Product images</h3>
         <p className="admin-media-panel__hint">
           Primary uploads become the product thumbnail automatically. Max {PRODUCT_IMAGE_MAX_MB}{' '}
           MB per image.
         </p>
         <FormatBadges labels={PRODUCT_IMAGE_FORMAT_LABELS} />
 
-        <div
-          className={`admin-media-upload${isImageDragActive ? ' admin-media-upload--active' : ''}`}
-          onDragEnter={(event) => {
-            event.preventDefault()
-            setIsImageDragActive(true)
-          }}
-          onDragOver={(event) => {
-            event.preventDefault()
-            setIsImageDragActive(true)
-          }}
-          onDragLeave={(event) => {
-            event.preventDefault()
-            setIsImageDragActive(false)
-          }}
-          onDrop={onImageDrop}
-        >
-          <input
-            ref={imageInputRef}
-            id="product-image-upload"
-            className="admin-media-upload__input"
-            type="file"
-            accept={PRODUCT_IMAGE_ACCEPT}
-            onChange={onImageSelected}
-            disabled={imageUploadMutation.isPending}
-          />
-          <label htmlFor="product-image-upload" className="admin-media-upload__label">
-            {imageUploadMutation.isPending ? (
-              <Spinner label="Uploading image..." />
-            ) : (
-              <>
-                <strong>Choose image</strong> or drag and drop here
-              </>
-            )}
-          </label>
-        </div>
+        <div className="admin-media-gallery">
+          <div
+            className={`admin-media-upload${isImageDragActive ? ' admin-media-upload--active' : ''}`}
+            onDragEnter={(event) => {
+              event.preventDefault()
+              setIsImageDragActive(true)
+            }}
+            onDragOver={(event) => {
+              event.preventDefault()
+              setIsImageDragActive(true)
+            }}
+            onDragLeave={(event) => {
+              event.preventDefault()
+              setIsImageDragActive(false)
+            }}
+            onDrop={onImageDrop}
+          >
+            <input
+              ref={imageInputRef}
+              id="product-image-upload"
+              className="admin-media-upload__input"
+              type="file"
+              accept={PRODUCT_IMAGE_ACCEPT}
+              onChange={onImageSelected}
+              disabled={imageUploadMutation.isPending}
+            />
+            <label htmlFor="product-image-upload" className="admin-media-upload__label">
+              {imageUploadMutation.isPending ? (
+                <Spinner label="Uploading image..." />
+              ) : (
+                <>
+                  <AdminIcon name="upload" size={30} />
+                  <strong>Choose image</strong> or drag and drop here
+                </>
+              )}
+            </label>
+          </div>
 
-        {product.images.length ? (
-          <ul className="admin-media-list">
-            {product.images.map((image) => {
-              const failed = failedImageIds?.has(image.id) ?? false
-              return (
-              <li key={image.id} className={`admin-media-item${failed ? ' admin-media-item--failed' : ''}`}>
-                <img
-                  className="admin-media-thumb"
-                  src={image.image_url}
-                  alt={image.is_primary ? 'Primary product image' : 'Product gallery image'}
-                  onError={() => onImageLoadError?.(image.id)}
-                />
-                <div className="admin-media-item__content">
-                  <p className="admin-media-item__title">
-                    {image.is_primary ? 'Primary thumbnail' : 'Gallery image'}
-                    {failed ? <span className="admin-media-item__failed">Did not load</span> : null}
-                  </p>
-                  <p className="admin-media-item__meta">
-                    {image.is_primary
-                      ? 'Used on listings and dashboard'
-                      : 'Additional gallery image'}
-                  </p>
-                  <div className="admin-media-item__actions">
-                    <a
-                      className="auth-link"
-                      href={image.image_url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Open
-                    </a>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      isLoading={imageDeleteMutation.isPending}
-                      onClick={() => window.confirm('Remove this image?') && imageDeleteMutation.mutate(image.id)}
-                    >
-                      Remove
-                    </Button>
+          {product.images.length ? (
+            <ul className="admin-media-list">
+              {product.images.map((image) => {
+                const failed = failedImageIds?.has(image.id) ?? false
+                return (
+                <li key={image.id} className={`admin-media-item${failed ? ' admin-media-item--failed' : ''}`}>
+                  <img
+                    className="admin-media-thumb"
+                    src={image.image_url}
+                    alt={image.is_primary ? 'Primary product image' : 'Product gallery image'}
+                    onError={() => onImageLoadError?.(image.id)}
+                  />
+                  <div className="admin-media-item__content">
+                    <p className="admin-media-item__title">
+                      {image.is_primary ? 'Primary thumbnail' : 'Gallery image'}
+                      {failed ? <span className="admin-media-item__failed">Did not load</span> : null}
+                    </p>
+                    <p className="admin-media-item__meta">
+                      {image.is_primary
+                        ? 'Used on listings and dashboard'
+                        : 'Additional gallery image'}
+                    </p>
+                    <div className="admin-media-item__actions">
+                      <a
+                        className="auth-link"
+                        href={image.image_url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Open
+                      </a>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        isLoading={imageDeleteMutation.isPending}
+                        onClick={() => window.confirm('Remove this image?') && imageDeleteMutation.mutate(image.id)}
+                      >
+                        Remove
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              </li>
-              )
-            })}
-          </ul>
-        ) : (
-          <p className="home-page__subtitle">No images uploaded yet.</p>
-        )}
+                </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="home-page__subtitle">No images uploaded yet.</p>
+          )}
+        </div>
       </div>
 
       <div className="admin-media-panel admin-media-panel--packages">
-        <h3 className="admin-media-panel__title">Packages</h3>
+        <h3 className="admin-media-panel__title"><AdminIcon name="layers" size={22} /> Packages</h3>
         <p className="admin-media-panel__hint">
           Each package is one zip, sold on its own. Prices are set on the Pricing page.
         </p>
@@ -377,7 +384,7 @@ export function ProductMediaSection({
       </div>
 
       <div className="admin-media-panel admin-media-panel--files">
-        <h3 className="admin-media-panel__title">3D model files</h3>
+        <h3 className="admin-media-panel__title"><AdminIcon name="box" size={22} /> 3D model files</h3>
         <p className="admin-media-panel__hint">
           Upload source and delivery formats for this product. Packages max{' '}
           {PRODUCT_FILE_MAX_MB} MB. Interactive GLB/GLTF previews max {PRODUCT_PREVIEW_MAX_MB} MB
@@ -442,6 +449,7 @@ export function ProductMediaSection({
               <Spinner label="Uploading model file..." />
             ) : (
               <>
+                <AdminIcon name="upload" size={30} />
                 <strong>Choose model file</strong> or drag and drop here
               </>
             )}
