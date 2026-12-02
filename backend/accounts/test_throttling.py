@@ -4,11 +4,13 @@ from django.core.cache import cache
 from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
-from rest_framework.test import APITestCase
+from rest_framework.request import Request
+from rest_framework.test import APIRequestFactory, APITestCase
 
 from accounts.models import Role, User
 from accounts.services import AuthenticationService
 from accounts.throttles import (
+    AdminProductWriteRateThrottle,
     ChangePasswordRateThrottle,
     LoginRateThrottle,
     PasswordResetEmailRateThrottle,
@@ -267,3 +269,59 @@ class GlobalRateThrottleTests(APITestCase):
         url = reverse("categories:category-list")
         self.assertEqual(self.client.get(url).status_code, status.HTTP_200_OK)
         self.assertEqual(self.client.get(url).status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+
+@override_settings(
+    CACHES={
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "admin-product-throttle-tests",
+        }
+    }
+)
+@patch.object(
+    AdminProductWriteRateThrottle,
+    "THROTTLE_RATES",
+    {"admin_product_write": "2/min", "admin_product_read": "2/min"},
+)
+class AdminProductThrottleTests(APITestCase):
+    """Page loads and changes on the admin product views count on separate counters."""
+
+    def setUp(self) -> None:
+        cache.clear()
+        self.user = User.objects.create_user(
+            email="admin-throttle@example.com",
+            full_name="Admin Throttle",
+            password="StrongPass123!",
+            role=Role.objects.get(role_name="Customer"),
+            country="India",
+            email_verified=True,
+        )
+        self.factory = APIRequestFactory()
+
+    def allowed(self, method: str) -> bool:
+        request = Request(getattr(self.factory, method)("/api/v1/admin/products/"))
+        request.user = self.user
+        return AdminProductWriteRateThrottle().allow_request(request, view=None)
+
+    def test_page_loads_do_not_use_up_the_changes_allowance(self) -> None:
+        self.assertTrue(self.allowed("get"))
+        self.assertTrue(self.allowed("get"))
+        self.assertFalse(self.allowed("get"))
+        # Browsing hit its limit; a save still has its own full allowance.
+        self.assertTrue(self.allowed("post"))
+        self.assertTrue(self.allowed("patch"))
+        self.assertFalse(self.allowed("delete"))
+
+    def test_changes_do_not_use_up_the_page_loads_allowance(self) -> None:
+        self.assertTrue(self.allowed("post"))
+        self.assertTrue(self.allowed("post"))
+        self.assertFalse(self.allowed("post"))
+        self.assertTrue(self.allowed("get"))
+
+    def test_read_limit_is_no_higher_than_the_write_limit(self) -> None:
+        # Splitting the counter must not loosen anything.
+        from django.conf import settings
+
+        rates = settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
+        self.assertEqual(rates["admin_product_read"], rates["admin_product_write"])
