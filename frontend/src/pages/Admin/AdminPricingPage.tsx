@@ -384,8 +384,8 @@ export function AdminPricingPage() {
   return (
     <main className="dashboard-page admin-pricing-page">
       <section className="dashboard-card dashboard-card--wide" aria-labelledby="admin-pricing-title">
-        <header className="products-heading">
-          <span className="products-heading__icon"><AdminIcon name="tag" size={32} /></span>
+        <header className="admin-pricing__heading">
+          <span className="admin-pricing__heading-icon"><AdminIcon name="tag" size={30} /></span>
           <div>
             <h1 id="admin-pricing-title">Pricing</h1>
             <p className="home-page__subtitle">
@@ -396,43 +396,45 @@ export function AdminPricingPage() {
           </div>
         </header>
 
-        <div className="admin-pricing__tabs" role="tablist" aria-label="Pricing tabs">
-          {(
-            [
-              ['waiting', 'Waiting for price', waitingCount.data?.count],
-              ['live', 'Live models', liveCount.data?.count],
-            ] as const
-          ).map(([value, label, count]) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={tab === value}
-              className={`admin-pricing__tab${tab === value ? ' admin-pricing__tab--active' : ''}`}
-              onClick={() => switchTab(value)}
-            >
-              {label} <span className="products-count">{count ?? '—'}</span>
-            </button>
-          ))}
-        </div>
+        <div className="admin-pricing__navigation">
+          <div className="admin-pricing__tabs" role="tablist" aria-label="Pricing tabs">
+            {(
+              [
+                ['waiting', 'Waiting for price', waitingCount.data?.count],
+                ['live', 'Live models', liveCount.data?.count],
+              ] as const
+            ).map(([value, label, count]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={tab === value}
+                className={`admin-pricing__tab${tab === value ? ' admin-pricing__tab--active' : ''}`}
+                onClick={() => switchTab(value)}
+              >
+                {label} <span className="products-count">{count ?? '—'}</span>
+              </button>
+            ))}
+          </div>
 
-        <div className="admin-pricing__kinds" role="group" aria-label="Model type">
-          {(
-            [
-              ['variations', 'Variations', variationsCount.data?.count],
-              ['single_zip', 'Single zip', singleZipCount.data?.count],
-            ] as const
-          ).map(([value, label, count]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={kind === value}
-              className={`admin-pricing__tab${kind === value ? ' admin-pricing__tab--active' : ''}`}
-              onClick={() => switchKind(value)}
-            >
-              {label} <span className="products-count">{count ?? '—'}</span>
-            </button>
-          ))}
+          <div className="admin-pricing__kinds" role="group" aria-label="Model type">
+            {(
+              [
+                ['variations', 'Variations', variationsCount.data?.count],
+                ['single_zip', 'Single zip', singleZipCount.data?.count],
+              ] as const
+            ).map(([value, label, count]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={kind === value}
+                className={`admin-pricing__tab${kind === value ? ' admin-pricing__tab--active' : ''}`}
+                onClick={() => switchKind(value)}
+              >
+                {label} <span className="products-count">{count ?? '—'}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="admin-pricing__filters" aria-label="Filters">
@@ -498,7 +500,7 @@ export function AdminPricingPage() {
         <div className={`admin-pricing__layout${tab === 'waiting' ? ' admin-pricing__layout--with-panel' : ''}`}>
           {tab === 'waiting' ? (
             <aside className="admin-pricing__panel" aria-labelledby="pricing-box-title">
-              <h2 id="pricing-box-title">Model Pricing</h2>
+              <h2 id="pricing-box-title"><span><AdminIcon name="calculator" size={19} /></span>Model Pricing</h2>
               <form onSubmit={onCalculate} noValidate>
                 <div className="admin-pricing__formula">
                   <label htmlFor="pricing-rate">Base price = Hours ×</label>
@@ -531,13 +533,13 @@ export function AdminPricingPage() {
                 ))}
                 {formError ? <Alert variant="error" message={formError} /> : null}
                 <Button type="submit" variant="secondary" isLoading={calculateMutation.isPending} disabled={busy || selected.size === 0}>
-                  Calculate prices ({selected.size})
+                  <AdminIcon name="calculator" size={17} /> Calculate prices ({selected.size})
                 </Button>
               </form>
             </aside>
           ) : null}
 
-          <div className="admin-table-wrap">
+          <div className="admin-pricing__results">
             {tab === 'live' && formError ? <Alert variant="error" message={formError} /> : null}
             <div className="admin-pricing__selection">
               <strong>{selected.size} selected</strong>
@@ -550,10 +552,11 @@ export function AdminPricingPage() {
               {tab === 'waiting' ? (
                 <Button
                   type="button"
+                  className="admin-pricing__publish"
                   disabled={!canPublish || busy}
                   onClick={() => { setPublishResult(null); setShowPublishSummary(true) }}
                 >
-                  Publish selected ({selected.size})
+                  <AdminIcon name="upload" size={20} /> Publish selected ({selected.size})
                 </Button>
               ) : null}
             </div>
@@ -565,91 +568,97 @@ export function AdminPricingPage() {
               </p>
             ) : null}
 
-            {modelsQuery.isLoading ? <Spinner label="Loading models..." /> : modelsQuery.isError ? (
-              <ErrorState
-                title="Could not load models"
-                description="The pricing list could not be loaded."
-                action={<Button variant="secondary" onClick={() => modelsQuery.refetch()}>Retry</Button>}
-              />
-            ) : (
-              <table className="admin-table admin-pricing__table">
-                <thead>
-                  <tr>
-                    <th scope="col">
-                      <input
-                        type="checkbox"
-                        aria-label="Select all models on this page"
-                        checked={allOnPageSelected}
-                        onChange={togglePage}
-                      />
-                    </th>
-                    <th scope="col">Model</th>
-                    <th scope="col">Category</th>
-                    <th scope="col">Polygons</th>
-                    <th scope="col">Hours</th>
-                    <th scope="col">Variations and prices</th>
-                    <th scope="col">From</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.id} className={selected.has(row.id) ? 'admin-pricing__row--selected' : undefined}>
-                      <td>
-                        <input
-                          type="checkbox"
-                          aria-label={`Select ${row.name}`}
-                          checked={selected.has(row.id)}
-                          onChange={() => toggle(row)}
-                        />
-                      </td>
-                      <td>
-                        <Link to={`/console/products/${row.id}`}>{row.name}</Link>
-                        <div className="home-page__subtitle">{row.sku ?? '—'}</div>
-                        {row.pending_update ? <span className="admin-live-update-badge">Update in QA</span> : null}
-                      </td>
-                      <td>{row.category.name}</td>
-                      <td>{row.polygon_count?.toLocaleString() ?? '—'}</td>
-                      <td>
-                        {tab === 'waiting' ? (
-                          <Input
-                            aria-label={`Hours for ${row.name}`}
-                            inputMode="decimal"
-                            className="admin-pricing__number"
-                            value={hoursOf(row)}
-                            onChange={(event) => setHoursDraft((current) => ({ ...current, [row.id]: event.target.value }))}
-                            onBlur={() => saveHours(row)}
+            <div className="admin-pricing__list">
+              {modelsQuery.isLoading ? <Spinner label="Loading models..." /> : modelsQuery.isError ? (
+                <ErrorState
+                  title="Could not load models"
+                  description="The pricing list could not be loaded."
+                  action={<Button variant="secondary" onClick={() => modelsQuery.refetch()}>Retry</Button>}
+                />
+              ) : (
+                <div className="admin-table-wrap">
+                  <table className="admin-table admin-pricing__table">
+                    <thead>
+                      <tr>
+                        <th scope="col">
+                          <input
+                            type="checkbox"
+                            aria-label="Select all models on this page"
+                            checked={allOnPageSelected}
+                            onChange={togglePage}
                           />
-                        ) : (
-                          row.hours_spent ?? '—'
-                        )}
-                      </td>
-                      <td>
-                        <PackagePrices
-                          packages={row.packages}
-                          calculated={calculatedById.get(row.id)}
-                        />
-                      </td>
-                      <td>{Number(row.price) > 0 ? money(row.buyer_pays) : <em>Not set</em>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-            {rows.length === 0 && !modelsQuery.isLoading && !modelsQuery.isError ? (
-              <p className="home-page__subtitle">
-                {tab === 'waiting'
-                  ? 'No models are waiting for a price. Paid models arrive here after QA approval.'
-                  : 'No paid models on the store match these filters.'}
-              </p>
-            ) : null}
-            <nav className="plugins-pagination" aria-label="Pricing pagination">
-              <span>{modelsQuery.data?.count ?? 0} models</span>
-              <div>
-                <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)}>&lsaquo;</button>
-                <span className="plugins-pagination__current" aria-current="page">{page}</span>
-                <button type="button" aria-label="Next page" disabled={!modelsQuery.data?.next} onClick={() => setPage(page + 1)}>&rsaquo;</button>
-              </div>
-            </nav>
+                        </th>
+                        <th scope="col">Model</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Polygons</th>
+                        <th scope="col">Hours</th>
+                        <th scope="col">Variations and prices</th>
+                        <th scope="col">From</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((row) => (
+                        <tr key={row.id} className={selected.has(row.id) ? 'admin-pricing__row--selected' : undefined}>
+                          <td>
+                            <input
+                              type="checkbox"
+                              aria-label={`Select ${row.name}`}
+                              checked={selected.has(row.id)}
+                              onChange={() => toggle(row)}
+                            />
+                          </td>
+                          <td>
+                            <Link to={`/console/products/${row.id}`}>{row.name}</Link>
+                            <div className="home-page__subtitle">{row.sku ?? '—'}</div>
+                            {row.pending_update ? <span className="admin-live-update-badge">Update in QA</span> : null}
+                          </td>
+                          <td>{row.category.name}</td>
+                          <td>{row.polygon_count?.toLocaleString() ?? '—'}</td>
+                          <td>
+                            {tab === 'waiting' ? (
+                              <Input
+                                aria-label={`Hours for ${row.name}`}
+                                inputMode="decimal"
+                                className="admin-pricing__number"
+                                value={hoursOf(row)}
+                                onChange={(event) => setHoursDraft((current) => ({ ...current, [row.id]: event.target.value }))}
+                                onBlur={() => saveHours(row)}
+                              />
+                            ) : (
+                              row.hours_spent ?? '—'
+                            )}
+                          </td>
+                          <td>
+                            <PackagePrices
+                              packages={row.packages}
+                              calculated={calculatedById.get(row.id)}
+                            />
+                          </td>
+                          <td>{Number(row.price) > 0 ? money(row.buyer_pays) : <em>Not set</em>}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {rows.length === 0 && !modelsQuery.isLoading && !modelsQuery.isError ? (
+                <div className="admin-pricing__empty">
+                  <AdminIcon name="box-open" size={80} />
+                  <strong>{tab === 'waiting'
+                    ? 'No models are waiting for a price.'
+                    : 'No paid models on the store match these filters.'}</strong>
+                  {tab === 'waiting' && <p>Paid models arrive here after QA approval.</p>}
+                </div>
+              ) : null}
+              <nav className="plugins-pagination" aria-label="Pricing pagination">
+                <span>{modelsQuery.data?.count ?? 0} models</span>
+                <div>
+                  <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)}>&lsaquo;</button>
+                  <span className="plugins-pagination__current" aria-current="page">{page}</span>
+                  <button type="button" aria-label="Next page" disabled={!modelsQuery.data?.next} onClick={() => setPage(page + 1)}>&rsaquo;</button>
+                </div>
+              </nav>
+            </div>
           </div>
         </div>
 

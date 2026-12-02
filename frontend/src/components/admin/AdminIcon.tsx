@@ -8,6 +8,9 @@ export type AdminIconName =
   | 'trash'
   | 'home'
   | 'box'
+  | 'box-open'
+  | 'calculator'
+  | 'upload'
   | 'archive'
   | 'check-square'
   | 'puzzle'
@@ -38,6 +41,9 @@ const PATHS: Record<AdminIconName, string[]> = {
   trash: ['M3 6h18', 'M9 6V3h6v3', 'M5 6l1 15h12l1-15', 'M10 10v7', 'M14 10v7'],
   home: ['M3 11.5 12 4l9 7.5', 'M5 10v10h5v-6h4v6h5V10'],
   box: ['M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z', 'M4 7.5 12 12l8-4.5', 'M12 12v9'],
+  'box-open': ['m4 10 8-2 8 2-8 2.5L4 10Z', 'm4 10-2 4 8 2 2-3.5 2 3.5 8-2-2-4', 'M4 14.5V20l8 2 8-2v-5.5M12 13v9', 'M12 2v3M7 3.5l1.5 2M17 3.5l-1.5 2'],
+  calculator: ['M5 2h14v20H5zM8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01'],
+  upload: ['M7 17H6a4 4 0 0 1-.8-7.9 6 6 0 0 1 11.6-1.3A4.6 4.6 0 0 1 18 17h-1', 'M12 21v-9m-3 3 3-3 3 3'],
   archive: ['M4 4h16v5H4z', 'M5 9v11h14V9', 'M10 13h4'],
   'check-square': ['M4 4h16v16H4z', 'm8.5 12.5 2.5 2.5 4.5-5'],
   puzzle: [
