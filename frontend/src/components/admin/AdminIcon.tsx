@@ -29,6 +29,10 @@ export type AdminIconName =
   | 'search'
   | 'list'
   | 'grid'
+  | 'wallet'
+  | 'calendar'
+  | 'eye'
+  | 'x-circle'
   | 'bell'
   | 'chevron-down'
   | 'database'
@@ -74,6 +78,10 @@ const PATHS: Record<AdminIconName, string[]> = {
   search: ['M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z', 'm20 20-4-4'],
   list: ['M9 6h12M9 12h12M9 18h12M3 6h2M3 12h2M3 18h2'],
   grid: ['M4 4h16v16H4zM12 4v16M4 12h16'],
+  wallet: ['M3 6h16a2 2 0 0 1 2 2v11H5a2 2 0 0 1-2-2V6Z', 'm3 6 13-3 1 3', 'M21 10h-6a2 2 0 0 0 0 4h6M16 12h.01'],
+  calendar: ['M4 6h16v15H4zM4 10h16M8 3v5m8-5v5'],
+  eye: ['M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'],
+  'x-circle': ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'm9 9 6 6m0-6-6 6'],
   bell: ['M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z', 'M10 21h4'],
   'chevron-down': ['m6 9 6 6 6-6'],
   database: ['M12 8c4.4 0 8-1.3 8-3s-3.6-3-8-3-8 1.3-8 3 3.6 3 8 3Z', 'M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5', 'M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6'],
