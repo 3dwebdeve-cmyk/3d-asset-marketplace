@@ -5,6 +5,7 @@
  */
 import { apiClient } from '../api/client'
 import { scrubEventData } from './sentry'
+import { reloadForStaleChunk } from './staleChunkReload'
 
 export interface ErrorReport {
   message: string
@@ -46,12 +47,26 @@ function postReport(report: ErrorReport): void {
   }).catch(() => undefined)
 }
 
-/** Report one error. Does nothing in unit tests, which render crashing components on purpose. */
+const reportToBackend = createErrorReporter(postReport)
+
+/**
+ * Report one error, unless it is an old page file left over from a deploy: then the page reloads
+ * into the new version instead (staleChunkReload.ts). Does nothing in unit tests, which render
+ * crashing components on purpose.
+ */
 export const sendErrorReport: (error: unknown) => void =
-  import.meta.env.MODE === 'test' ? () => undefined : createErrorReporter(postReport)
+  import.meta.env.MODE === 'test'
+    ? () => undefined
+    : (error) => {
+        if (!reloadForStaleChunk(error)) reportToBackend(error)
+      }
 
 /** Catch errors nothing else handled: script errors and rejected promises. */
 export function installGlobalErrorHandlers(): void {
+  // Vite fires this for any page file that fails to load, even where the calling code catches it.
+  window.addEventListener('vite:preloadError', (event) => {
+    reloadForStaleChunk(event.payload)
+  })
   window.addEventListener('error', (event) => sendErrorReport(event.error ?? event.message))
   window.addEventListener('unhandledrejection', (event) => sendErrorReport(event.reason))
 }
