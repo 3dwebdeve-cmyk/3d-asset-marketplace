@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { getSiteStatus } from '../../api/monitoringApi'
+import { AdminIcon, type AdminIconName } from '../../components/admin/AdminIcon'
 import { AdminPageShell } from '../../components/admin/AdminPageShell'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
@@ -10,6 +11,11 @@ import { formatLocaleDateTime } from '../../lib/format'
 import '../../styles/admin-monitoring.css'
 
 const UPTIME_LABELS = [['day', 'Last 24 hours'], ['week', 'Last 7 days'], ['month', 'Last 30 days']] as const
+const CHECK_ICONS: Readonly<Partial<Record<string, AdminIconName>>> = {
+  database: 'database',
+  cache: 'layers',
+  jobs: 'mail',
+}
 
 /** Our own uptime monitor: live checks, uptime and incidents. Refreshes every minute. */
 export function AdminStatusPage() {
@@ -20,6 +26,8 @@ export function AdminStatusPage() {
     <AdminPageShell
       titleId="admin-status-title"
       title="Site status"
+      className="admin-status-page"
+      titleIcon={<span className="admin-status__title-icon"><AdminIcon name="shield" size={30} /></span>}
       subtitle="Checked every minute. You get an email when a check fails and when it works again; Cloudflare also emails if the whole backend stops answering."
     >
       {statusQuery.isLoading ? <Spinner label="Checking the site..." /> : null}
@@ -34,14 +42,17 @@ export function AdminStatusPage() {
           <ul className="admin-monitoring__checks">
             {status.checks.map((check) => (
               <li key={check.check}>
-                <div>{check.label}</div>
-                {check.problem
-                  ? <div className="admin-monitoring__problem">Problem: {check.problem}</div>
-                  : <div className="admin-monitoring__ok">Working</div>}
+                <span className="admin-status__check-icon"><AdminIcon name={CHECK_ICONS[check.check] ?? 'shield'} size={30} /></span>
+                <div>
+                  <div>{check.label}</div>
+                  {check.problem
+                    ? <div className="admin-monitoring__problem">Problem: {check.problem}</div>
+                    : <span className="admin-monitoring__ok"><AdminIcon name="check-circle" size={14} /> Working</span>}
+                </div>
               </li>
             ))}
           </ul>
-          <p className="home-page__subtitle">
+          <p className="home-page__subtitle admin-status__heartbeat">
             {status.last_heartbeat
               ? `Monitor last ran ${formatLocaleDateTime(status.last_heartbeat)}.`
               : 'The monitor has not run yet: it starts with the maintenance loop (RUN_MAINTENANCE_LOOP_IN_WEB).'}
@@ -50,13 +61,24 @@ export function AdminStatusPage() {
           <h2>Uptime</h2>
           <div className="admin-monitoring__uptime">
             {UPTIME_LABELS.map(([key, label]) => (
-              <div key={key}><strong>{status.uptime[key]}%</strong>{label}</div>
+              <div className="admin-status__uptime-card" key={key}>
+                <span><strong>{status.uptime[key]}%</strong>{label}</span>
+                <span className="admin-status__uptime-icon" data-healthy={status.uptime[key] === 100}>
+                  <AdminIcon name="trend-up" size={25} />
+                </span>
+              </div>
             ))}
           </div>
 
           <h2>Recent incidents</h2>
           {status.incidents.length === 0 ? (
-            <p className="home-page__subtitle" role="status">No incidents recorded.</p>
+            <div className="admin-status__empty" role="status">
+              <span className="admin-status__empty-icon"><AdminIcon name="check-circle" size={34} /></span>
+              <strong>No incidents recorded.</strong>
+              {status.last_heartbeat && status.checks.length > 0 && status.checks.every((check) => !check.problem) ? (
+                <p>Everything is running normally.</p>
+              ) : null}
+            </div>
           ) : (
             <div className="admin-table-wrap">
               <table className="admin-table">

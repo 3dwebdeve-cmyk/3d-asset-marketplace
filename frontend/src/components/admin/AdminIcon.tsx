@@ -39,6 +39,8 @@ export type AdminIconName =
   | 'bell'
   | 'chevron-down'
   | 'database'
+  | 'mail'
+  | 'trend-up'
   | 'link'
   | 'check-circle'
 
@@ -91,6 +93,8 @@ const PATHS: Record<AdminIconName, string[]> = {
   bell: ['M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z', 'M10 21h4'],
   'chevron-down': ['m6 9 6 6 6-6'],
   database: ['M12 8c4.4 0 8-1.3 8-3s-3.6-3-8-3-8 1.3-8 3 3.6 3 8 3Z', 'M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5', 'M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6'],
+  mail: ['M3 5h18v14H3z', 'm3 6 9 7 9-7'],
+  'trend-up': ['m3 17 6-6 4 4 7-8', 'M14 7h6v6'],
   link: ['M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1', 'M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1'],
   'check-circle': ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'm8.5 12.5 2.5 2.5 4.5-5'],
   tag: ['M3 12.5V4h8.5l9 9-8.5 8.5-9-9Z', 'M7.5 8h.01'],
