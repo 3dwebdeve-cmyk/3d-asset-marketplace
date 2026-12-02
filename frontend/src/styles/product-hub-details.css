@@ -2353,50 +2353,298 @@ body:has(.product-purchase-dialog[open]) {
   margin-top: 0.25rem;
 }
 
+/* ------------------------------------------------------------------------
+   Media frame: one frame for the 3D viewer, the 360° view and the renders.
+   Its shape is always the first render's real shape (--stage-ratio, set by
+   ProductImageGallery), so the render fills it with no empty bands above,
+   below or beside it. The width follows the column; the height follows the
+   width. On a short screen the height is capped and the width shrinks to
+   keep the shape. The frame only ever gets smaller as the screen does, and
+   the controls inside shrink and rearrange to fit it, never the reverse.
+   ------------------------------------------------------------------------ */
+.product-hub-detail {
+  --stage-max-height: clamp(200px, 75vh, 720px);
+}
+
 @media (min-width: 960px) {
-  /* Height: the viewport minus the nav bar, title row, thumbnail rail and spacing.
-     Width: the render shape (about 1.9 : 1) at that height, so the 3D viewer, the
-     render images and the thumbnail rail share one frame, centred in the column. */
-  .product-hub-detail--fit {
-    --fit-stage-height: clamp(360px, calc(100vh - 15.5rem), 720px);
-    --fit-media-ratio: 1.9;
+  /* Leave room for the nav bar, the title row and the thumbnail rail. */
+  .product-hub-detail {
+    --stage-max-height: clamp(200px, calc(100vh - 15.5rem), 720px);
+  }
+}
+
+.product-hub-detail .product-detail-gallery {
+  --stage-ratio: 1.9;
+  width: min(100%, calc(var(--stage-max-height) * var(--stage-ratio)));
+  margin-inline: auto;
+}
+
+.product-hub-detail .product-detail-gallery .product-detail-stage {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: var(--stage-ratio);
+  /* The border is drawn by ::after so it takes no room from the render. */
+  border: 0;
+  container: product-stage / size;
+}
+
+.product-hub-detail .product-detail-gallery .product-detail-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 1px solid var(--hub-border);
+  pointer-events: none;
+}
+
+.product-hub-detail .product-detail-gallery .product-detail-stage:fullscreen::after {
+  display: none;
+}
+
+.product-hub-detail .product-detail-gallery .product-detail-stage > .product-detail-stage__viewer,
+.product-hub-detail .product-detail-gallery .product-detail-stage > .product-detail-stage__spin,
+.product-hub-detail .product-detail-gallery .product-detail-stage > .product-detail-stage__empty,
+.product-hub-detail .product-detail-gallery .product-detail-stage > .product-detail-stage__main {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: none;
+  overflow: hidden;
+}
+
+/* Renders: the first one fills the frame exactly; another shape is centred. */
+.product-hub-detail .product-detail-gallery .product-detail-stage__main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.product-hub-detail .product-detail-gallery .product-detail-stage__image {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+}
+
+.product-hub-detail .product-detail-gallery .product-detail-stage__empty {
+  padding: 1rem;
+}
+
+/* 3D viewer: fills the frame; its own size rules no longer apply here. */
+.product-hub-detail .product-detail-gallery .product-detail-stage__viewer {
+  container: product-viewer / size;
+}
+
+.product-hub-detail .product-detail-gallery .product-detail-stage__viewer .model-viewer-shell,
+.product-hub-detail .product-detail-gallery .product-detail-stage__viewer .model-viewer {
+  height: 100%;
+  min-height: 0;
+}
+
+/* 360° view: fills the frame too. */
+.product-hub-detail .product-detail-gallery .product-detail-stage__spin .product-spin {
+  height: 100%;
+}
+
+.product-hub-detail .product-detail-gallery .product-detail-stage__spin .product-spin__surface {
+  height: 100%;
+  min-height: 0;
+}
+
+/* ---- Controls shrink with the frame ---- */
+
+/* The toolbar sits below the counter and wishlist button in the top-right
+   corner, centred in the height that is left. */
+.product-hub-detail .product-detail-stage__viewer .model-viewer__toolbar {
+  top: 5.75rem;
+  bottom: 0.5rem;
+  height: fit-content;
+  max-height: calc(100% - 6.25rem);
+  margin-block: auto;
+  transform: none;
+}
+
+/* Fullscreen: the corner buttons stay behind, so centre it again. */
+.product-hub-detail .product-detail-stage__viewer:fullscreen .model-viewer__toolbar {
+  top: 0.5rem;
+  max-height: calc(100% - 1rem);
+}
+
+/* Medium frame: smaller lighting chips and toolbar. */
+@container product-viewer (max-width: 720px) or (max-height: 440px) {
+  .product-hub-detail .model-viewer__lighting {
+    top: 0.5rem;
+    left: 0.5rem;
+    gap: 0.25rem;
+    max-width: calc(100% - 4.75rem);
+    font-size: 0.6875rem;
   }
 
-  .product-hub-detail--fit .product-detail-gallery {
-    width: min(100%, calc(var(--fit-stage-height) * var(--fit-media-ratio)));
-    margin-inline: auto;
+  .product-hub-detail .model-viewer__lighting button {
+    padding: 0.2rem 0.5rem;
   }
 
-  .product-hub-detail--fit .product-detail-stage {
-    --product-stage-height: var(--fit-stage-height);
+  .product-hub-detail .model-viewer__toolbar {
+    right: 0.5rem;
+    width: 3.4rem;
   }
 
-  .product-hub-detail--fit .product-detail-stage__empty,
-  .product-hub-detail--fit .product-detail-stage__viewer {
-    min-height: var(--product-stage-height);
+  .product-hub-detail .model-viewer__toolbar button {
+    min-height: 2.6rem;
+    font-size: 0.5625rem;
   }
 
-  .product-hub-detail--fit .product-detail-stage__viewer .model-viewer,
-  .product-hub-detail--fit .product-detail-stage__spin .product-spin__surface {
-    height: var(--product-stage-height);
-    min-height: var(--product-stage-height);
+  .product-hub-detail .model-viewer__toolbar svg {
+    width: 1.05rem;
+    height: 1.05rem;
   }
 
-  /* A render fills the same frame; one of another shape is centred inside it. */
-  .product-hub-detail--fit .product-detail-stage--image {
-    width: 100%;
-    height: var(--product-stage-height);
+  .product-hub-detail .model-viewer__adjustments {
+    right: 4.25rem;
+    width: min(13rem, calc(100% - 5rem));
+    font-size: 0.75rem;
+  }
+}
+
+/* Narrow frame: one row of lighting chips that scrolls sideways, no hint. */
+@container product-viewer (max-width: 560px) {
+  .product-hub-detail .model-viewer__lighting {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: calc(100% - 4.25rem);
   }
 
-  .product-hub-detail--fit .product-detail-stage--image .product-detail-stage__main {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  .product-hub-detail .model-viewer__lighting::-webkit-scrollbar {
+    display: none;
   }
 
-  .product-hub-detail--fit .product-detail-stage__image {
+  .product-hub-detail .model-viewer__lighting button {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .product-hub-detail .model-viewer__lighting span {
+    display: none;
+  }
+}
+
+/* Short or small frame: icon-only toolbar (each button keeps its accessible name). */
+@container product-viewer (max-height: 340px) or (max-width: 420px) {
+  .product-hub-detail .model-viewer__toolbar {
+    width: 2.25rem;
+    padding: 0.15rem;
+    border-radius: 0.75rem;
+  }
+
+  .product-hub-detail .model-viewer__toolbar button {
+    min-height: 1.9rem;
+    padding: 0.2rem 0;
+    border-radius: 0.55rem;
+    font-size: 0;
+  }
+
+  .product-hub-detail .model-viewer__toolbar svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .product-hub-detail .model-viewer__adjustments {
+    right: 3rem;
+    width: min(12rem, calc(100% - 3.75rem));
+    padding: 0.5rem;
+  }
+}
+
+/* Small frame: the corner buttons shrink (below), so the toolbar moves up. */
+@container product-viewer (max-width: 560px) or (max-height: 320px) {
+  .product-hub-detail .product-detail-stage__viewer .model-viewer__toolbar {
+    top: 4.5rem;
+    max-height: calc(100% - 5rem);
+  }
+}
+
+/* Short frame (phones): six stacked buttons no longer fit, so the toolbar
+   becomes one row along the bottom edge. */
+@container product-viewer (max-height: 260px) {
+  .product-hub-detail .product-detail-stage__viewer .model-viewer__toolbar {
+    top: auto;
+    bottom: 0.5rem;
+    right: 0.5rem;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 2rem;
     width: auto;
-    max-width: 100%;
-    max-height: 100%;
+    height: auto;
+    max-width: calc(100% - 1rem);
+    max-height: none;
+    margin-block: 0;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+
+  .product-hub-detail .model-viewer__toolbar button {
+    min-height: 1.75rem;
+  }
+
+  .product-hub-detail .model-viewer__adjustments {
+    right: 0.5rem;
+    width: min(12rem, calc(100% - 1rem));
+    max-height: calc(100% - 3.5rem);
+    top: 0.5rem;
+    transform: none;
+  }
+}
+
+/* Counter, wishlist button and 360° controls on a small frame. */
+@container product-stage (max-width: 560px) or (max-height: 320px) {
+  .product-hub-detail .product-detail-stage__counter {
+    top: 0.5rem;
+    right: 0.5rem;
+    padding: 0.15rem 0.35rem;
+    font-size: 0.6875rem;
+  }
+
+  .product-hub-detail .product-detail-stage__overlays {
+    top: 0.5rem;
+    right: 0.5rem;
+    gap: 0.35rem;
+  }
+
+  .product-hub-detail .product-detail-stage__counter ~ .product-detail-stage__overlays {
+    top: 2.1rem;
+  }
+
+  .product-hub-detail .product-detail-stage__overlay-btn,
+  .product-hub-detail .product-detail-stage__overlays .product-card__wishlist {
+    width: 2rem;
+    height: 2rem;
+    font-size: 0.9rem;
+  }
+
+  .product-hub-detail .product-spin__controls {
+    bottom: 0.5rem;
+  }
+
+  .product-hub-detail .product-spin__button {
+    width: 1.85rem;
+    height: 1.85rem;
+  }
+
+  .product-hub-detail .product-spin__hint {
+    font-size: 0.6875rem;
+  }
+}
+
+@container product-stage (max-width: 380px) {
+  .product-hub-detail .product-spin__hint {
+    display: none;
   }
 }
