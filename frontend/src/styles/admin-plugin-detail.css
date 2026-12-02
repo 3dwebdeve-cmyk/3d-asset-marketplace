@@ -1,0 +1,259 @@
+﻿.admin-layout .dashboard-page.admin-plugin-detail {
+  --plugin-ink: #111a3d;
+  --plugin-blue: #1554db;
+  --plugin-line: #c6d6fa;
+  --plugin-control-line: #a9b8d5;
+  position: relative;
+  min-height: 100%;
+  padding: clamp(1rem, 2.5vw, 2.75rem);
+  color: var(--plugin-ink);
+  background:
+    radial-gradient(ellipse 52% 16rem at 82% -4rem, #c6ddfb 68%, transparent 69%),
+    radial-gradient(ellipse 72% 18rem at 63% -7rem, #deebff 74%, transparent 75%),
+    linear-gradient(145deg, #edf2fd, #f5f7fc 75%);
+}
+
+.admin-layout .admin-plugin-detail > .dashboard-card {
+  max-width: 90rem;
+  margin-inline: auto;
+}
+
+.admin-layout .admin-plugin-detail h1 {
+  margin: 0 0 0.65rem;
+  color: var(--plugin-ink);
+  font-size: clamp(1.65rem, 2.7vw, 2.35rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.admin-layout .admin-plugin-detail > .dashboard-card > .dashboard-card__actions {
+  margin: 0 0 0.8rem;
+}
+
+.admin-layout .admin-plugin-detail .home-page__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--plugin-control-line);
+  border-radius: 8px;
+  background: #f8faff;
+  color: var(--plugin-ink);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.admin-plugin-detail .home-page__cta span,
+.admin-plugin-detail :is(h2, h3, .admin-media-upload__label) svg {
+  color: var(--plugin-blue);
+}
+
+.admin-layout .admin-plugin-detail :is(.admin-plugin-detail__form, .admin-plugin-media .admin-media-panel) {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(0.9rem, 1.6vw, 1.55rem);
+  border: 1px solid var(--plugin-line);
+  border-radius: 16px;
+  background: linear-gradient(145deg, #fcfdffe8, #f0f4fd);
+  box-shadow: 0 2px 5px #1643a20e;
+}
+
+.admin-plugin-detail :is(#plugin-details-heading, #plugin-media-title, .admin-media-panel__title) {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  color: var(--plugin-ink);
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+
+.admin-plugin-detail__fields,
+.admin-plugin-detail__pair,
+.admin-plugin-detail__column {
+  display: grid;
+  min-width: 0;
+}
+
+.admin-plugin-detail__fields,
+.admin-plugin-detail__pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem clamp(0.8rem, 2.4vw, 2.5rem);
+}
+
+.admin-plugin-detail__column {
+  align-content: start;
+  gap: 0.65rem;
+}
+
+.admin-layout .admin-plugin-detail .form-field {
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.admin-layout .admin-plugin-detail .form-field__label {
+  color: var(--plugin-ink);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.admin-layout .admin-plugin-detail .ui-input {
+  min-height: 2.15rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--plugin-control-line);
+  border-radius: 8px;
+  background: #f8faff;
+  color: var(--plugin-ink);
+  font-size: 0.85rem;
+}
+
+.admin-plugin-detail textarea.ui-input {
+  min-height: 5rem;
+  resize: vertical;
+}
+
+.admin-layout .admin-plugin-detail__form .dashboard-card__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.admin-layout .admin-plugin-detail__form .ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.4rem;
+  margin: 0;
+  padding: 0.45rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.admin-layout .admin-plugin-detail__form .ui-button--primary {
+  background: linear-gradient(#0873f5, #1248d7);
+  color: white;
+}
+
+.admin-layout .admin-plugin-detail__form .ui-button--secondary {
+  border-color: var(--plugin-control-line);
+  background: #f8faff;
+  color: var(--plugin-ink);
+}
+
+.admin-layout .admin-plugin-detail .admin-plugin-media {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1rem;
+  margin-top: 1rem;
+  padding-top: 0;
+  border: 0;
+}
+
+.admin-plugin-media > :not(.admin-media-panel) {
+  grid-column: 1 / -1;
+}
+
+.admin-plugin-detail #plugin-media-title + p {
+  margin: -0.6rem 0 0;
+}
+
+.admin-plugin-detail .admin-plugin-media .admin-media-panel {
+  align-content: start;
+  gap: 0.65rem;
+}
+
+.admin-plugin-detail .admin-plugin-media :is(.admin-media-panel__hint, .home-page__subtitle) {
+  color: #3a4c72;
+  font-size: 0.82rem;
+}
+
+.admin-layout .admin-plugin-detail .admin-format-badge {
+  border-color: var(--plugin-line);
+  background: #e4edff;
+  color: #1347bc;
+  font-size: 0.72rem;
+  letter-spacing: 0;
+}
+
+.admin-plugin-media__image-upload {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 0.85rem;
+}
+
+.admin-plugin-media__preview {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.admin-plugin-media__preview figcaption {
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.admin-plugin-media__preview-stage {
+  display: grid;
+  height: 9rem;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 9px;
+  background: linear-gradient(155deg, #e4f1fe, #a8cdfb);
+  color: #205bc0;
+}
+
+.admin-plugin-media__preview-stage img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.admin-layout .admin-plugin-detail .admin-media-upload {
+  min-height: 9rem;
+  border-color: var(--plugin-control-line);
+  background: #f8faff;
+}
+
+.admin-layout .admin-plugin-detail .admin-media-upload:is(:focus-within, .admin-media-upload--active) {
+  outline: 2px solid var(--plugin-blue);
+  outline-offset: 2px;
+  background: #e9f1ff;
+}
+
+.admin-plugin-detail .admin-media-upload__label {
+  color: var(--plugin-ink);
+  font-size: 0.85rem;
+}
+
+.admin-layout .admin-plugin-detail .admin-media-item {
+  min-width: 0;
+  border-color: var(--plugin-line);
+  background: #f8faff;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 800px) {
+  .admin-layout .admin-plugin-detail .admin-plugin-media {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-plugin-detail__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 360px) {
+  .admin-plugin-detail__pair,
+  .admin-plugin-media__image-upload,
+  .admin-layout .admin-plugin-detail__form .dashboard-card__actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
