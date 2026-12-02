@@ -1,3 +1,4 @@
+import { AdminIcon } from '../../components/admin/AdminIcon'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent } from 'react'
@@ -141,41 +142,51 @@ export function PluginMediaSection({ pluginId, plugin }: PluginMediaSectionProps
     if (file) submit(file)
   }
 
+  const previewImage = plugin.images.find((image) => image.is_primary) ?? plugin.images[0]
+
   return (
-    <section className="admin-media-section" aria-labelledby="plugin-media-title">
-      <h2 id="plugin-media-title">Images and plugin packages</h2>
+    <section className="admin-media-section admin-plugin-media" aria-labelledby="plugin-media-title">
+      <h2 id="plugin-media-title"><AdminIcon name="layers" size={20} /> Images and plugin packages</h2>
       <p className="home-page__subtitle">
         Upload listing images and validated delivery archives for this plugin.
       </p>
       {mediaError ? <Alert variant="error" message={mediaError} /> : null}
 
       <div className="admin-media-panel">
-        <h3 className="admin-media-panel__title">Plugin images</h3>
+        <h3 className="admin-media-panel__title"><AdminIcon name="image" size={20} /> Plugin images</h3>
         <p className="admin-media-panel__hint">
           New uploads become the primary listing image. Max {PLUGIN_IMAGE_MAX_MB} MB.
         </p>
         <FormatBadges labels={PLUGIN_IMAGE_FORMAT_LABELS} />
-        <div
-          className={`admin-media-upload${imageDragActive ? ' admin-media-upload--active' : ''}`}
-          onDragEnter={(event) => { event.preventDefault(); setImageDragActive(true) }}
-          onDragOver={(event) => { event.preventDefault(); setImageDragActive(true) }}
-          onDragLeave={(event) => { event.preventDefault(); setImageDragActive(false) }}
-          onDrop={(event) => droppedFile(event, setImageDragActive, submitImage)}
-        >
-          <input
-            ref={imageInput}
-            id="plugin-image-upload"
-            className="admin-media-upload__input"
-            type="file"
-            accept={PLUGIN_IMAGE_ACCEPT}
-            disabled={imageUpload.isPending}
-            onChange={(event) => selectedFile(event, submitImage)}
-          />
-          <label htmlFor="plugin-image-upload" className="admin-media-upload__label">
-            {imageUpload.isPending ? <Spinner label="Uploading image..." /> : (
-              <><strong>Choose image</strong> or drag and drop here</>
-            )}
-          </label>
+        <div className="admin-plugin-media__image-upload">
+          <div
+            className={`admin-media-upload${imageDragActive ? ' admin-media-upload--active' : ''}`}
+            onDragEnter={(event) => { event.preventDefault(); setImageDragActive(true) }}
+            onDragOver={(event) => { event.preventDefault(); setImageDragActive(true) }}
+            onDragLeave={(event) => { event.preventDefault(); setImageDragActive(false) }}
+            onDrop={(event) => droppedFile(event, setImageDragActive, submitImage)}
+          >
+            <input
+              ref={imageInput}
+              id="plugin-image-upload"
+              className="admin-media-upload__input"
+              type="file"
+              accept={PLUGIN_IMAGE_ACCEPT}
+              disabled={imageUpload.isPending}
+              onChange={(event) => selectedFile(event, submitImage)}
+            />
+            <label htmlFor="plugin-image-upload" className="admin-media-upload__label">
+              {imageUpload.isPending ? <Spinner label="Uploading image..." /> : (
+                <><AdminIcon name="upload" size={30} /><strong>Choose image</strong><span>or drag and drop here</span></>
+              )}
+            </label>
+          </div>
+          <figure className="admin-plugin-media__preview">
+            <figcaption>Preview</figcaption>
+            <div className="admin-plugin-media__preview-stage">
+              {previewImage ? <img src={previewImage.image_url} alt="Plugin listing preview" /> : <AdminIcon name="puzzle" size={42} />}
+            </div>
+          </figure>
         </div>
         {plugin.images.length ? (
           <ul className="admin-media-list">
@@ -196,7 +207,7 @@ export function PluginMediaSection({ pluginId, plugin }: PluginMediaSectionProps
       </div>
 
       <div className="admin-media-panel">
-        <h3 className="admin-media-panel__title">Plugin packages</h3>
+        <h3 className="admin-media-panel__title"><AdminIcon name="box" size={20} /> Plugin packages</h3>
         <p className="admin-media-panel__hint">
           The server verifies archive signatures and safely inspects ZIP metadata. Max {PLUGIN_PACKAGE_MAX_MB} MB.
         </p>
@@ -226,7 +237,7 @@ export function PluginMediaSection({ pluginId, plugin }: PluginMediaSectionProps
           />
           <label htmlFor="plugin-package-upload" className="admin-media-upload__label">
             {packageUpload.isPending ? <Spinner label="Uploading package..." /> : (
-              <><strong>Choose package</strong> or drag and drop here</>
+              <><AdminIcon name="upload" size={30} /><strong>Choose package</strong><span>or drag and drop here</span></>
             )}
           </label>
         </div>
