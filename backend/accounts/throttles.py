@@ -1,6 +1,7 @@
 import hashlib
 
 from config.admin_lock import request_client_ip
+from rest_framework.permissions import SAFE_METHODS
 from rest_framework.throttling import SimpleRateThrottle, UserRateThrottle
 
 
@@ -133,7 +134,25 @@ class AdminCategoryWriteRateThrottle(UserRateThrottle):
 
 
 class AdminProductWriteRateThrottle(UserRateThrottle):
+    """Admin product changes. Page loads on the same views count separately.
+
+    The products list and detail views also answer GET, and the console loads them many times
+    while an admin browses (every QA tab and count). On one shared counter those loads used up
+    the allowance, so a save after quick browsing was refused with 429. Reads (GET, HEAD,
+    OPTIONS) now use ``admin_product_read`` and changes keep ``admin_product_write``; neither
+    limit went up.
+    """
+
     scope = "admin_product_write"
+    read_scope = "admin_product_read"
+
+    def allow_request(self, request, view) -> bool:
+        if request.method in SAFE_METHODS:
+            # DRF builds a fresh throttle for every request, so switching here is safe.
+            self.scope = self.read_scope
+            self.rate = self.get_rate()
+            self.num_requests, self.duration = self.parse_rate(self.rate)
+        return super().allow_request(request, view)
 
 
 class AdminPricingReadRateThrottle(UserRateThrottle):
