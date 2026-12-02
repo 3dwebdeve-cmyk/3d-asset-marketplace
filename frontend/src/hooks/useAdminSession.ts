@@ -1,17 +1,16 @@
 import { useEffect } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { useNavigate } from 'react-router-dom'
 
-import { getAdminCurrentUser, logoutUser } from '../api/authApi'
+import { getAdminCurrentUser } from '../api/authApi'
 import { ADMIN_LOGIN } from '../config/adminPaths'
 import { isAdministrator } from '../lib/roles'
-import { toast } from '../lib/toast'
 import { useAuthStore } from '../store/authStore'
+import { useSignOut } from './useSignOut'
 
 export function useAdminSession() {
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const accessToken = useAuthStore((state) => state.accessToken)
   const storedUser = useAuthStore((state) => state.user)
   const setUser = useAuthStore((state) => state.setUser)
@@ -48,20 +47,20 @@ export function useAdminSession() {
     }
   }, [adminUserQuery.isError, adminUserQuery.error, clearSession, navigate])
 
-  const logoutMutation = useMutation({
-    mutationFn: () => logoutUser(),
-    onSettled: (_data, error) => {
-      // Nothing from the admin session stays in this tab, even if the server did not confirm.
-      queryClient.clear()
-      clearSession({ redirectTo: ADMIN_LOGIN })
-      if (error) {
-        toast.error('Signed out on this browser, but the server did not confirm it. Sign out again.')
-      } else {
-        toast.success('Signed out')
-      }
-      navigate(ADMIN_LOGIN, { replace: true })
-    },
-  })
+  // Signed out from another device or browser: a console left in a background tab checks the
+  // session as soon as it is looked at again, instead of showing the old screens until its
+  // next request (refetch on focus is off app-wide).
+  const { refetch } = adminUserQuery
+  useEffect(() => {
+    if (!accessToken) return
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refetch()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [accessToken, refetch])
+
+  const signOut = useSignOut(ADMIN_LOGIN)
 
   const user = adminUserQuery.data ?? storedUser
 
@@ -71,7 +70,8 @@ export function useAdminSession() {
     isError: adminUserQuery.isError,
     isFetching: adminUserQuery.isFetching,
     refetch: adminUserQuery.refetch,
-    signOut: () => logoutMutation.mutate(),
-    isSigningOut: logoutMutation.isPending,
+    signOut,
+    // Sign-out leaves this page at once, so there is never a pending state to show.
+    isSigningOut: false,
   }
 }

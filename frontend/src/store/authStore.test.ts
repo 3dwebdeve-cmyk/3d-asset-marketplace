@@ -73,6 +73,22 @@ describe('auth store session hint', () => {
     expect(useAuthStore.getState().user).toBeNull()
   })
 
+  it('stops a session check still running in this tab when another tab signs out', () => {
+    // This tab opened just before the sign-out and has not finished restoring its session.
+    const epochAtCheckStart = useAuthStore.getState().sessionEpoch
+    expect(useAuthStore.getState().isAuthenticated).toBe(false)
+
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: 'auth-storage',
+        newValue: JSON.stringify({ state: { rememberSession: true, sessionHint: false }, version: 1 }),
+      }),
+    )
+
+    // A renewal started before this point is discarded when it compares the counter.
+    expect(useAuthStore.getState().sessionEpoch).toBe(epochAtCheckStart + 1)
+  })
+
   it('keeps a saved "no session" hint as it is', async () => {
     localStorage.setItem(
       'auth-storage',

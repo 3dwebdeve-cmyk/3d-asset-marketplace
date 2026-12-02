@@ -89,7 +89,7 @@ describe('DashboardLayout', () => {
     await user.click(screen.getByRole('button', { name: /sign out/i }))
 
     await waitFor(() => {
-      expect(authApi.logoutUser).toHaveBeenCalled()
+      expect(authApi.logoutUser).toHaveBeenCalledWith('test-access-token')
     })
     expect(useAuthStore.getState().isAuthenticated).toBe(false)
   })

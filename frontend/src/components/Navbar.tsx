@@ -1,18 +1,17 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
-import { logoutUser } from '../api/authApi'
 import { getCart } from '../api/cartApi'
 import { firstCategoriesPageQuery } from '../hooks/useAllCategories'
 import { AuthEntryButton } from './auth/AuthEntryButton'
 import { CategoryMenu } from './CategoryMenu'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useSignOut } from '../hooks/useSignOut'
 import { buildCategoryTree } from '../lib/categoryTree'
 import { isAdministrator } from '../lib/roles'
 import { trackCategoryClick } from '../lib/trackCategoryClick'
-import { toast } from '../lib/toast'
 import { useAuthStore } from '../store/authStore'
 import { useCartUiStore } from '../store/cartUiStore'
 
@@ -27,7 +26,6 @@ export function Navbar() {
   const mobileNavId = useId()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const user = useAuthStore((state) => state.user)
-  const clearSession = useAuthStore((state) => state.clearSession)
   const openCartDrawer = useCartUiStore((state) => state.openDrawer)
 
   const currentPath = location.pathname.toLowerCase()
@@ -208,14 +206,7 @@ export function Navbar() {
     select: (data) => data.total_quantity,
   })
 
-  const logoutMutation = useMutation({
-    mutationFn: () => logoutUser(),
-    onSettled: () => {
-      clearSession({ redirectTo: '/' })
-      toast.success('Signed out')
-      navigate('/', { replace: true })
-    },
-  })
+  const signOut = useSignOut('/')
 
   const handleSelectCategory = (newCatId: string) => {
     setCategoryId(newCatId)
@@ -579,8 +570,7 @@ export function Navbar() {
                           type="button"
                           role="menuitem"
                           className="navbar__account-item navbar__account-item--button"
-                          disabled={logoutMutation.isPending}
-                          onClick={() => logoutMutation.mutate()}
+                          onClick={signOut}
                         >
                           <span className="navbar__account-item-icon navbar__account-item-icon--signout" aria-hidden="true" />
                           Sign out
@@ -685,13 +675,12 @@ export function Navbar() {
                   <button
                     type="button"
                     className="navbar__drawer-btn navbar__drawer-btn--signup"
-                    disabled={logoutMutation.isPending}
                     onClick={() => {
                       closeMobileNav()
-                      logoutMutation.mutate()
+                      signOut()
                     }}
                   >
-                    {logoutMutation.isPending ? 'SIGNING OUT…' : 'SIGN OUT'}
+                    SIGN OUT
                   </button>
                 </div>
               </div>
