@@ -2,6 +2,8 @@ export type AdminIconName =
   | 'tag'
   | 'percent'
   | 'plus-circle'
+  | 'plus'
+  | 'ban'
   | 'filter'
   | 'folder'
   | 'clock'
@@ -29,6 +31,7 @@ export type AdminIconName =
   | 'search'
   | 'list'
   | 'grid'
+  | 'image'
   | 'wallet'
   | 'calendar'
   | 'eye'
@@ -41,6 +44,8 @@ export type AdminIconName =
 
 const PATHS: Record<AdminIconName, string[]> = {
   'plus-circle': ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'M12 8v8', 'M8 12h8'],
+  plus: ['M12 5v14M5 12h14'],
+  ban: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'm6 6 12 12'],
   filter: ['M3 4h18l-7 8v7l-4 2v-9L3 4Z'],
   folder: ['M3 7V5h6l2 2h10v13H3V7Z'],
   clock: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'M12 7v5l4 2'],
@@ -78,6 +83,7 @@ const PATHS: Record<AdminIconName, string[]> = {
   search: ['M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z', 'm20 20-4-4'],
   list: ['M9 6h12M9 12h12M9 18h12M3 6h2M3 12h2M3 18h2'],
   grid: ['M4 4h16v16H4zM12 4v16M4 12h16'],
+  image: ['M3 4h18v16H3z', 'm3 17 5-5 4 4 4-5 5 5', 'M9 8h.01'],
   wallet: ['M3 6h16a2 2 0 0 1 2 2v11H5a2 2 0 0 1-2-2V6Z', 'm3 6 13-3 1 3', 'M21 10h-6a2 2 0 0 0 0 4h6M16 12h.01'],
   calendar: ['M4 6h16v15H4zM4 10h16M8 3v5m8-5v5'],
   eye: ['M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'],
