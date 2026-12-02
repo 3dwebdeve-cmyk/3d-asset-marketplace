@@ -621,6 +621,11 @@ export function AdminPricingPage() {
                             <Link to={`/console/products/${row.id}`}>{row.name}</Link>
                             <div className="home-page__subtitle">{row.sku ?? '—'}</div>
                             {row.pending_update ? <span className="admin-live-update-badge">Update in QA</span> : null}
+                            {row.sale ? (
+                              <span className="admin-live-update-badge">
+                                {row.sale.status === 'running' ? 'On sale' : 'Sale scheduled'}: {row.sale.name} −{row.sale.percent}%
+                              </span>
+                            ) : null}
                           </td>
                           <td>{row.category.name}</td>
                           <td>{row.polygon_count?.toLocaleString() ?? '—'}</td>
@@ -639,10 +644,28 @@ export function AdminPricingPage() {
                             )}
                           </td>
                           <td>
-                            <PackagePrices
-                              packages={row.packages}
-                              calculated={calculatedById.get(row.id)}
-                            />
+                            {openEditorId === row.id ? (
+                              <LivePriceEditor row={row} onClose={() => setEditingId(null)} onSaved={refreshLists} />
+                            ) : (
+                              <>
+                                <PackagePrices
+                                  packages={row.packages}
+                                  calculated={calculatedById.get(row.id)}
+                                />
+                                {tab === 'live' && row.packages.length > 0 ? (
+                                  <Button
+                                    type="button"
+                                    variant="secondary"
+                                    className="admin-pricing__edit-button"
+                                    aria-label={`Edit prices of ${row.name}`}
+                                    disabled={openEditorId !== null}
+                                    onClick={() => setEditingId(row.id)}
+                                  >
+                                    Edit prices
+                                  </Button>
+                                ) : null}
+                              </>
+                            )}
                           </td>
                           <td>{Number(row.price) > 0 ? money(row.buyer_pays) : <em>Not set</em>}</td>
                         </tr>
@@ -663,9 +686,9 @@ export function AdminPricingPage() {
               <nav className="plugins-pagination" aria-label="Pricing pagination">
                 <span>{modelsQuery.data?.count ?? 0} models</span>
                 <div>
-                  <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)}>&lsaquo;</button>
+                  <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => { setPage(page - 1); setEditingId(null) }}>&lsaquo;</button>
                   <span className="plugins-pagination__current" aria-current="page">{page}</span>
-                  <button type="button" aria-label="Next page" disabled={!modelsQuery.data?.next} onClick={() => setPage(page + 1)}>&rsaquo;</button>
+                  <button type="button" aria-label="Next page" disabled={!modelsQuery.data?.next} onClick={() => { setPage(page + 1); setEditingId(null) }}>&rsaquo;</button>
                 </div>
               </nav>
             </div>
