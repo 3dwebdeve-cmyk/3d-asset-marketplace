@@ -72,10 +72,15 @@ export function AdminPaymentsPage() {
         className="dashboard-card dashboard-card--wide"
         aria-labelledby="payments-title"
       >
-        <h1 id="payments-title">Payments</h1>
-        <p className="home-page__subtitle">
-          Review Stripe checkout payments, amounts, statuses, and linked orders.
-        </p>
+        <header className="payments-heading">
+          <span className="payments-heading__icon"><AdminIcon name="wallet" size={30} /></span>
+          <div>
+            <h1 id="payments-title">Payments</h1>
+            <p className="home-page__subtitle">
+              Review Stripe checkout payments, amounts, statuses, and linked orders.
+            </p>
+          </div>
+        </header>
 
         <div className="admin-filters">
           <div className="payments-search"><AdminIcon name="search" size={19} /><Input
@@ -171,8 +176,8 @@ export function AdminPaymentsPage() {
                 <tbody>
                   {results.map((payment) => (
                     <tr key={payment.id}>
-                      <td>{formatLocaleDateTime(payment.created_at)}</td>
-                      <td>{payment.customer_email}</td>
+                      <td><span className="payments-cell-icon"><AdminIcon name="calendar" size={16} />{formatLocaleDateTime(payment.created_at)}</span></td>
+                      <td><span className="payments-cell-icon"><AdminIcon name="user" size={16} />{payment.customer_email}</span></td>
                       <td>
                         <Link className="payments-invoice" to={`/console/orders/${payment.order_id}`}>
                           {payment.invoice_number}
@@ -181,6 +186,7 @@ export function AdminPaymentsPage() {
                       <td>{formatMoneyPlain(payment.amount, payment.currency)}</td>
                       <td>
                         <span className={`payments-status payments-status--${payment.status}`}>
+                          <AdminIcon name={payment.status === 'succeeded' ? 'check' : payment.status === 'expired' ? 'x-circle' : 'clock'} size={14} />
                           {PAYMENT_STATUS_LABELS[payment.status as PaymentStatus] ?? payment.status}
                         </span>
                       </td>
@@ -189,7 +195,7 @@ export function AdminPaymentsPage() {
                       </td>
                       <td>
                         <Link className="payments-view" to={`/console/payments/${payment.id}`}>
-                          View
+                          <AdminIcon name="eye" size={15} /> View
                         </Link>
                       </td>
                     </tr>
