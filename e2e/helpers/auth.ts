@@ -1,17 +1,17 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
 export const E2E_BUYER_EMAIL = process.env.E2E_BUYER_EMAIL ?? 'e2e-buyer@example.com'
-export const E2E_BUYER_PASSWORD = process.env.E2E_BUYER_PASSWORD ?? 'E2eBuyerPass123!'
+const E2E_BUYER_PASSWORD = process.env.E2E_BUYER_PASSWORD ?? 'E2eBuyerPass123!'
 export const E2E_PRODUCT_SLUG = process.env.E2E_PRODUCT_SLUG ?? 'e2e-checkout-chair'
 
-export const E2E_ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'e2e-admin@example.com'
-export const E2E_ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? 'E2eAdminPass123!'
+const E2E_ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'e2e-admin@example.com'
+const E2E_ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? 'E2eAdminPass123!'
 
 export const E2E_PLUGIN_SLUG = process.env.E2E_PLUGIN_SLUG ?? 'e2e-checkout-plugin'
 
-export const E2E_UNVERIFIED_EMAIL =
+const E2E_UNVERIFIED_EMAIL =
   process.env.E2E_UNVERIFIED_EMAIL ?? 'e2e-unverified@example.com'
-export const E2E_UNVERIFIED_PASSWORD =
+const E2E_UNVERIFIED_PASSWORD =
   process.env.E2E_UNVERIFIED_PASSWORD ?? 'E2eUnverifiedPass123!'
 
 async function openCustomerLoginDialog(page: Page): Promise<Locator> {

@@ -15,5 +15,10 @@ test.describe('unverified customer login gate', () => {
     ).toBeVisible()
     // The signed-in account menu (asserted by loginAsBuyer) must not appear.
     await expect(page.getByTestId('customer-account-trigger')).toHaveCount(0)
+
+    // The refused login must leave no session behind: ask the server again.
+    await page.reload()
+    await expect(page.getByTestId('customer-login-trigger')).toBeVisible()
+    await expect(page.getByTestId('customer-account-trigger')).toHaveCount(0)
   })
 })
