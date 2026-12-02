@@ -3,9 +3,7 @@
   --border: var(--admin-line);
   --admin-panel-2: #f1f5ff;
   --dashboard-shadow: 0 5px 14px rgb(36 77 153 / 12%);
-  background:
-    radial-gradient(ellipse at 35% 0, #c9dbff, transparent 51%),
-    linear-gradient(150deg, #f0f5ff 40%, #dce8ff);
+  background: #fff;
 }
 
 .admin-layout--dashboard .admin-header {

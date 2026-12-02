@@ -53,7 +53,7 @@ export function AdminNotifications() {
       aria-label={count ? `Notifications, ${count} unread` : 'Notifications'}
       aria-expanded={open} aria-controls={open ? panelId : undefined}
       onClick={() => { if (!open) { read.reset(); void notices.refetch() } setOpen(!open) }}>
-      <AdminIcon name="bell" size={18} />
+      <AdminIcon name="bell" size={26} />
       {count > 0 && <span className="admin-notifications__badge" aria-hidden="true">{count > 99 ? '99+' : count}</span>}
     </button>
     {open && <section id={panelId} className="admin-notifications__panel" aria-label="Admin notifications">
