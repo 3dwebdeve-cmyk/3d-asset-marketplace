@@ -5,7 +5,6 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   margin: 1rem 0;
-  border-bottom: 1px solid var(--admin-line);
 }
 
 .admin-layout .admin-pricing__tab {
@@ -22,6 +21,19 @@
 .admin-layout .admin-pricing__tab--active {
   border-bottom-color: var(--admin-accent);
   color: var(--text-heading);
+}
+
+.admin-layout .admin-pricing__tabs .admin-pricing__tab {
+  border: 1px solid var(--admin-accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--admin-accent);
+}
+
+.admin-layout .admin-pricing__tabs .admin-pricing__tab:hover,
+.admin-layout .admin-pricing__tabs .admin-pricing__tab--active {
+  background: var(--admin-accent);
+  color: #fff;
 }
 
 .admin-layout .admin-pricing__tab:focus-visible {
