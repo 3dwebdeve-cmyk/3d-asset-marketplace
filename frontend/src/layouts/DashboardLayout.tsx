@@ -1,13 +1,10 @@
 import { useEffect, useId, useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 
-import { logoutUser } from '../api/authApi'
 import { dashboardNavItems, type DashboardNavIcon } from '../config/dashboardNav'
 import { useDocumentSeo } from '../hooks/useDocumentSeo'
 import { useNotFoundChrome } from '../hooks/useNotFoundChrome'
-import { toast } from '../lib/toast'
-import { useAuthStore } from '../store/authStore'
+import { useSignOut } from '../hooks/useSignOut'
 import '../styles/dashboard-layout.css'
 import '../styles/dashboard-list.css'
 import '../styles/dashboard-home.css'
@@ -64,8 +61,6 @@ function isNavItemActive(pathname: string, to: string, end?: boolean): boolean {
 export function DashboardLayout() {
   const navId = useId()
   const location = useLocation()
-  const navigate = useNavigate()
-  const clearSession = useAuthStore((state) => state.clearSession)
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
   const { isNotFound } = useNotFoundChrome()
 
@@ -78,14 +73,7 @@ export function DashboardLayout() {
     setIsMobileNavOpen(false)
   }, [location.pathname])
 
-  const logoutMutation = useMutation({
-    mutationFn: () => logoutUser(),
-    onSettled: () => {
-      clearSession({ redirectTo: '/' })
-      toast.success('Signed out')
-      navigate('/', { replace: true })
-    },
-  })
+  const signOut = useSignOut('/')
 
   if (isNotFound) {
     return <Outlet />
@@ -139,15 +127,14 @@ export function DashboardLayout() {
               <button
                 type="button"
                 className="dashboard-sidebar__signout"
-                disabled={logoutMutation.isPending}
-                onClick={() => logoutMutation.mutate()}
+                onClick={signOut}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3" />
                   <path d="M16 12H8" />
                   <path d="m13 8 4 4-4 4" />
                 </svg>
-                <span>{logoutMutation.isPending ? 'Signing out…' : 'Sign out'}</span>
+                <span>Sign out</span>
               </button>
             </li>
           </ul>

@@ -111,14 +111,16 @@ export const useAuthStore = create<AuthState>()(
 )
 
 // Another tab signed out (or lost its session): the saved hint flips to false. End this tab's
-// session too, or its in-memory token keeps showing the old account.
+// session too, or its in-memory token keeps showing the old account. This runs even when this
+// tab is not signed in yet: clearSession moves the sign-out counter on, so a session check or
+// renewal it started just before (a tab opened at the moment of sign-out) cannot sign it back in.
 window.addEventListener('storage', (event) => {
   if (event.key !== 'auth-storage' || !event.newValue) {
     return
   }
   try {
     const saved = JSON.parse(event.newValue) as { state?: Partial<PersistedAuthState> }
-    if (saved.state?.sessionHint === false && useAuthStore.getState().isAuthenticated) {
+    if (saved.state?.sessionHint === false) {
       useAuthStore.getState().clearSession()
     }
   } catch {
