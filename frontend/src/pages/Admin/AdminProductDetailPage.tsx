@@ -1,3 +1,4 @@
+import { AdminIcon } from '../../components/admin/AdminIcon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -285,21 +286,28 @@ export function AdminProductDetailPage() {
   )
 
   return (
-    <main className="dashboard-page">
+    <main className="dashboard-page admin-product-detail">
       <section className="dashboard-card dashboard-card--wide" aria-labelledby="admin-product-detail-title">
-        <p className="admin-page__eyebrow">Administrator</p>
-        <h1 id="admin-product-detail-title">Manage product</h1>
+        <header className="admin-product-detail__heading">
+          <span className="admin-product-detail__symbol"><AdminIcon name="box" size={36} /></span>
+          <div>
+            <h1 id="admin-product-detail-title">Manage product</h1>
+            <p>Review and update product information, pricing, files, and media.</p>
+          </div>
+        </header>
 
-        <div className="dashboard-card__actions">
+        <div className="dashboard-card__actions admin-product-detail__toolbar">
           <Link className="home-page__cta home-page__cta--secondary" to={product?.status === 'archived' ? '/console/archived' : '/console/products'}>
+            <span aria-hidden="true">{'\u2190'}</span>
             {product?.status === 'archived' ? 'Back to archived products' : 'Back to products'}
           </Link>
           <Link
             className="home-page__cta home-page__cta--secondary"
             to="/console/products?status=pending_review"
           >
-            QA queue
+            <AdminIcon name="check-square" size={17} /> QA queue
           </Link>
+          {product ? <ProductFileCheckPanel productId={productId} failedImageLabels={failedImageLabels} /> : null}
         </div>
 
         {productQuery.isLoading ? (
@@ -451,7 +459,6 @@ export function AdminProductDetailPage() {
               </div>
             )}
 
-            <ProductFileCheckPanel productId={productId} failedImageLabels={failedImageLabels} />
             <ProductPriceHistoryPanel productId={productId} />
 
             <form className="admin-create-form admin-product-form" onSubmit={onSubmit} noValidate>
@@ -459,7 +466,7 @@ export function AdminProductDetailPage() {
 
               <section className="admin-product-form__section" aria-labelledby="admin-product-details-title">
                 <h2 id="admin-product-details-title" className="admin-product-form__title">
-                  Product details
+                  <AdminIcon name="box" size={22} /> Product details
                 </h2>
                 <div className="admin-product-form__grid">
                   <FormField id="detail-category" label="Category">
@@ -558,7 +565,7 @@ export function AdminProductDetailPage() {
 
               <section className="admin-product-form__section" aria-labelledby="admin-product-pricing-title">
                 <h2 id="admin-product-pricing-title" className="admin-product-form__title">
-                  Pricing
+                  <AdminIcon name="tag" size={22} /> Pricing
                 </h2>
                 <div className="admin-product-form__grid">
                   <div className="admin-product-form__full">
@@ -614,7 +621,7 @@ export function AdminProductDetailPage() {
 
               <section className="admin-product-form__section" aria-labelledby="admin-product-settings-title">
                 <h2 id="admin-product-settings-title" className="admin-product-form__title">
-                  Settings
+                  <AdminIcon name="settings" size={22} /> Settings
                 </h2>
                 <div className="admin-product-form__grid">
                   <FormField id="detail-software" label="Software used">
@@ -705,7 +712,7 @@ export function AdminProductDetailPage() {
 
               <div className="dashboard-card__actions admin-product-form__actions">
                 <Button type="submit" isLoading={saveMutation.isPending}>
-                  Save changes
+                  <AdminIcon name="check-square" size={22} /> Save changes
                 </Button>
                 <Button
                   type="button"
@@ -714,11 +721,13 @@ export function AdminProductDetailPage() {
                   disabled={product.status === 'archived' || deleteMutation.isPending}
                   onClick={() => window.confirm(PRODUCT_ARCHIVE_CONFIRMATION) && archiveMutation.mutate()}
                 >
+                  <AdminIcon name="archive" size={22} />
                   {product.status === 'archived' ? 'Archived' : 'Archive'}
                 </Button>
                 <Button
                   type="button"
                   variant="secondary"
+                  className="admin-product-form__delete"
                   isLoading={deleteMutation.isPending}
                   disabled={product.status === 'archived' || archiveMutation.isPending}
                   onClick={() =>
@@ -727,7 +736,7 @@ export function AdminProductDetailPage() {
                     ) && deleteMutation.mutate()
                   }
                 >
-                  Delete
+                  <AdminIcon name="trash" size={22} /> Delete
                 </Button>
               </div>
             </form>

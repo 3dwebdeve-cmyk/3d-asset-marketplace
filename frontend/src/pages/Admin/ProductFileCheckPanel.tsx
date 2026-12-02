@@ -1,3 +1,4 @@
+import { AdminIcon } from '../../components/admin/AdminIcon'
 import { useQuery } from '@tanstack/react-query'
 
 import { getAdminProductFileCheck } from '../../api/productsApi'
@@ -69,7 +70,8 @@ export function ProductFileCheckPanel({ productId, failedImageLabels }: ProductF
 
   if (!missing.length && !failedImageLabels.length) {
     return (
-      <div className="admin-file-check admin-file-check--quiet" role="status">
+      <div className={unknown.length ? "admin-file-check admin-file-check--quiet" : "admin-file-check admin-file-check--quiet admin-file-check--success"} role="status">
+        {unknown.length ? null : <AdminIcon name="check-circle" size={18} />}
         <p>
           {unknown.length
             ? `Storage did not answer for ${unknown.length} of ${total} file(s); the others are there.`
