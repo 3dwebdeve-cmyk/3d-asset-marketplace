@@ -37,6 +37,13 @@ import {
 } from '../../types/order'
 import { formatMoneyPlain, formatLocaleDateTime } from '../../lib/format'
 
+const orderStatusIcons = {
+  pending: 'clock',
+  paid: 'check',
+  cancelled: 'ban',
+  refunded: 'clock',
+} as const
+
 interface CreateLineItemDraft {
   key: string
   product_type: AdminOrderItemCreatePayload['product_type']
@@ -188,12 +195,15 @@ export function AdminOrdersPage() {
     <main className="dashboard-page admin-orders-page">
       <section className="dashboard-card dashboard-card--wide" aria-labelledby="orders-title">
         <header className="orders-heading">
-          <div>
-            <h1 id="orders-title">Orders</h1>
-            <p className="home-page__subtitle">Review and manage customer orders, track payments, and update order status.</p>
+          <div className="orders-heading__title">
+            <span className="orders-heading__icon"><AdminIcon name="cart" size={30} /></span>
+            <div>
+              <h1 id="orders-title">Orders</h1>
+              <p className="home-page__subtitle">Review and manage customer orders, track payments, and update order status.</p>
+            </div>
           </div>
           <Button type="button" onClick={() => setShowCreate((value) => !value)}>
-            <AdminIcon name="plus-circle" size={18} />
+            <AdminIcon name="plus" size={18} />
             {showCreate ? 'Hide create form' : 'Create order for customer'}
           </Button>
         </header>
@@ -201,7 +211,7 @@ export function AdminOrdersPage() {
           <div className="orders-stat"><span className="orders-stat__icon"><AdminIcon name="cart" size={27} /></span><div><span>Total orders</span><strong>{totalsQuery.data?.all ?? '?'}</strong></div></div>
           <div className="orders-stat"><span className="orders-stat__icon orders-stat__icon--amber"><AdminIcon name="clock" size={27} /></span><div><span>Pending orders</span><strong>{totalsQuery.data?.pending ?? '?'}</strong></div></div>
           <div className="orders-stat"><span className="orders-stat__icon orders-stat__icon--green"><AdminIcon name="check" size={27} /></span><div><span>Paid orders</span><strong>{totalsQuery.data?.paid ?? '?'}</strong></div></div>
-          <div className="orders-stat"><span className="orders-stat__icon"><AdminIcon name="database" size={27} /></span><div><span>Revenue (reporting period)</span><strong>{analyticsQuery.data ? formatMoneyPlain(analyticsQuery.data.summary.revenue, analyticsQuery.data.currency) : '?'}</strong>{analyticsQuery.data ? <small>{analyticsQuery.data.filters.start_date} ? {analyticsQuery.data.filters.end_date}</small> : null}</div></div>
+          <div className="orders-stat"><span className="orders-stat__icon orders-stat__icon--violet"><AdminIcon name="database" size={27} /></span><div><span>Revenue (reporting period)</span><strong>{analyticsQuery.data ? formatMoneyPlain(analyticsQuery.data.summary.revenue, analyticsQuery.data.currency) : '?'}</strong>{analyticsQuery.data ? <small>{analyticsQuery.data.filters.start_date} to {analyticsQuery.data.filters.end_date}</small> : null}</div></div>
         </div>
 
         {showCreate ? (
@@ -345,15 +355,18 @@ export function AdminOrdersPage() {
         ) : null}
 
         <div className="admin-filters">
-          <Input
-            aria-label="Search orders"
-            placeholder="Search invoice number or customer email"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value)
-              resetPage()
-            }}
-          />
+          <div className="orders-search">
+            <AdminIcon name="search" size={19} />
+            <Input
+              aria-label="Search orders"
+              placeholder="Search invoice number or customer email"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value)
+                resetPage()
+              }}
+            />
+          </div>
           <select
             className="ui-input"
             aria-label="Filter by order status"
@@ -424,7 +437,7 @@ export function AdminOrdersPage() {
           />
         ) : (
           <>
-            <div className="admin-table-wrap">
+            <div className="admin-table-wrap orders-table-panel">
               <table className="admin-table">
                 <thead>
                   <tr>
@@ -446,8 +459,8 @@ export function AdminOrdersPage() {
                         <div className="orders-customer"><span className="orders-customer__icon"><AdminIcon name="user" size={16} /></span><div><strong>{order.customer.full_name}</strong><span>{order.customer.email}</span></div></div>
                       </td>
                       <td>{formatMoneyPlain(order.total_amount, order.currency)}</td>
-                      <td><span className={`orders-status orders-status--${order.order_status}`}><AdminIcon name={order.order_status === 'paid' ? 'check' : 'clock'} size={14} />{ORDER_STATUS_LABELS[order.order_status]}</span></td>
-                      <td><span className={`orders-status orders-status--${order.payment_status}`}><AdminIcon name={order.payment_status === 'paid' ? 'check' : 'clock'} size={14} />{ORDER_PAYMENT_STATUS_LABELS[order.payment_status]}</span></td>
+                      <td><span className={`orders-status orders-status--${order.order_status}`}><AdminIcon name={orderStatusIcons[order.order_status]} size={14} />{ORDER_STATUS_LABELS[order.order_status]}</span></td>
+                      <td><span className={`orders-status orders-status--${order.payment_status}`}><AdminIcon name={orderStatusIcons[order.payment_status]} size={14} />{ORDER_PAYMENT_STATUS_LABELS[order.payment_status]}</span></td>
                       <td>{order.item_count}</td>
                       <td>{formatLocaleDateTime(order.created_at)}</td>
                       <td>
@@ -464,7 +477,7 @@ export function AdminOrdersPage() {
               ) : null}
             </div>
             <div className="orders-pagination">
-              <span>Showing {ordersQuery.data?.count ? (page - 1) * 10 + 1 : 0}?{Math.min((page - 1) * 10 + (ordersQuery.data?.results.length ?? 0), ordersQuery.data?.count ?? 0)} of {ordersQuery.data?.count ?? 0} orders</span>
+              <span>Showing {ordersQuery.data?.count ? (page - 1) * 10 + 1 : 0}&ndash;{Math.min((page - 1) * 10 + (ordersQuery.data?.results.length ?? 0), ordersQuery.data?.count ?? 0)} of {ordersQuery.data?.count ?? 0} orders</span>
               <Pagination page={page} totalPages={Math.ceil((ordersQuery.data?.count ?? 0) / 10)} onPageChange={setPage} ariaLabel="Order pagination" />
             </div>
           </>

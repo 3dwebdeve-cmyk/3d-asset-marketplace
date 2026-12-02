@@ -1,4 +1,12 @@
 ﻿.admin-plugins-page {
+  --admin-accent: #0b4be7;
+  --admin-line: #d6def0;
+  --admin-panel-2: #f6f8fd;
+  --accent-soft: #e8eeff;
+  --text-main: #111827;
+  --text-secondary: #475569;
+  --plugins-control-line: #cbd5e6;
+  --plugins-shadow: 0 3px 12px rgb(34 63 132 / 7%);
   background: var(--bg-page);
   color: var(--text-main);
 }
@@ -10,6 +18,11 @@
   gap: 18px;
   padding: 0;
   margin-bottom: 24px;
+}
+.admin-layout__main:has(.admin-plugins-page) > .admin-header {
+  --admin-line: #d6def0;
+  --admin-panel-2: #f6f8fd;
+  box-shadow: 0 2px 8px rgb(34 63 132 / 7%);
 }
 .plugins-heading__waves {
   position: absolute;
@@ -67,7 +80,8 @@
   background: var(--admin-panel);
 }
 .plugins-stat__icon { width: 68px; height: 68px; }
-.plugins-stat--green .plugins-stat__icon { color: var(--admin-success); background: var(--admin-success-soft); border-color: var(--admin-line); }
+.plugins-stat--active .plugins-stat__icon { color: var(--admin-success); background: var(--admin-success-soft); }
+.plugins-stat--archived .plugins-stat__icon { color: #6840e9; background: #eee8ff; }
 .plugins-stat strong { display: block; color: var(--text-main); font-size: 29px; line-height: 1.2; margin-bottom: 7px; }
 .plugins-stat div > span { font-size: 15px; }
 .admin-plugins-page .plugins-actions { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 26px; }
@@ -117,6 +131,7 @@
 .plugins-product { display: flex; align-items: center; gap: 20px; min-width: 260px; }
 .plugins-product__icon { width: 60px; height: 60px; overflow: hidden; }
 .plugins-product__icon img { width: 100%; height: 100%; object-fit: cover; }
+.plugins-product__icon > .admin-icon { color: #328455; }
 .plugins-product strong { display: block; font-size: 16px; margin-bottom: 4px; color: var(--text-main); }
 .plugins-product p { color: var(--text-main); margin: 0; font-size: 14px; max-width: 350px; white-space: normal; }
 .plugins-category,
@@ -153,7 +168,7 @@
 .admin-plugins-page .admin-create-form { padding: 24px; margin-bottom: 24px; border: 1px solid var(--admin-line); border-radius: 16px; background: var(--admin-panel); }
 .admin-plugins-page .admin-create-form .ui-input { min-height: 44px; }
 .admin-plugins-page .admin-table-wrap > .home-page__subtitle { padding: 24px; }
-@media (max-width: 1300px) {
+@media (max-width: 1050px) {
   .plugins-summary { gap: 14px; }
   .plugins-stat { gap: 14px; padding: 16px; }
   .plugins-stat__icon { width: 50px; height: 50px; }
@@ -203,34 +218,99 @@
   margin: 0 0 24px;
 }
 .admin-layout .plugins-heading__waves { display: none; }
+.admin-layout .admin-plugins-page h1 {
+  margin-bottom: 4px;
+  font-size: 32px;
+  font-weight: 700;
+}
+.admin-layout .plugins-heading__icon {
+  width: 66px;
+  height: 66px;
+  background: linear-gradient(145deg, #edf3ff, #dce7ff);
+  box-shadow: var(--plugins-shadow);
+}
 .admin-layout .plugins-heading__icon svg { width: 30px; height: 30px; }
-.admin-layout .plugins-summary { gap: 14px; margin-bottom: 20px; }
-.admin-layout .plugins-stat { gap: 20px; padding: 16px 22px; border-color: var(--admin-line); }
-.admin-layout .plugins-stat__icon { width: 50px; height: 50px; }
-.admin-layout .plugins-stat strong { font-size: 23px; margin-bottom: 5px; }
+.admin-layout .plugins-summary { gap: 14px; margin-bottom: 24px; }
+.admin-layout .plugins-stat {
+  --plugins-stat-tint: #dae9fb;
+  gap: 20px;
+  padding: 17px 21px;
+  background: linear-gradient(145deg, #fff 24%, var(--plugins-stat-tint));
+  box-shadow: var(--plugins-shadow);
+}
+.admin-layout .plugins-stat--categories { --plugins-stat-tint: #dcf8ee; }
+.admin-layout .plugins-stat--active { --plugins-stat-tint: #fff3db; }
+.admin-layout .plugins-stat--archived { --plugins-stat-tint: #eee8ff; }
+.admin-layout .plugins-stat__icon { width: 56px; height: 56px; border: 0; box-shadow: var(--plugins-shadow); }
+.admin-layout .plugins-stat strong { font-size: 28px; margin-bottom: 4px; }
 .admin-layout .plugins-stat div > span,
-.admin-layout .admin-plugins-page .home-page__subtitle { font-size: 13px; }
+.admin-layout .admin-plugins-page .home-page__subtitle { font-size: 14px; }
 .admin-layout .plugins-actions :is(.ui-button, .home-page__cta) {
-  width: auto; min-height: 44px; padding: 10px 20px; font-size: 13px; gap: 8px; border-radius: 10px;
+  width: auto; min-height: 44px; padding: 10px 20px; font-size: 14px; gap: 8px; border-radius: 10px;
+  box-shadow: var(--plugins-shadow);
 }
 .admin-layout .admin-plugins-page .plugins-filters {
-  gap: 16px; margin-bottom: 14px; padding: 13px 16px;
-  border: 1px solid var(--admin-line); border-radius: 18px;
+  gap: 14px; margin-bottom: 24px; padding: 12px 14px;
+  border: 1px solid var(--admin-line); border-radius: 14px;
   background: var(--admin-panel);
+  box-shadow: var(--plugins-shadow);
 }
-.admin-layout .plugins-filters :is(.ui-input, select),
-.admin-layout .plugins-search { min-height: 42px; font-size: 13px; border-radius: 9px; }
+.admin-layout .plugins-filters :is(select, .plugins-search) {
+  border-color: var(--plugins-control-line);
+}
+.admin-layout .plugins-filters :is(.ui-input, select, .plugins-search) {
+  min-width: 0;
+  min-height: 42px;
+  font-size: 14px;
+  border-radius: 9px;
+}
+.admin-layout .plugins-filters > select { padding-block: 8px; }
+.admin-layout .plugins-search > .admin-icon { flex: none; color: var(--text-secondary); }
 .admin-layout .plugins-search .ui-input { background: transparent; border: 0; }
-.admin-layout .admin-plugins-page .admin-table { font-size: 13px; }
-.admin-layout .admin-plugins-page .admin-table th { padding: 13px 18px; font-size: 12px; }
-.admin-layout .admin-plugins-page .admin-table td { padding: 9px 18px; }
-.admin-layout .plugins-product { gap: 14px; }
-.admin-layout .plugins-product__icon { width: 42px; height: 42px; border-radius: 8px; }
-.admin-layout .plugins-product strong { font-size: 13px; }
-.admin-layout .plugins-product p { font-size: 12px; }
-.admin-layout :is(.plugins-category, .plugins-status, .plugins-manage) { font-size: 12px; padding: 8px 11px; }
+.admin-layout .plugins-table-panel {
+  border-radius: 14px;
+  box-shadow: var(--plugins-shadow);
+}
+.admin-layout .plugins-table-panel .admin-table-wrap { margin-top: 0; border-radius: 13px 13px 0 0; }
+.admin-layout .admin-plugins-page .admin-table { font-size: 15px; }
+.admin-layout .admin-plugins-page .admin-table th {
+  padding: 15px 22px;
+  border-bottom: 1px solid var(--admin-line);
+  background: #eef2fd;
+  font-size: 15px;
+}
+.admin-layout .admin-plugins-page .admin-table td { padding: 7px 22px; vertical-align: middle; }
+.admin-layout .plugins-product { gap: 16px; }
+.admin-layout .plugins-product__icon { width: 52px; height: 52px; border-radius: 10px; }
+.admin-layout .plugins-product strong { font-size: 15px; margin: 0; }
+.admin-layout .plugins-product p { font-size: 14px; color: var(--text-secondary); }
+.admin-layout .plugins-category { padding-inline: 0; }
+.admin-layout .plugins-manage {
+  min-height: 40px;
+  padding: 8px 16px;
+  box-sizing: border-box;
+  color: var(--admin-accent);
+  font-weight: 650;
+}
+.admin-layout .plugins-manage:hover { background: #dce7ff; }
 .admin-layout .plugins-pagination { padding: 18px; font-size: 12px; }
-@media (max-width: 1200px) {
+.admin-layout .plugins-table-panel .plugins-pagination { padding: 16px 22px; font-size: 14px; }
+.plugins-table-panel .plugins-pagination select { border-color: var(--plugins-control-line); }
+.plugins-table-panel .plugins-pagination button:disabled {
+  opacity: 1;
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: #526eac;
+}
+@media (max-width: 1050px) {
   .admin-layout .admin-plugins-page > .dashboard-card { grid-template-columns: minmax(0, 1fr); }
   .admin-layout .admin-plugins-page .plugins-actions { grid-column: 1; grid-row: auto; }
+  .admin-layout .plugins-stat { gap: 12px; padding: 14px; }
+  .admin-layout .plugins-stat__icon { width: 44px; height: 44px; }
+}
+@media (max-width: 440px) {
+  .admin-layout .plugins-stat { gap: 8px; padding: 10px; }
+  .admin-layout .plugins-stat__icon { width: 36px; height: 36px; }
+  .admin-layout .plugins-stat div > span { font-size: 12px; }
+  .admin-layout .plugins-actions :is(.ui-button, .home-page__cta) { width: 100%; }
 }
