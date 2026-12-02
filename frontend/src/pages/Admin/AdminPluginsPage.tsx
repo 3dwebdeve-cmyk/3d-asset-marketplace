@@ -47,6 +47,20 @@ function validateCreate(form: AdminPluginCreatePayload): string | null {
   return null
 }
 
+function PluginThumbnail({ src }: { src?: string | null }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+
+  return (
+    <span className="plugins-product__icon">
+      {src && src !== failedSrc ? (
+        <img src={src} alt="" loading="lazy" onError={() => setFailedSrc(src)} />
+      ) : (
+        <AdminIcon name="image" size={24} />
+      )}
+    </span>
+  )
+}
+
 export function AdminPluginsPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -134,12 +148,12 @@ export function AdminPluginsPage() {
         </header>
         <div className="plugins-summary">
           {([
-            ['box', summaryQuery.data?.total, 'Total plugins', 'red'],
-            ['layers', categoriesQuery.data?.length, 'Categories', 'red'],
-            ['check', summaryQuery.data?.active, 'Active', 'green'],
-            ['archive', summaryQuery.data?.archived, 'Archived', 'red'],
-          ] as const).map(([icon, count, label, tone]) => (
-            <div key={label} className={`plugins-stat plugins-stat--${tone}`}>
+            ['box', summaryQuery.data?.total, 'Total plugins', 'total'],
+            ['layers', categoriesQuery.data?.length, 'Categories', 'categories'],
+            ['check', summaryQuery.data?.active, 'Active', 'active'],
+            ['archive', summaryQuery.data?.archived, 'Archived', 'archived'],
+          ] as const).map(([icon, count, label, variant]) => (
+            <div key={label} className={`plugins-stat plugins-stat--${variant}`}>
               <span className="plugins-stat__icon"><AdminIcon name={icon} size={34} /></span>
               <div><strong>{count ?? '\u2014'}</strong><span>{label}</span></div>
             </div>
@@ -305,7 +319,12 @@ export function AdminPluginsPage() {
                 <tbody>
                   {pluginsQuery.data?.results.map((plugin) => (
                     <tr key={plugin.id}>
-                      <td><div className="plugins-product"><span className="plugins-product__icon">{plugin.thumbnail ? <img src={plugin.thumbnail} alt="" loading="lazy" /> : <AdminIcon name="box" size={32} />}</span><div><strong>{plugin.name}</strong><p>{plugin.short_description}</p></div></div></td>
+                      <td>
+                        <div className="plugins-product">
+                          <PluginThumbnail src={plugin.thumbnail} />
+                          <div><strong>{plugin.name}</strong><p>{plugin.short_description}</p></div>
+                        </div>
+                      </td>
                       <td><span className="plugins-category">{plugin.category.name}</span></td><td>{plugin.version}</td>
                       <td>{plugin.currency} {plugin.price}</td><td><span className={`plugins-status plugins-status--${plugin.status}`}><AdminIcon name={plugin.status === 'published' ? 'check' : plugin.status === 'archived' ? 'archive' : 'clock'} size={16} />{plugin.status.replace('_', ' ')}</span>{isLivePluginUpdate(plugin) ? <span className="admin-live-update-badge">Update to a live plugin</span> : null}</td>
                       <td><div className="plugins-row-actions"><Link className="plugins-manage" to={`/console/plugins/${plugin.id}`}><AdminIcon name="settings" size={19} />Manage</Link>
