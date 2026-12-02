@@ -255,12 +255,15 @@ export function AdminCategoriesPage() {
         ) : null}
 
         <div className="admin-filters">
-          <Input
-            aria-label="Search categories"
-            placeholder="Search category name or slug..."
-            value={search}
-            onChange={(event) => { setSearch(event.target.value); setPage(1) }}
-          />
+          <div className="categories-search">
+            <AdminIcon name="search" size={20} />
+            <Input
+              aria-label="Search categories"
+              placeholder="Search category name or slug..."
+              value={search}
+              onChange={(event) => { setSearch(event.target.value); setPage(1) }}
+            />
+          </div>
           <select
             className="ui-input"
             aria-label="Filter by status"
@@ -273,8 +276,8 @@ export function AdminCategoriesPage() {
             <option value="pending">Waiting for approval</option>
           </select>
           <div className="categories-view" aria-label="Category view">
-            <button type="button" aria-label="List view" aria-pressed={view === 'list'} onClick={() => setView('list')}>☷</button>
-            <button type="button" aria-label="Grid view" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>⊞</button>
+            <button type="button" aria-label="List view" aria-pressed={view === 'list'} onClick={() => setView('list')}><AdminIcon name="list" size={22} /></button>
+            <button type="button" aria-label="Grid view" aria-pressed={view === 'grid'} onClick={() => setView('grid')}><AdminIcon name="grid" size={20} /></button>
           </div>
         </div>
 
