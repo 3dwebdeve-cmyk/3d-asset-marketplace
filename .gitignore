@@ -21,6 +21,9 @@ e2e/test-results/
 e2e/playwright-report/
 e2e/blob-report/
 e2e/playwright/.cache/
+# Local run reports and history from the e2e-testing skill (traces can hold session data).
+e2e/reports/
+e2e/test_history.json
 
 # Local Claude test tooling (agents, skills, MCP servers from E2E-TESTING-PLAYBOOK.md). Personal
 # setup, never committed: the skills carry third-party code and the seed file is an empty test.
