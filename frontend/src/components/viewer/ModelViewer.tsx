@@ -415,7 +415,10 @@ function ViewerToolbar({
     <>
       <div ref={toolbar} className="model-viewer__toolbar" role="group" aria-label="3D view actions">
         <button type="button" onClick={onBackgroundChange} aria-label="Change background color">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" /><path d="m6 15 4-4 8 7" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="2.5" />
+            <path d="m4.5 15.5 5.5-5 9.5 8" />
+          </svg>
           BG Color
         </button>
         <button
@@ -424,11 +427,14 @@ function ViewerToolbar({
           aria-controls={lightControlsId}
           onClick={() => setShowLightControls((open) => !open)}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.5" />
+            <path d="M12 2v2.5m0 15V22M2 12h2.5m15 0H22M5 5l1.8 1.8m10.4 10.4L19 19M5 19l1.8-1.8M17.2 6.8 19 5" />
+          </svg>
           Light Controls
         </button>
         <button type="button" onClick={() => {
-        onResetCamera()
+          onResetCamera()
           const orbit = controls.current
           if (!orbit) return
           const damping = orbit.enableDamping
@@ -437,25 +443,38 @@ function ViewerToolbar({
           orbit.reset()
           orbit.enableDamping = damping
         }}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v5H7m5-2a7 7 0 1 1-7 7" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m12 2-3.5 3.5L12 9M8.5 5.5H12a8 8 0 1 1-8 8" />
+          </svg>
           Reset
         </button>
         <button type="button" onClick={() => {
           onCameraInteraction()
           controls.current?.dollyIn(0.8)
         }}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15 15 5 5M8 10.5h5m-2.5-2.5v5" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" />
+            <path d="m15 15 6 6M7 10h6m-3-3v6" />
+          </svg>
           Zoom In
         </button>
         <button type="button" onClick={() => {
           onCameraInteraction()
           controls.current?.dollyOut(0.8)
         }}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15 15 5 5M8 10.5h5" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" />
+            <path d="m15 15 6 6M7 10h6" />
+          </svg>
           Zoom Out
         </button>
         <button type="button" onClick={() => void toggleFullscreen()}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5m-6 0H4v-5M4 4l5 5m11-5-5 5m5 11-5-5m-11 5 5-5" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={fullscreen
+              ? 'M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4M4 4l5 5m11-5-5 5m5 11-5-5m-11 5 5-5'
+              : 'M9 4H4v5m11-5h5v5m0 6v5h-5m-6 0H4v-5M4 4l5 5m11-5-5 5m5 11-5-5m-11 5 5-5'}
+            />
+          </svg>
           {fullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
         </button>
       </div>
