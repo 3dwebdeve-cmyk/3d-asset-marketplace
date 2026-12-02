@@ -618,18 +618,42 @@ def _request_user(request: Request):
     return user if user.is_authenticated else None
 
 
-def _end_device_session(refresh: str) -> None:
-    """Revoke the session behind a refresh token. An administrator is signed out everywhere."""
-    claims = _unverified_claims(refresh)
-    user = get_user_model().objects.filter(pk=claims.get("user_id")).first()
+def _signed_refresh_claims(raw: str) -> dict:
+    """Claims of a refresh token whose signature and expiry check out, blacklisted or not.
+
+    A token can be blacklisted only because a renewal running at the same moment replaced it;
+    the session behind it is then still live and must still be ended by sign-out.
+    """
+    from rest_framework_simplejwt.exceptions import TokenBackendError
+    from rest_framework_simplejwt.settings import api_settings
+    from rest_framework_simplejwt.state import token_backend
+
+    try:
+        payload = token_backend.decode(raw, verify=True)
+    except TokenBackendError:
+        return {}
+    return payload if payload.get(api_settings.TOKEN_TYPE_CLAIM) == "refresh" else {}
+
+
+def _end_device_session(user_id, session_id) -> None:
+    """Revoke one session. An administrator is signed out everywhere."""
+    user = get_user_model().objects.filter(pk=user_id).first()
+    if user is None:
+        return
     if AuthenticationService.is_administrator(user):
         AuthenticationService.blacklist_all_refresh_tokens(user)  # also ends every session
     else:
-        sessions.end_session(claims.get("sid"))
+        sessions.end_session(session_id)
 
 
 class LogoutView(APIView):
-    """Blacklist the refresh cookie, end its session and clear the cookies. Cookie-only."""
+    """Blacklist the refresh cookie, end its session and clear the cookies.
+
+    The session always ends, even when the cookie's token was just replaced by a renewal
+    running at the same moment, or the cookie is missing but a valid access header says
+    who is signing out. Before this, both cases left the session (and, for an
+    administrator, every other browser) signed in.
+    """
 
     permission_classes = [AllowAny]
     # DRF authenticates and throttles before post() runs, and both reject a stale access
@@ -641,16 +665,29 @@ class LogoutView(APIView):
 
     def post(self, request: Request) -> Response:
         response = Response(status=status.HTTP_204_NO_CONTENT)
+        user = _request_user(request)
         refresh = get_refresh_from_request(request)
         if refresh:
             try:
-                AuthenticationService.blacklist_refresh_token(
-                    refresh, user=_request_user(request)
-                )
+                AuthenticationService.blacklist_refresh_token(refresh, user=user)
             except AuthenticationError as exc:
-                response = Response({"detail": exc.message}, status=status.HTTP_401_UNAUTHORIZED)
+                claims = _signed_refresh_claims(refresh)
+                if claims and (user is None or str(claims.get("user_id")) == str(user.pk)):
+                    # Genuine, only already replaced: end the session it belongs to.
+                    _end_device_session(claims.get("user_id"), claims.get("sid"))
+                else:
+                    # Unreadable, expired or another account's token.
+                    response = Response(
+                        {"detail": exc.message}, status=status.HTTP_401_UNAUTHORIZED
+                    )
             else:
-                _end_device_session(refresh)
+                claims = _unverified_claims(refresh)
+                _end_device_session(claims.get("user_id"), claims.get("sid"))
+        if user is not None:
+            # The access header proves who is signing out: end its session too, so sign-out
+            # works without the cookie (and never leaves the caller's own session running).
+            access_sid = request.auth.get("sid") if request.auth is not None else None
+            _end_device_session(user.pk, access_sid)
         clear_refresh_cookie(response)
         return response
 

@@ -100,8 +100,25 @@ export async function getAdminCurrentUser(): Promise<AuthUser> {
   return response.data
 }
 
-export async function logoutUser(): Promise<void> {
-  await apiClient.post('/api/v1/auth/logout/', {})
+/**
+ * Ends this sign-in on the server. The caller clears the browser first and passes the access
+ * token it had, since the store no longer holds it. `keepalive` lets the request finish even
+ * when the tab closes or reloads straight after the click. It bypasses apiClient on purpose:
+ * a 401 here must never start a token refresh, which could sign this browser back in.
+ */
+export async function logoutUser(accessToken: string | null): Promise<void> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+  const response = await fetch(`${apiClient.defaults.baseURL ?? ''}/api/v1/auth/logout/`, {
+    method: 'POST',
+    headers,
+    body: '{}',
+    credentials: 'include',
+    keepalive: true,
+  })
+  if (!response.ok) {
+    throw new Error(`Sign-out was not confirmed (HTTP ${response.status}).`)
+  }
 }
 
 export async function getProfile(): Promise<UserProfile> {
