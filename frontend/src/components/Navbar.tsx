@@ -329,6 +329,7 @@ export function Navbar() {
               </button>
               {exploreOpen ? (
                 <CategoryMenu
+                  className="navbar__explore-menu--shared"
                   categories={exploreTree}
                   selectedId={categoryId}
                   label={isMarketplaceHeader ? 'Explore categories' : 'All categories'}
