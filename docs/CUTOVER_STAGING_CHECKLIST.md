@@ -8,7 +8,7 @@ docker compose exec web python manage.py check_cutover --profile staging --fail-
 docker compose exec web python manage.py check_cutover --profile production --fail-on-warnings --require-smtp --require-sentry
 ```
 
-The `production` profile always treats email and Sentry as blocking.
+The `production` profile always treats email as blocking. Sentry blocks only with `--require-sentry` (the site's own monitoring sends alerts). Of `check --deploy`, only errors and `security.*` / `config.*` warnings block; other warnings (for example drf_spectacular API-docs notes) are reported only.
 `--skip-django-deploy-check` skips `check --deploy` (for local runs only).
 
 ## Host steps the gate cannot do
