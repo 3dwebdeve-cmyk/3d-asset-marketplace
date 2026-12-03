@@ -52,7 +52,8 @@ def send_contact_submission_task(
     name="contact.send_acknowledgement",
 )
 def send_contact_acknowledgement_task(self, email: str) -> None:
-    """Tell the visitor their enquiry arrived. Retries on provider failure."""
-    from contact.services import ContactService
+    """Retired: visitors no longer get a "we received your enquiry" email.
 
-    ContactService.acknowledge(email)
+    Kept registered only so jobs queued before the change finish without sending anything.
+    """
+    logger.info("contact_acknowledgement_skipped reason=retired")
