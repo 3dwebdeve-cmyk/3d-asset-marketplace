@@ -31,6 +31,7 @@ export function useContactForm(): UseContactFormResult {
   const {
     register,
     handleSubmit,
+    reset,
     watch,
     setError,
     setValue,
@@ -65,6 +66,7 @@ export function useContactForm(): UseContactFormResult {
 
   const mutation = useMutation({
     mutationFn: submitContactForm,
+    onSuccess: () => reset(),
   })
 
   const onSubmit = (values: ContactFormValues) => {
