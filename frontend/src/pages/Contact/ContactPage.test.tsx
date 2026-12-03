@@ -103,7 +103,7 @@ describe('ContactPage', () => {
     expect(contactApi.submitContactForm).not.toHaveBeenCalled()
   })
 
-  it('shows success state after a successful submission', async () => {
+  it('shows confirmation and resets the form after a successful submission', async () => {
     const user = userEvent.setup({ delay: null })
     vi.mocked(contactApi.submitContactForm).mockResolvedValue({
       detail: "Message sent — we'll reply by email.",
@@ -141,7 +141,14 @@ describe('ContactPage', () => {
     expect(
       await screen.findByText(/message sent — we'll reply by email/i),
     ).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /send message/i })).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/your name/i)).toHaveValue('')
+    expect(screen.getByLabelText(/company \/ studio/i)).toHaveValue('')
+    expect(screen.getByLabelText(/email address/i)).toHaveValue('')
+    expect(screen.getByLabelText(/enquiry type/i)).toHaveValue('')
+    expect(screen.getByLabelText(/^subject/i)).toHaveValue('')
+    expect(screen.getByLabelText(/your message/i)).toHaveValue('')
+    expect(screen.getByRole('checkbox', { name: /privacy policy/i })).not.toBeChecked()
+    expect(screen.getByRole('button', { name: /send message/i })).toBeEnabled()
   })
 
   it('toggles FAQ answers', async () => {

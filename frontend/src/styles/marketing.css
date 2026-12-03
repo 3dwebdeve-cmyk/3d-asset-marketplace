@@ -467,7 +467,13 @@
   }
 
   .enquiry-select::picker(select) {
-    margin-block: 4px;
+    position-area: block-end;
+    position-try-fallbacks: none;
+    justify-self: anchor-center;
+    inline-size: anchor-size(inline);
+    max-block-size: none;
+    margin-block: 4px 0;
+    overflow: visible;
     padding: 5px;
     border: 1px solid #c7d1e4;
     border-radius: 12px;
