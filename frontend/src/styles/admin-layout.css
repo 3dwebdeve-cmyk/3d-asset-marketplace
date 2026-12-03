@@ -788,7 +788,7 @@
 }
 
 .admin-layout input:-webkit-autofill {
-  -webkit-box-shadow: 0 0 0 1000px #2a2a30 inset;
+  -webkit-box-shadow: 0 0 0 1000px var(--admin-panel-2) inset;
   -webkit-text-fill-color: var(--text-main);
 }
 
