@@ -64,7 +64,7 @@
 }
 
 .custom-select-menu,
-.navbar .navbar__category-picker.navbar__explore-menu--shared {
+.navbar .navbar__category-picker.navbar__explore-menu {
   background: #fff;
   border: 1px solid color-mix(in srgb, var(--text-main) 14%, transparent);
   border-radius: 0.4rem;
@@ -81,13 +81,13 @@
 }
 
 .custom-select-option:hover,
-.navbar__category-picker.navbar__explore-menu--shared .navbar__explore-item:hover {
+.navbar .navbar__category-picker .navbar__explore-item:hover {
   background: var(--bg-primary, #f5f5f7);
   color: var(--action-color);
 }
 
 .custom-select-option--active,
-.navbar__category-picker.navbar__explore-menu--shared .navbar__explore-item--active {
+.navbar .navbar__category-picker .navbar__explore-item--active {
   background: color-mix(in srgb, var(--action-color) 10%, #fff);
   color: var(--action-color);
   font-weight: 600;

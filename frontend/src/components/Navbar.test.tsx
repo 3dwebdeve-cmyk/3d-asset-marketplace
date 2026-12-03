@@ -138,7 +138,7 @@ describe('Navbar', () => {
     })
     try {
       renderNavbar('/3d-models')
-      await user.click(screen.getByRole('button', { name: /^all categories$/i }))
+      await user.click(screen.getByRole('button', { name: compact ? /^all categories$/i : /^explore$/i }))
       await screen.findByRole('menuitem', { name: 'Furniture' })
       expect(screen.queryByRole('searchbox', { name: 'Search categories' })).not.toBeInTheDocument()
       expect(screen.queryByText('Select Your Category')).not.toBeInTheDocument()
@@ -148,7 +148,7 @@ describe('Navbar', () => {
       await user.keyboard('{Enter}')
       expect(screen.getByTestId('location')).toHaveTextContent('/3d-models?category=electronics')
 
-      const trigger = screen.getByRole('button', { name: compact ? /^electronics$/i : /^all categories$/i })
+      const trigger = screen.getByRole('button', { name: compact ? /^electronics$/i : /^explore$/i })
       await user.click(trigger)
       screen.getByRole('menuitem', { name: 'Electronics' }).focus()
       await user.keyboard('{Escape}')
@@ -456,7 +456,7 @@ describe('Navbar', () => {
     window.matchMedia = origMatchMedia
   })
 
-  it('navigates and filters immediately when selecting a category or All Categories from the search category dropdown', async () => {
+  it('navigates and filters immediately when selecting a category or All Categories from Explore', async () => {
     const user = userEvent.setup()
     const categoryId = 'arch-cat-123'
     vi.mocked(categoriesApi.listPublicCategories).mockResolvedValue({
@@ -478,9 +478,7 @@ describe('Navbar', () => {
 
     renderNavbar('/3d-models')
 
-    // Open the category dropdown in search bar
-    const categorySelectBtn = screen.getByRole('button', { name: /^all categories$/i })
-    await user.click(categorySelectBtn)
+    await user.click(screen.getByRole('button', { name: /^explore$/i }))
 
     // Click the Architectural 3D Models category
     const catItem = await screen.findByRole('menuitem', { name: /architectural 3d models/i })
@@ -489,7 +487,7 @@ describe('Navbar', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(`/3d-models?category=${categoryId}`)
 
     // Open dropdown again and click "All Categories"
-    await user.click(screen.getByRole('button', { name: /^all categories$/i }))
+    await user.click(screen.getByRole('button', { name: /^explore$/i }))
 
     const allCatItem = await screen.findByRole('menuitem', { name: /^all categories$/i })
     await user.click(allCatItem)
@@ -519,7 +517,7 @@ describe('Navbar', () => {
 
     renderNavbar('/plugins')
 
-    await user.click(screen.getByRole('button', { name: /^all categories$/i }))
+    await user.click(screen.getByRole('button', { name: /^explore$/i }))
     const furnitureItem = await screen.findByRole('menuitem', { name: /furniture/i })
     await user.click(furnitureItem)
 

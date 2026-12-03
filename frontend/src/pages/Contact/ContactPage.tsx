@@ -168,163 +168,163 @@ export function ContactPage() {
             {serverError ? <Alert variant="error" message={serverError} /> : null}
             {successMessage ? <Alert variant="success" message={successMessage} /> : null}
 
-            {!successMessage ? (
-              <form
-                className="enquiry-form"
-                onSubmit={handleSubmit(onSubmit)}
-                noValidate
-              >
-                <div className="contact-honeypot" aria-hidden="true">
-                  <label htmlFor="website">Website</label>
-                  <input
-                    id="website"
-                    type="text"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    {...register('website')}
-                  />
-                </div>
+            <form
+              className="enquiry-form"
+              onSubmit={handleSubmit(onSubmit)}
+              noValidate
+            >
+              <div className="contact-honeypot" aria-hidden="true">
+                <label htmlFor="website">Website</label>
+                <input
+                  id="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  {...register('website')}
+                />
+              </div>
 
-                <div className="enquiry-form__row">
-                  <FormField id="name" label="Your Name *" error={errors.name?.message}>
-                    <Input
-                      id="name"
-                      type="text"
-                      autoComplete="name"
-                      hasError={Boolean(errors.name)}
-                      aria-invalid={Boolean(errors.name)}
-                      aria-describedby={errors.name ? 'name-error' : undefined}
-                      {...register('name')}
-                    />
-                  </FormField>
-
-                  <FormField
-                    id="company"
-                    label="Company / Studio (Optional)"
-                    error={errors.company?.message}
-                  >
-                    <Input
-                      id="company"
-                      type="text"
-                      autoComplete="organization"
-                      hasError={Boolean(errors.company)}
-                      aria-invalid={Boolean(errors.company)}
-                      aria-describedby={errors.company ? 'company-error' : undefined}
-                      {...register('company')}
-                    />
-                  </FormField>
-                </div>
-
-                <div className="enquiry-form__row">
-                  <FormField
-                    id="email"
-                    label="Email Address *"
-                    error={errors.email?.message}
-                  >
-                    <Input
-                      id="email"
-                      type="email"
-                      autoComplete="email"
-                      hasError={Boolean(errors.email)}
-                      aria-invalid={Boolean(errors.email)}
-                      aria-describedby={errors.email ? 'email-error' : undefined}
-                      {...register('email')}
-                    />
-                    <EmailSuggestion
-                      email={watch('email') ?? ''}
-                      onAccept={(email) => setValue('email', email, { shouldValidate: true })}
-                    />
-                  </FormField>
-
-                  <FormField
-                    id="enquiryType"
-                    label="Enquiry Type *"
-                    error={errors.enquiryType?.message}
-                  >
-                    <select
-                      id="enquiryType"
-                      className={`ui-input enquiry-select${errors.enquiryType ? ' ui-input--error' : ''}`}
-                      aria-invalid={Boolean(errors.enquiryType)}
-                      aria-describedby={errors.enquiryType ? 'enquiryType-error' : undefined}
-                      {...register('enquiryType')}
-                    >
-                      <option value="" disabled>
-                        Choose an enquiry type
-                      </option>
-                      {ENQUIRY_TYPES.map((type) => (
-                        <option key={type} value={type}>
-                          {type}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
-                </div>
-
-                <FormField id="subject" label="Subject *" error={errors.subject?.message}>
+              <div className="enquiry-form__row">
+                <FormField id="name" label="Your Name *" error={errors.name?.message}>
                   <Input
-                    id="subject"
+                    id="name"
                     type="text"
-                    autoComplete="off"
-                    hasError={Boolean(errors.subject)}
-                    aria-invalid={Boolean(errors.subject)}
-                    aria-describedby={errors.subject ? 'subject-error' : undefined}
-                    {...register('subject')}
+                    autoComplete="name"
+                    hasError={Boolean(errors.name)}
+                    aria-invalid={Boolean(errors.name)}
+                    aria-describedby={errors.name ? 'name-error' : undefined}
+                    {...register('name')}
                   />
                 </FormField>
 
                 <FormField
-                  id="message"
-                  label="Your Message *"
-                  error={errors.message?.message}
+                  id="company"
+                  label="Company / Studio (Optional)"
+                  error={errors.company?.message}
                 >
-                  <textarea
-                    id="message"
-                    className={`ui-input enquiry-textarea${errors.message ? ' ui-input--error' : ''}`}
-                    rows={7}
-                    autoComplete="off"
-                    aria-invalid={Boolean(errors.message)}
-                    aria-describedby={errors.message ? 'message-error' : undefined}
-                    {...register('message')}
+                  <Input
+                    id="company"
+                    type="text"
+                    autoComplete="organization"
+                    hasError={Boolean(errors.company)}
+                    aria-invalid={Boolean(errors.company)}
+                    aria-describedby={errors.company ? 'company-error' : undefined}
+                    {...register('company')}
+                  />
+                </FormField>
+              </div>
+
+              <div className="enquiry-form__row">
+                <FormField
+                  id="email"
+                  label="Email Address *"
+                  error={errors.email?.message}
+                >
+                  <Input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    hasError={Boolean(errors.email)}
+                    aria-invalid={Boolean(errors.email)}
+                    aria-describedby={errors.email ? 'email-error' : undefined}
+                    {...register('email')}
+                  />
+                  <EmailSuggestion
+                    email={watch('email') ?? ''}
+                    onAccept={(email) => setValue('email', email, { shouldValidate: true })}
                   />
                 </FormField>
 
-                <div className="enquiry-consent">
-                  <label className="enquiry-consent__label">
-                    <input type="checkbox" {...register('privacyAccepted')} />
-                    <span>
-                      I agree to the{' '}
-                      <Link to="/privacy">Privacy Policy</Link> and allow the team to contact
-                      me regarding this enquiry.
-                    </span>
-                  </label>
-                  {errors.privacyAccepted ? (
-                    <p className="form-field__error" role="alert">
-                      {errors.privacyAccepted.message}
-                    </p>
-                  ) : null}
-                </div>
+                <FormField
+                  id="enquiryType"
+                  label="Enquiry Type *"
+                  error={errors.enquiryType?.message}
+                >
+                  <select
+                    id="enquiryType"
+                    className={`ui-input enquiry-select${errors.enquiryType ? ' ui-input--error' : ''}`}
+                    aria-invalid={Boolean(errors.enquiryType)}
+                    aria-describedby={errors.enquiryType ? 'enquiryType-error' : undefined}
+                    {...register('enquiryType')}
+                  >
+                    <option value="" disabled>
+                      Choose an enquiry type
+                    </option>
+                    {ENQUIRY_TYPES.map((type) => (
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              </div>
 
-                <div className="enquiry-form__actions">
-                  <Button type="submit" isLoading={isSubmitting} className="enquiry-submit">
-                    <span className="enquiry-submit__icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24">
-                        <path d="M4 11.5 20 4l-5.5 16-3-6.5L4 11.5Z" />
-                      </svg>
-                    </span>
-                    Send Message
-                  </Button>
-                  <p className="enquiry-form__response-note">
-                    We usually respond within 24 hours.
+              <FormField id="subject" label="Subject *" error={errors.subject?.message}>
+                <Input
+                  id="subject"
+                  type="text"
+                  autoComplete="off"
+                  hasError={Boolean(errors.subject)}
+                  aria-invalid={Boolean(errors.subject)}
+                  aria-describedby={errors.subject ? 'subject-error' : undefined}
+                  {...register('subject')}
+                />
+              </FormField>
+
+              <FormField
+                id="message"
+                label="Your Message *"
+                error={errors.message?.message}
+              >
+                <textarea
+                  id="message"
+                  className={`ui-input enquiry-textarea${errors.message ? ' ui-input--error' : ''}`}
+                  rows={7}
+                  autoComplete="off"
+                  aria-invalid={Boolean(errors.message)}
+                  aria-describedby={errors.message ? 'message-error' : undefined}
+                  {...register('message')}
+                />
+              </FormField>
+
+              <div className="enquiry-consent">
+                <label className="enquiry-consent__label">
+                  <input type="checkbox" {...register('privacyAccepted')} />
+                  <span>
+                    I agree to the{' '}
+                    <Link to="/privacy">Privacy Policy</Link> and allow the team to contact
+                    me regarding this enquiry.
+                  </span>
+                </label>
+                {errors.privacyAccepted ? (
+                  <p className="form-field__error" role="alert">
+                    {errors.privacyAccepted.message}
                   </p>
-                </div>
-              </form>
-            ) : (
+                ) : null}
+              </div>
+
+              <div className="enquiry-form__actions">
+                <Button type="submit" isLoading={isSubmitting} className="enquiry-submit">
+                  <span className="enquiry-submit__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M4 11.5 20 4l-5.5 16-3-6.5L4 11.5Z" />
+                    </svg>
+                  </span>
+                  Send Message
+                </Button>
+                <p className="enquiry-form__response-note">
+                  We usually respond within 24 hours.
+                </p>
+              </div>
+            </form>
+
+            {successMessage ? (
               <p className="enquiry-form-card__success-followup">
                 Prefer to browse while you wait?{' '}
                 <Link to="/3d-models">Explore 3D models</Link> or{' '}
                 <Link to="/custom-projects">learn about custom work</Link>.
               </p>
-            )}
+            ) : null}
           </section>
 
           <aside className="enquiry-sidebar" aria-label="Enquiry help">

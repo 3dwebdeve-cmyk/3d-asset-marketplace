@@ -324,15 +324,14 @@ export function Navbar() {
                   setExploreOpen(true)
                 }}
               >
-                {isMarketplaceHeader ? 'Explore' : 'All Categories'}
+                Explore
                 <span className="navbar__explore-trigger-chevron" aria-hidden="true" />
               </button>
               {exploreOpen ? (
                 <CategoryMenu
-                  className="navbar__explore-menu--shared"
                   categories={exploreTree}
                   selectedId={categoryId}
-                  label={isMarketplaceHeader ? 'Explore categories' : 'All categories'}
+                  label="Explore categories"
                   loading={productCategoriesQuery.isLoading}
                   error={productCategoriesQuery.isError}
                   onSelect={handleSelectCategory}
