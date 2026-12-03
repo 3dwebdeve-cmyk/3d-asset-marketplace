@@ -70,6 +70,68 @@ class CutoverGateLocalTests(TestCase):
         self.assertNotIn("sk_live_", text)
 
 
+class CutoverGateRenderStartTests(SimpleTestCase):
+    """The Render start (production profile) must not fail on API-docs warnings or no Sentry."""
+
+    def _deploy_check_with(self, issues):
+        from config.cutover_gate import _check_django_deploy
+
+        with patch("config.cutover_gate.django_checks.run_checks", return_value=issues):
+            return _check_django_deploy("production", enabled=True)
+
+    def test_schema_warnings_do_not_block(self) -> None:
+        from django.core.checks import Warning as CheckWarning
+
+        result = self._deploy_check_with(
+            [CheckWarning("enum naming collision", id="drf_spectacular.W001")] * 7
+        )
+        self.assertTrue(result.ok, msg=result.detail)
+        self.assertFalse(result.blocking)
+        self.assertIn("7 other warning(s)", result.detail)
+
+    def test_security_warning_blocks(self) -> None:
+        from django.core.checks import Warning as CheckWarning
+
+        result = self._deploy_check_with(
+            [
+                CheckWarning("no HSTS", id="security.W004"),
+                CheckWarning("schema", id="drf_spectacular.W001"),
+            ]
+        )
+        self.assertFalse(result.ok)
+        self.assertTrue(result.blocking)
+        self.assertIn("security.W004", result.detail)
+        self.assertIn("other warnings=1", result.detail)
+
+    def test_project_config_warning_blocks(self) -> None:
+        from django.core.checks import Warning as CheckWarning
+
+        result = self._deploy_check_with([CheckWarning("csrf", id="config.W001")])
+        self.assertFalse(result.ok)
+
+    def test_any_error_blocks(self) -> None:
+        from django.core.checks import Error as CheckError
+
+        result = self._deploy_check_with([CheckError("broken", id="someapp.E001")])
+        self.assertFalse(result.ok)
+
+    @override_settings(SENTRY_DSN="")
+    def test_production_without_sentry_is_advisory(self) -> None:
+        from config.cutover_gate import _check_sentry
+
+        result = _check_sentry("production", require_sentry=False)
+        self.assertTrue(result.ok, msg=result.detail)
+        self.assertFalse(result.blocking)
+
+    @override_settings(SENTRY_DSN="")
+    def test_require_sentry_still_blocks(self) -> None:
+        from config.cutover_gate import _check_sentry
+
+        result = _check_sentry("production", require_sentry=True)
+        self.assertFalse(result.ok)
+        self.assertTrue(result.blocking)
+
+
 def _staging_deploy_report():
     from config.deploy_checks import DeployConfigReport
 

@@ -101,12 +101,23 @@ def _check_django_deploy(profile: CutoverProfile, *, enabled: bool) -> CutoverCh
             detail="skipped",
             blocking=False,
         )
-    issues = django_checks.run_checks(include_deployment_checks=True)
-    if not issues:
+    all_issues = django_checks.run_checks(include_deployment_checks=True)
+    if not all_issues:
         return CutoverCheck(
             name="django_deploy_check",
             ok=True,
             detail="check --deploy clean",
+        )
+    # Only errors and security warnings (Django's security.* and our config.*) block a start.
+    # Other warnings, such as drf_spectacular's API-docs naming notes, are reported only.
+    issues = [issue for issue in all_issues if _deploy_issue_blocks(issue)]
+    advisory = len(all_issues) - len(issues)
+    if not issues:
+        return CutoverCheck(
+            name="django_deploy_check",
+            ok=True,
+            detail=f"check --deploy: no security issues; {advisory} other warning(s)",
+            blocking=False,
         )
     # Local / DEBUG=True almost always fails deploy checks.
     if not _host_like_profile(profile):
@@ -116,12 +127,20 @@ def _check_django_deploy(profile: CutoverProfile, *, enabled: bool) -> CutoverCh
             detail=f"issues={len(issues)} (expected when DEBUG=True / local)",
             blocking=False,
         )
+    ids = ", ".join(sorted({issue.id or "?" for issue in issues}))
     return CutoverCheck(
         name="django_deploy_check",
         ok=False,
-        detail=f"check --deploy issues={len(issues)}",
+        detail=f"check --deploy issues={len(issues)} ({ids}); other warnings={advisory}",
         blocking=True,
     )
+
+
+_BLOCKING_DEPLOY_ID_PREFIXES = ("security.", "config.")
+
+
+def _deploy_issue_blocks(issue: django_checks.CheckMessage) -> bool:
+    return issue.is_serious() or (issue.id or "").startswith(_BLOCKING_DEPLOY_ID_PREFIXES)
 
 
 def _check_email(profile: CutoverProfile, *, require_smtp: bool) -> CutoverCheck:
@@ -269,7 +288,9 @@ def _check_sentry(profile: CutoverProfile, *, require_sentry: bool) -> CutoverCh
         f"SENTRY_ENVIRONMENT={environment} "
         f"SENTRY_RELEASE={release}"
     )
-    must = require_sentry or profile == "production"
+    # Sentry is optional: the site's own error tracking and uptime monitor (monitoring app)
+    # cover alerts. Pass --require-sentry to make a missing DSN block the gate.
+    must = require_sentry
     if must and not dsn:
         return CutoverCheck(
             name="sentry",
