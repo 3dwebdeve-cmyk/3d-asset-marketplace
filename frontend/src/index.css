@@ -68,7 +68,8 @@
   --site-max-width: none;
 
   /* Compact global type scale shared by every page and rem-based component. */
-  font-size: clamp(13.5px, 0.24vw + 12.75px, 16px);
+  --site-font-size: clamp(13.5px, 0.24vw + 12.75px, 16px);
+  font-size: var(--site-font-size);
   line-height: 145%;
   font-family: var(--sans);
   letter-spacing: 0.18px;
