@@ -120,6 +120,7 @@ class AdminStepUpTests(_AdminSessionMixin, APITestCase):
             ("patch", self.customer_url),
             ("delete", self.customer_url),
             ("post", reverse("products_admin:admin-product-purge", args=[missing])),
+            ("post", reverse("plugins_admin:admin-plugin-purge", args=[missing])),
             ("post", reverse("products_admin:admin-product-bulk-delete")),
             ("post", reverse("products_admin:admin-catalog-import")),
             ("post", reverse("products_admin:admin-pricing-publish")),

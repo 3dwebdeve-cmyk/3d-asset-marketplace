@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 
 from accounts.permissions import IsAdministrator
 from accounts.security_log import log_admin_action
+from accounts.step_up import RequiresAdminStepUp
 from accounts.throttles import (
     AdminPluginWriteRateThrottle,
     AdminUploadRateThrottle,
@@ -23,6 +24,7 @@ from config.media import is_free_plugin_path, media_relative_path
 from config.storages import build_public_media_url
 from plugins.models import Plugin
 from plugins.pagination import PluginPagination
+from plugins.purge import purge_archived_plugin
 from plugins.serializers import (
     PluginAdminListSerializer,
     PluginAdminSerializer,
@@ -418,6 +420,36 @@ class AdminPluginDetailView(APIView):
             return PluginService.get_for_mutation_by_id(plugin_id)
         except PluginError as exc:
             raise NotFound(exc.message) from exc
+
+
+class AdminPluginPurgeView(APIView):
+    """POST /api/v1/admin/plugins/<id>/purge/ — delete an archived plugin for good.
+
+    Removes the plugin's records and every stored file. Refused (409) for a plugin that is
+    not archived or is in any order, so buyers never lose a download. Cannot be undone, so it
+    asks for a fresh authenticator code (accounts.step_up).
+    """
+
+    permission_classes = [IsAuthenticated, IsAdministrator, RequiresAdminStepUp]
+    throttle_classes = [AdminPluginWriteRateThrottle]
+    parser_classes = [JSONParser]
+
+    def post(self, request: Request, plugin_id: UUID) -> Response:
+        try:
+            summary = purge_archived_plugin(plugin_id)
+        except PluginError as exc:
+            if exc.field is None:
+                raise NotFound(exc.message) from exc
+            return domain_error_response(
+                exc, default_code="plugin_error", http_status=status.HTTP_409_CONFLICT
+            )
+        log_admin_action(
+            action="plugin_purge",
+            actor_id=str(request.user.pk),
+            target_id=str(plugin_id),
+            metadata=summary,
+        )
+        return Response({"deleted": str(plugin_id)}, status=status.HTTP_200_OK)
 
 
 class AdminPluginImageUploadView(APIView):

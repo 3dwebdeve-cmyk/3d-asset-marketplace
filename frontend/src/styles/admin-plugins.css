@@ -293,6 +293,17 @@
   font-weight: 650;
 }
 .admin-layout .plugins-manage:hover { background: #dce7ff; }
+.admin-layout .plugins-delete {
+  min-height: 40px;
+  padding: 8px 16px;
+  gap: 8px;
+  color: var(--admin-danger);
+  background: var(--admin-panel);
+  border: 1px solid var(--admin-line);
+  border-radius: 10px;
+  font-weight: 650;
+}
+.admin-layout .plugins-delete:hover:not(:disabled) { color: #fff; background: var(--admin-danger); }
 .admin-layout .plugins-pagination { padding: 18px; font-size: 12px; }
 .admin-layout .plugins-table-panel .plugins-pagination { padding: 16px 22px; font-size: 14px; }
 .plugins-table-panel .plugins-pagination select { border-color: var(--plugins-control-line); }
