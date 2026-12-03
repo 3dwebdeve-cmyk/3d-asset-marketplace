@@ -171,7 +171,8 @@ describe('PluginsBrowsePage', () => {
       expect(screen.getByText('Blender Auto-Rig Pro')).toBeInTheDocument()
     })
 
-    await user.selectOptions(screen.getByLabelText(/sort by/i), 'price')
+    await user.click(screen.getByRole('button', { name: 'Sort by: Newest First' }))
+    await user.click(screen.getByRole('button', { name: 'Price: Low to High' }))
 
     await waitFor(() => {
       expect(pluginsApi.listPublicPlugins).toHaveBeenCalledWith(
