@@ -36,14 +36,28 @@ while True:
         time.sleep(1)
 PY
 
+# BEGIN database migrations
 # Render's free tier does not provide an interactive shell or pre-deploy
 # command. Apply committed migrations after PostgreSQL is reachable and before
 # Gunicorn starts so the running code and database schema stay in sync.
+#
+# Migrations change tables, so they run with the migration account (the database owner),
+# DB_MIGRATION_USER / DB_MIGRATION_PASSWORD. The website itself connects with DB_USER, which
+# should be a limited account (DB_RUNTIME_USER, made by scripts/provision_runtime_role.py) that
+# reads and writes rows but cannot create, change or drop tables. Without DB_MIGRATION_USER,
+# DB_USER does both (one account), as before.
+if [ -n "${DB_MIGRATION_USER:-}" ] && [ -z "${DB_MIGRATION_PASSWORD:-}" ]; then
+  echo "DB_MIGRATION_USER is set but DB_MIGRATION_PASSWORD is empty." >&2
+  exit 1
+fi
+migration_user="${DB_MIGRATION_USER:-$DB_USER}"
+migration_password="${DB_MIGRATION_PASSWORD:-${DB_PASSWORD:-}}"
 echo "Applying database migrations..."
-python manage.py migrate --noinput
+DB_USER="$migration_user" DB_PASSWORD="$migration_password" python manage.py migrate --noinput
 # The database cache (settings.CACHES "marketplace_cache") needs its table. Safe on every
 # start: an existing table is left alone.
-python manage.py createcachetable
+DB_USER="$migration_user" DB_PASSWORD="$migration_password" python manage.py createcachetable
+# END database migrations
 
 # BEGIN bootstrap administrator
 # Render's free plan has no shell, so ensure_administrator cannot be run by hand. When both
@@ -55,18 +69,34 @@ if [ "${1:-}" = "gunicorn" ] && [ -n "${BOOTSTRAP_ADMIN_EMAIL:-}" ] && [ -n "${B
 fi
 # END bootstrap administrator
 
+# BEGIN startup checks
+# Ask Django which profile it runs under. settings.py treats DEBUG=False without DEPLOYMENT_PROFILE
+# as production, so reading the shell variable alone skipped these checks wherever it was unset
+# (Render). A failed check stops the start; SKIP_STARTUP_CUTOVER=true is the escape hatch.
+profile="$(python -c 'from config import settings; print(settings.DEPLOYMENT_PROFILE)')"
 case "${SKIP_STARTUP_CUTOVER:-}" in
   1|true|True|yes|YES|on|ON) ;;
   *)
-    case "${DEPLOYMENT_PROFILE:-development}" in
+    case "$profile" in
       production|staging)
-        python manage.py check_cutover --profile "${DEPLOYMENT_PROFILE}"
-        python manage.py check_db_runtime_role
-        python manage.py check_package_scanner --check-signatures
+        python manage.py check_cutover --profile "$profile"
+        # Strict once the two accounts are set up (see "database migrations" above).
+        if [ -n "${DB_RUNTIME_USER:-}" ] || [ -n "${DB_MIGRATION_USER:-}" ]; then
+          python manage.py check_db_runtime_role
+        else
+          echo "WARNING: the website connects to the database with the account that runs" \
+            "migrations, which can drop tables. Set DB_MIGRATION_USER, DB_MIGRATION_PASSWORD and" \
+            "DB_RUNTIME_USER (backend/scripts/provision_runtime_role.py)." >&2
+        fi
+        # Only when a scanner is configured: scanning is off on purpose without one.
+        if [ -n "${PACKAGE_SCAN_HOST:-}" ]; then
+          python manage.py check_package_scanner --check-signatures
+        fi
         ;;
     esac
     ;;
 esac
+# END startup checks
 
 # BEGIN web background jobs
 # Render's free tier has no background worker service, and queued jobs (verification,
