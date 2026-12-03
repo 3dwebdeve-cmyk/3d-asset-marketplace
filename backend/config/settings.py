@@ -831,6 +831,10 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
+        # Enquiry delivery: which route sent it (own_account / main_service) shows in the logs.
+        "contact.notifications": {
+            "level": "INFO",
+        },
     },
 }
 # Off in tests: hundreds of tests log errors on purpose. monitoring/tests.py turns it on.

@@ -96,7 +96,8 @@ class ContactAttachmentTests(SimpleTestCase):
         with patch.object(ContactSubmissionView, 'throttle_classes', []), patch('contact.services.enqueue_after_commit') as queue:
             response = ContactSubmissionView.as_view()(request)
         self.assertEqual(response.status_code, 200)
-        args = queue.call_args_list[0].args  # [1] is the visitor's confirmation
+        self.assertEqual(queue.call_count, 1)  # only the team's email; no visitor confirmation
+        args = queue.call_args_list[0].args
         self.assertEqual(base64.b64decode(args[5][0]['content']), content)
         data = ContactSubmissionData(name=args[1], email=args[2], subject=args[3], message=args[4], attachments=args[5])
         with patch('contact.services.MailLogService.record_queued', return_value='log'), patch('contact.services.MailLogService.mark_sent'):
@@ -135,7 +136,7 @@ class ContactAttachmentTests(SimpleTestCase):
         with patch('contact.services.MailLogService.record_queued', return_value='log'), patch('contact.services.MailLogService.mark_failed') as failed, patch('config.mail.EmailMultiAlternatives.send', side_effect=RuntimeError('provider down')):
             with self.assertRaises(RuntimeError):
                 ContactService.deliver(data)
-        failed.assert_called_once_with('log', 'provider down')
+        failed.assert_called_once_with('log', 'main_service: provider down')
 
     def test_detail_rows_preserve_multiline_text_and_colons(self):
         rows = project_detail_rows('Services: Modeling\n\nProject: Chair\nTwo material variants\n\nLinks: https://example.com/model?id=1\n\nCompany: ')

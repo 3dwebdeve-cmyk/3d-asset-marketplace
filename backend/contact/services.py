@@ -153,8 +153,10 @@ class ContactService:
             logger.warning("contact_form_email_skipped reason=no_admin_recipients")
             raise ContactUnavailable()
 
-        from contact.tasks import send_contact_acknowledgement_task, send_contact_submission_task
+        from contact.tasks import send_contact_submission_task
 
+        # Only the team is emailed. The visitor sees the confirmation on the page; no email
+        # goes back to the address they typed.
         enqueue_after_commit(
             send_contact_submission_task,
             data.name,
@@ -163,39 +165,7 @@ class ContactService:
             data.message,
             data.attachments,
         )
-        # A separate task: if only this one fails, its retries must not send the enquiry twice.
-        enqueue_after_commit(send_contact_acknowledgement_task, data.email)
         return cls.SUCCESS_DETAIL
-
-    @classmethod
-    def acknowledge(cls, email: str) -> None:
-        """Tell the visitor we received the enquiry. Raises on provider failure for retries.
-
-        The text is fixed on purpose: nothing the visitor typed (name, subject, message) goes
-        into it, so the form cannot be used to send someone else an email with spam in it.
-        It also shows whether the address works: a wrong one bounces in the provider's log.
-        """
-        safe_email = cls._safe_email_text(email)
-        subject = "We received your enquiry"
-        context = {"site_url": getattr(settings, "FRONTEND_BASE_URL", "").rstrip("/")}
-        log_id = MailLogService.record_queued(
-            event_type="contact_acknowledgement",
-            recipients=[safe_email],
-            related_object_type="contact",
-            subject=subject,
-        )
-        try:
-            send_text_mail(
-                subject=subject,
-                body=render_text_email("contact/emails/acknowledgement.txt", context),
-                recipients=[safe_email],
-                html_body=render_to_string("contact/emails/acknowledgement.html", context),
-            )
-        except Exception as exc:
-            MailLogService.mark_failed(log_id, str(exc))
-            raise
-        MailLogService.mark_sent(log_id)
-        logger.info("contact_acknowledgement_sent")
 
     @classmethod
     def deliver(cls, data: ContactSubmissionData) -> None:
@@ -230,29 +200,44 @@ class ContactService:
             related_object_type="contact",
             subject=subject,
         )
-        connection, from_email = cls._team_mail_account()
-        try:
-            send_text_mail(
-                subject=subject,
-                body=body,
-                recipients=recipients,
-                from_email=from_email,
-                connection=connection,
-                html_body=render_to_string("contact/emails/submission.html", {
-                    "sender_name": safe_name, "sender_email": safe_email,
-                    "subject": safe_subject, "message": data.message.strip(),
-                    "detail_rows": project_detail_rows(data.message),
-                    "attachments": data.attachments,
-                }),
-                reply_to=[safe_email],
-                attachments=reference_zip(data.attachments),
-            )
-        except Exception as exc:
-            MailLogService.mark_failed(log_id, str(exc))
-            raise
-        MailLogService.mark_sent(log_id)
-        logger.info(
-            "contact_form_email_sent recipient_count=%s via=%s",
-            len(recipients),
-            "own_account" if connection is not None else "main_service",
+        message = dict(
+            subject=subject,
+            body=body,
+            recipients=recipients,
+            html_body=render_to_string("contact/emails/submission.html", {
+                "sender_name": safe_name, "sender_email": safe_email,
+                "subject": safe_subject, "message": data.message.strip(),
+                "detail_rows": project_detail_rows(data.message),
+                "attachments": data.attachments,
+            }),
+            reply_to=[safe_email],
+            attachments=reference_zip(data.attachments),
         )
+        # The enquiry's own account first (when set), then the main email service: the enquiry
+        # arrives while either one works. Only when both fail does the job retry later.
+        routes = []
+        connection, from_email = cls._team_mail_account()
+        if connection is not None:
+            routes.append(("own_account", connection, from_email))
+            sender = settings.CONTACT_SMTP_USER.lower()
+            if any(sender == r.lower() for r in recipients):
+                logger.warning(
+                    "contact_smtp_sends_to_itself: CONTACT_SMTP_USER is also a recipient; Gmail "
+                    "may file it under Sent only. Use a different sending account."
+                )
+        routes.append(("main_service", None, None))
+        errors: list[str] = []
+        for via, route_connection, route_from in routes:
+            try:
+                send_text_mail(**message, from_email=route_from, connection=route_connection)
+            except Exception as exc:
+                errors.append(f"{via}: {exc}")
+                logger.warning(
+                    "contact_form_email_route_failed via=%s error=%s", via, type(exc).__name__
+                )
+                continue
+            MailLogService.mark_sent(log_id)
+            logger.info("contact_form_email_sent recipient_count=%s via=%s", len(recipients), via)
+            return
+        MailLogService.mark_failed(log_id, " | ".join(errors))
+        raise RuntimeError("Enquiry email failed on every route: " + " | ".join(errors))
