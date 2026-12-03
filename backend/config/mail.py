@@ -57,13 +57,18 @@ def send_text_mail(
     html_body: str | None = None,
     reply_to: Sequence[str] | None = None,
     attachments: Sequence[tuple[str, bytes, str]] | None = None,
+    connection=None,
 ) -> None:
-    """Send a plain-text email. Raises on provider failure for Celery retries."""
-    if html_body is not None or attachments or reply_to:
+    """Send a plain-text email. Raises on provider failure for Celery retries.
+
+    ``connection`` sends through another mail account instead of the default email service.
+    """
+    if html_body is not None or attachments or reply_to or connection is not None:
         email = EmailMultiAlternatives(
             subject=safe_email_text(subject), body=body,
             from_email=from_email or settings.DEFAULT_FROM_EMAIL,
             to=list(recipients), reply_to=list(reply_to or []),
+            connection=connection,
         )
         if html_body:
             email.attach_alternative(html_body, "text/html")
