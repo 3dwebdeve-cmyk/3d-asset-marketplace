@@ -9,7 +9,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.throttles import ContactFormRateThrottle
+from accounts.throttles import ContactFormEmailRateThrottle, ContactFormRateThrottle
 from contact.serializers import ContactSubmissionSerializer
 from contact.services import ContactService, ContactSubmissionData
 
@@ -17,9 +17,23 @@ from contact.services import ContactService, ContactSubmissionData
 class ContactSubmissionView(APIView):
     permission_classes = [AllowAny]
     parser_classes = [JSONParser, MultiPartParser, FormParser]
-    throttle_classes = [ContactFormRateThrottle]
+    throttle_classes = [ContactFormRateThrottle, ContactFormEmailRateThrottle]
+
+    def get_throttles(self):
+        # Keep the instances that checked this request so post() can count it once accepted.
+        if not hasattr(self, "_throttle_instances"):
+            self._throttle_instances = super().get_throttles()
+        return self._throttle_instances
 
     def post(self, request: Request) -> Response:
+        response = self._submit(request)
+        for throttle in self.get_throttles():
+            record = getattr(throttle, "record", None)
+            if record is not None:
+                record()
+        return response
+
+    def _submit(self, request: Request) -> Response:
         serializer = ContactSubmissionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
