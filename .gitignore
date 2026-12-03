@@ -74,6 +74,9 @@ frontend/.env.local
 backend/.env.local
 # Backup host secrets (backup token, age recipient); never loaded by Compose.
 .env.backup
+# Cloudflare Worker secrets for `wrangler dev` (BREVO_API_KEY, EDGE_SHARED_SECRET, ...).
+.dev.vars
+.dev.vars.*
 
 
 # Local Compose overrides (copy docker-compose.override.example.yml). Never on servers.
