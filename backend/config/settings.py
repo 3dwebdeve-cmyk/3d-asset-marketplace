@@ -909,6 +909,14 @@ CONTACT_ADMIN_RECIPIENTS = config(
     "CONTACT_ADMIN_RECIPIENTS",
     default="3dwebdeve@gmail.com",
 ).strip() or "3dwebdeve@gmail.com"
+# Enquiry emails to the team can go through their own mail account instead of the main email
+# service (Brevo), so they keep arriving when Brevo is down, over its daily limit, or removed.
+# Set CONTACT_SMTP_USER and CONTACT_SMTP_PASSWORD (for Gmail: the address and a Google "app
+# password"). Empty = enquiries use the main email service like every other email.
+CONTACT_SMTP_HOST = config("CONTACT_SMTP_HOST", default="smtp.gmail.com").strip()
+CONTACT_SMTP_PORT = config("CONTACT_SMTP_PORT", default=587, cast=int)
+CONTACT_SMTP_USER = config("CONTACT_SMTP_USER", default="").strip()
+CONTACT_SMTP_PASSWORD = config("CONTACT_SMTP_PASSWORD", default="").replace(" ", "")
 # Comma-separated inboxes for the daily health report (config/ops_report.py), sent by the daily
 # maintenance loop. Empty = every active Administrator.
 OPS_REPORT_RECIPIENTS = config("OPS_REPORT_RECIPIENTS", default="")
