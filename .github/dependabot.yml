@@ -45,6 +45,20 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
+  # The plugin uploader exe bundles these packages, so they need updates too.
+  - package-ecosystem: pip
+    directory: /uploader
+    target-branch: develop
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      uploader-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
   # Major versions of GitHub Actions are allowed: they are rare and CI tests them.
   - package-ecosystem: github-actions
     directory: /
@@ -70,3 +84,9 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # Python and Node versions are upgraded by hand on their own branch. Dependabot counts
+      # 3.12 -> 3.15 as a "minor" update, so minor jumps are held back too.
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

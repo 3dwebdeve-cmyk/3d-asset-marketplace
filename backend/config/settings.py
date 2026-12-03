@@ -103,6 +103,9 @@ MIDDLEWARE = [
     'config.admin_lock.DjangoAdminLockMiddleware',
     'django.middleware.csp.ContentSecurityPolicyMiddleware',
     'corsheaders.middleware.CorsMiddleware',
+    # Before anything reads the body: DRF parses JSON without Django's size check.
+    # Inside the edge, admin lock, CSP and CORS layers so a 413 still gets their headers.
+    'config.body_limit.BodySizeLimitMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -611,6 +614,8 @@ REST_FRAMEWORK = {
         "avatar_upload": "10/hour",
         "admin_category_write": "60/min",
         "admin_product_write": "60/min",
+        # Page loads of the same admin product views, on their own counter (accounts/throttles.py).
+        "admin_product_read": "60/min",
         # Pricing page list and calculator preview (recalculated as the admin types).
         "admin_pricing_read": "120/min",
         # Uploader exe: about 5 models per request, each scanned and re-stored.
@@ -684,6 +689,14 @@ else:
     JWT_REFRESH_COOKIE_SECURE = _jwt_refresh_secure in {"1", "true", "yes", "on"}
 if DEPLOYMENT_PROFILE in {"staging", "production"} and JWT_REFRESH_COOKIE_SECURE is False:
     raise ImproperlyConfigured("Refresh cookies must be Secure on staging and production.")
+# SameSite is the CSRF defence of the cookie-only refresh and logout endpoints. The API is
+# same-origin through the Worker, so SameSite=None is never needed.
+if DEPLOYMENT_PROFILE in {"staging", "production"} and (
+    JWT_REFRESH_COOKIE_SAMESITE.strip().lower() not in {"lax", "strict"}
+):
+    raise ImproperlyConfigured(
+        "Refresh cookies must be SameSite=Lax or Strict on staging and production."
+    )
 
 # Production hardening (applied when DEBUG is False).
 if not DEBUG:

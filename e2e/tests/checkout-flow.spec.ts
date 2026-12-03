@@ -6,7 +6,8 @@ test.describe('marketplace checkout commerce', () => {
   test('login → viewer → cart → checkout confirm → download', async ({ page }, testInfo) => {
     // A failed attempt can leave a purchase or cart behind on the server.
     const [buyer, domain] = E2E_BUYER_EMAIL.trim().toLowerCase().split('@')
-    await loginAsBuyer(page, `${buyer}+checkout-${testInfo.retry}@${domain}`)
+    const buyerEmail = `${buyer}+checkout-${testInfo.retry}@${domain}`
+    await loginAsBuyer(page, buyerEmail)
 
     await page.goto(`/products/${E2E_PRODUCT_SLUG}`)
     await expect(page.getByRole('heading', { name: 'E2E Checkout Chair' })).toBeVisible()
@@ -58,8 +59,33 @@ test.describe('marketplace checkout commerce', () => {
     await expect(page.getByText('E2E Checkout Chair')).toBeVisible()
 
     await page.getByRole('tab', { name: 'Download history' }).click()
-    await expect(
-      page.getByRole('cell', { name: 'e2e-checkout-chair.zip (GLB Only)', exact: true }),
-    ).toHaveCount(1, { timeout: 15_000 })
+    const historyEntry = page.getByRole('cell', {
+      name: 'e2e-checkout-chair.zip (GLB Only)',
+      exact: true,
+    })
+    await expect(historyEntry).toHaveCount(1, { timeout: 15_000 })
+
+    await test.step('the library still works after signing out and in again', async () => {
+      await page.getByTestId('customer-account-trigger').click()
+      await page.getByRole('menuitem', { name: /sign out/i }).click()
+      await expect(page.getByTestId('customer-login-trigger')).toBeVisible()
+
+      await loginAsBuyer(page, buyerEmail)
+      await page.goto('/dashboard/downloads')
+      await expect(page.getByRole('heading', { name: 'My Downloads' })).toBeVisible()
+
+      // The purchase is still in the library, with a download left after the first one.
+      const row = page.getByRole('row').filter({ hasText: 'e2e-checkout-chair.zip' })
+      await expect(row).toHaveCount(1, { timeout: 15_000 })
+      const [again] = await Promise.all([
+        page.waitForEvent('download', { timeout: 60_000 }),
+        row.getByRole('button', { name: 'Download' }).click(),
+      ])
+      expect(again.suggestedFilename()).toMatch(/e2e-checkout-chair/i)
+      expect(await again.failure()).toBeNull()
+
+      await page.getByRole('tab', { name: 'Download history' }).click()
+      await expect(historyEntry).toHaveCount(2, { timeout: 15_000 })
+    })
   })
 })

@@ -8,7 +8,7 @@ from django.contrib.auth.hashers import make_password
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils.crypto import constant_time_compare
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import base36_to_int, urlsafe_base64_decode, urlsafe_base64_encode
@@ -105,28 +105,28 @@ class RegistrationService:
         role = cls._get_customer_role()
 
         if User.objects.filter(email=email).exists():
-            # Same response shape as a new account, so the endpoint cannot be used to
-            # discover which emails are registered. The owner gets a notice instead.
-            # The notice is queued (like the verification email) and the password is hashed
-            # anyway, so the response time does not reveal which branch ran.
+            # The password is hashed anyway, so the response time does not reveal which
+            # branch ran.
             make_password(data.password)
-            cls._notify_existing_account(email)
-            return User(
-                id=uuid4(),
-                full_name=data.full_name,
-                email=email,
-                country=data.country,
-                role=role,
-            )
+            return cls._existing_account_answer(data, email, role)
 
-        user = User.objects.create_user(
-            email=email,
-            full_name=data.full_name,
-            password=data.password,
-            role=role,
-            country=data.country,
-            email_verified=False,
-        )
+        try:
+            # A savepoint: two sign-ups with the same email at the same moment both pass the
+            # check above, and the database's unique email refuses the second one here.
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    email=email,
+                    full_name=data.full_name,
+                    password=data.password,
+                    role=role,
+                    country=data.country,
+                    email_verified=False,
+                )
+        except IntegrityError:
+            if not User.objects.filter(email=email).exists():
+                raise
+            # create_user already hashed the password, so the timing matches too.
+            return cls._existing_account_answer(data, email, role)
 
         UserProfile.objects.create(
             user=user,
@@ -138,6 +138,23 @@ class RegistrationService:
         EmailVerificationService.send_verification(user)
 
         return user
+
+    @classmethod
+    def _existing_account_answer(cls, data: RegistrationData, email: str, role: Role) -> User:
+        """The answer for an email that already has an account.
+
+        Same response shape as a new account, so the endpoint cannot be used to discover which
+        emails are registered. The owner gets a notice instead, queued like the verification
+        email. The returned user is never saved.
+        """
+        cls._notify_existing_account(email)
+        return User(
+            id=uuid4(),
+            full_name=data.full_name,
+            email=email,
+            country=data.country,
+            role=role,
+        )
 
     @staticmethod
     def _notify_existing_account(email: str) -> None:

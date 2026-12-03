@@ -411,7 +411,7 @@ describe('Navbar', () => {
     })
     expect(screen.getByText('Home page')).toBeInTheDocument()
     expect(screen.queryByText('Sign in page')).not.toBeInTheDocument()
-    expect(authApi.logoutUser).toHaveBeenCalledWith()
+    expect(authApi.logoutUser).toHaveBeenCalledWith('access-token')
     expect(useAuthStore.getState().isAuthenticated).toBe(false)
     expect(screen.getByRole('button', { name: /^log\s*in$/i })).toBeInTheDocument()
   })

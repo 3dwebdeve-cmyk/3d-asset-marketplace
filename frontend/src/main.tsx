@@ -11,6 +11,7 @@ import { installGlobalErrorHandlers } from './lib/errorReporting'
 import { loadCloudflareAnalytics } from './lib/cloudflareAnalytics'
 import { LegalVersionBootstrap } from './components/LegalVersionBootstrap'
 import { StartupPreloader } from './components/ui/Preloader'
+import { useAuthStore } from './store/authStore'
 
 initFrontendSentry()
 installGlobalErrorHandlers()
@@ -26,6 +27,14 @@ const queryClient = new QueryClient({
       refetchOnWindowFocus: false,
     },
   },
+})
+
+// Whenever this tab loses its session (sign-out here or in another tab, or the server ending
+// it), drop every cached answer, so nothing from the old account stays in memory or on screen.
+useAuthStore.subscribe((state, previous) => {
+  if (previous.accessToken && !state.accessToken) {
+    queryClient.clear()
+  }
 })
 
 createRoot(document.getElementById('root')!, reactRootErrorHandlers()).render(

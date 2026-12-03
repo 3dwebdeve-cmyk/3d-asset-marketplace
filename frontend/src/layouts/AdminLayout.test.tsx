@@ -171,7 +171,7 @@ describe('AdminLayout', () => {
     await waitFor(() => {
       expect(screen.getByText('Admin login page')).toBeInTheDocument()
     })
-    expect(authApi.logoutUser).toHaveBeenCalledWith()
+    expect(authApi.logoutUser).toHaveBeenCalledWith('access-token')
     expect(useAuthStore.getState().isAuthenticated).toBe(false)
   })
 })

@@ -4,14 +4,23 @@ import json
 import os
 import subprocess
 import sys
+from types import SimpleNamespace
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
 from django.urls import URLPattern, URLResolver, get_resolver
 from rest_framework.response import Response
 from rest_framework.test import APIRequestFactory
 from rest_framework.views import APIView
 
+from accounts.permissions import IsAdministrator
 from config.test_admin_ip_lock_optout import BASE_ENV
+
+# Administrator sign-in steps that run before anyone is signed in. They are open on purpose and
+# identify the administrator by a signed, short-lived mfa_token instead.
+ADMIN_SIGN_IN_STEPS = frozenset(
+    {"AdminLoginView", "AdminMfaSetupView", "AdminMfaConfirmView", "AdminMfaVerifyView"}
+)
+HANDLER_METHODS = ("get", "post", "put", "patch", "delete")
 
 
 def _api_views():
@@ -50,6 +59,34 @@ class EndpointPermissionTests(SimpleTestCase):
             [],
             "Set permission_classes on these views (AllowAny for public ones).",
         )
+
+    @override_settings(DEBUG=False)  # the schema views open up only in DEBUG
+    def test_every_admin_endpoint_requires_an_administrator(self):
+        missing = []
+        for route, view in _api_views():
+            if not (view.__name__.startswith("Admin") or "admin" in route.lower()):
+                continue
+            if view.__name__ in ADMIN_SIGN_IN_STEPS:
+                continue
+            for method in HANDLER_METHODS:
+                if not hasattr(view, method):
+                    continue
+                instance = view()
+                instance.request = SimpleNamespace(method=method.upper())
+                instance.args, instance.kwargs = (), {}
+                if not any(isinstance(rule, IsAdministrator) for rule in instance.get_permissions()):
+                    missing.append(f"{method.upper()} {route} ({view.__name__})")
+        self.assertEqual(
+            missing,
+            [],
+            "Add IsAdministrator to these admin endpoints (or, for a sign-in step, to "
+            "ADMIN_SIGN_IN_STEPS with a reason).",
+        )
+
+    def test_the_open_admin_sign_in_steps_still_exist(self):
+        # A renamed or removed step must leave this list, so it never excuses a new view.
+        names = {view.__name__ for _route, view in _api_views()}
+        self.assertEqual(ADMIN_SIGN_IN_STEPS - names, set())
 
     def test_an_endpoint_without_a_rule_needs_a_signed_in_user(self):
         class ForgotItsRule(APIView):
