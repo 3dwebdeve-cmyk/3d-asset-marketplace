@@ -358,3 +358,196 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+/* Live pricing workspace. */
+.admin-layout .admin-pricing-page--live {
+  color: #101c3b;
+  background: radial-gradient(ellipse at top, #eaf0ff, #f6f8fe 65%);
+}
+
+.admin-pricing-page--live :is(.admin-pricing__filters, .admin-pricing__results) {
+  min-width: 0;
+  border: 1px solid var(--admin-line);
+  border-radius: 15px;
+  background: #fbfcff;
+  box-shadow: 0 6px 18px rgb(42 74 145 / 9%);
+}
+
+.admin-pricing-page--live .admin-pricing__filters {
+  padding: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+
+.admin-pricing-page--live .admin-pricing__search {
+  position: relative;
+}
+
+.admin-pricing-page--live .admin-pricing__search svg {
+  position: absolute;
+  inset: 50% auto auto 0.7rem;
+  transform: translateY(-50%);
+  color: #50648d;
+  pointer-events: none;
+}
+
+.admin-layout .admin-pricing-page--live .admin-pricing__filters .admin-pricing__search .ui-input {
+  padding-inline-start: 2.2rem;
+}
+
+.admin-layout .admin-pricing-page--live .admin-pricing__selection {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--admin-line);
+}
+
+.admin-layout .admin-pricing-page--live .admin-pricing__list {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.admin-layout .admin-pricing-page--live .admin-table-wrap {
+  padding: 0.7rem;
+}
+
+.admin-layout .admin-pricing-page--live .admin-pricing__table {
+  min-width: 56rem;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.admin-layout .admin-pricing-page--live .admin-pricing__table :is(th, td) {
+  padding: 0.65rem 0.55rem;
+  vertical-align: middle;
+  border-color: var(--admin-line);
+}
+
+.admin-layout .admin-pricing-page--live .admin-pricing__table th {
+  background: #e7efff;
+  white-space: nowrap;
+}
+
+.admin-pricing-page--live .admin-pricing__table th:first-child {
+  border-radius: 9px 0 0 9px;
+}
+
+.admin-pricing-page--live .admin-pricing__table th:last-child {
+  border-radius: 0 9px 9px 0;
+}
+
+.admin-layout .admin-pricing-page--live .admin-pricing__table tbody td {
+  background: transparent;
+}
+
+.admin-layout .admin-pricing-page--live .admin-pricing__table tbody tr.admin-pricing__row--selected td {
+  background: #ebf2ff;
+}
+
+.admin-pricing-page--live .admin-pricing__table input[type='checkbox'] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--admin-accent);
+}
+
+.admin-pricing-page--live .admin-pricing__model {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-pricing__thumbnail {
+  display: grid;
+  flex: none;
+  width: 3.75rem;
+  aspect-ratio: 1;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #edf1f8;
+  color: #50648d;
+}
+
+.admin-pricing__thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.admin-pricing-page--live .admin-pricing__model a {
+  color: #1649ca;
+  font-weight: 650;
+}
+
+.admin-layout .admin-pricing-page--live .admin-pricing__model .home-page__subtitle {
+  margin: 0.15rem 0 0;
+  color: #465b85;
+}
+
+.admin-pricing-page--live .admin-pricing__category {
+  display: inline-block;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  background: #e6eeff;
+  color: #1f459e;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.admin-pricing-page--live .admin-pricing__packages li {
+  padding-inline-start: 0.8rem;
+}
+
+.admin-pricing-page--live .admin-pricing__packages li::before {
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-inline: -0.8rem 0.4rem;
+  border-radius: 50%;
+  background: #567ebd;
+  vertical-align: 0.12em;
+  content: '';
+}
+
+.admin-pricing-page--live .admin-pricing__table td:nth-last-child(2) {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-layout .admin-pricing-page--live .admin-pricing__edit-button {
+  width: auto;
+  min-width: max-content;
+  min-height: 2.25rem;
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  border-color: #9bbcff;
+  border-radius: 8px;
+  background: #edf4ff;
+  color: #124be7;
+}
+
+.admin-layout .admin-pricing-page--live .plugins-pagination,
+.admin-layout .admin-pricing-page--live .plugins-pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-layout .admin-pricing-page--live .plugins-pagination {
+  justify-content: space-between;
+  background: #f5f8ff;
+}
+
+.admin-layout .admin-pricing-page--live .plugins-pagination :is(button, .plugins-pagination__current) {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--admin-line);
+  border-radius: 8px;
+}
+
+.admin-layout .admin-pricing-page--live .plugins-pagination__current {
+  border-color: var(--admin-accent);
+  background: var(--admin-accent);
+  color: #fff;
+}
