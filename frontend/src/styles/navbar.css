@@ -37,7 +37,7 @@
   min-height: 1.5cm;
   height: auto;
   margin: 0 auto;
-  padding: 0.35rem var(--site-gutter);
+  padding: calc(0.35 * var(--site-font-size)) var(--site-gutter);
   box-sizing: border-box;
 }
 
@@ -550,9 +550,6 @@ button.navbar__link {
 
 .navbar--marketplace-home .navbar__inner {
   position: relative;
-  min-height: 1.5cm;
-  height: auto;
-  padding-block: 0.35rem;
   gap: 0.65rem;
 }
 
@@ -995,8 +992,8 @@ button.navbar__link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
+  min-width: calc(2.75 * var(--site-font-size));
+  min-height: calc(2.75 * var(--site-font-size));
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 0.4rem;
@@ -1349,23 +1346,23 @@ button.navbar__link {
   }
 }
 
-/* Keep catalog search beside the brand at compact viewport widths. */
+/* Keep search beside the brand at compact viewport widths. */
 @media (max-width: 1200px) {
-  :is(.navbar--models, .navbar--products, .navbar--plugins) .navbar__inner {
+  .navbar .navbar__inner {
     flex-wrap: nowrap;
   }
 
-  :is(.navbar--models, .navbar--products, .navbar--plugins) .navbar__search {
+  .navbar .navbar__search {
     position: relative;
     order: 0;
     flex: 1 1 0;
   }
 
-  :is(.navbar--models, .navbar--products, .navbar--plugins) .navbar__search-cat {
+  .navbar .navbar__search-cat {
     position: static;
   }
 
-  :is(.navbar--models, .navbar--products, .navbar--plugins) .navbar__search-cat-menu {
+  .navbar .navbar__search-cat-menu {
     width: 100%;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1447,40 +1444,32 @@ button.navbar__link {
 }
 
 @media (max-width: 640px) {
-  :is(.navbar--models, .navbar--products, .navbar--plugins) .navbar__inner {
-    gap: 0.4rem;
-    padding-inline: 0.5rem;
-  }
-
-  :is(.navbar--models, .navbar--products, .navbar--plugins) .navbar__brand-logo {
-    width: clamp(4.25rem, 19vw, 7rem);
+  .navbar .navbar__brand-logo {
+    width: clamp(calc(4.25 * var(--site-font-size)), 19vw, calc(7 * var(--site-font-size)));
     height: auto;
   }
 
-  :is(.navbar--models, .navbar--products, .navbar--plugins) .navbar__search-cat-trigger {
+  .navbar .navbar__search-cat-trigger {
     max-width: 5.75rem;
     padding-inline: 0.3rem;
     font-size: 0.65rem;
   }
 
-  :is(.navbar--models, .navbar--products, .navbar--plugins) .navbar__search-input {
+  .navbar .navbar__search-input {
     padding-inline: 0.3rem;
     font-size: 0.8rem;
   }
 
-  :is(.navbar--models, .navbar--products, .navbar--plugins) .navbar__search-submit {
+  .navbar .navbar__search-submit {
     flex-basis: 1.75rem;
     padding-inline: 0.25rem;
   }
 
-  :is(.navbar--models, .navbar--products, .navbar--plugins) .navbar__search-cat-menu {
+  .navbar .navbar__search-cat-menu {
     grid-template-columns: minmax(0, 1fr);
     padding: 0.5rem;
   }
 
-  :is(.navbar--models, .navbar--products, .navbar--plugins) .navbar__toolbar {
-    gap: 0.25rem;
-  }
 }
 
 /* Preserve the navbar's original type scale while page content stays compact. */
@@ -1529,11 +1518,6 @@ button.navbar__link {
   .navbar:not(.navbar--marketplace-home) .navbar__start {
     order: 1;
     gap: 1.4rem;
-  }
-
-  .navbar:not(.navbar--marketplace-home) .navbar__brand-logo {
-    height: clamp(23.25px, calc(0.44vw + 21.7px), 29.45px);
-    max-width: clamp(142.5px, calc(2.66vw + 133px), 180.5px);
   }
 
   .navbar:not(.navbar--marketplace-home) .navbar__explore-trigger {
@@ -1649,18 +1633,16 @@ button.navbar__link {
   }
 }
 
-/* Phones, top bar with the search box (3D models, plugins and other inner pages):
-   a slimmer bar, and the category dropdown spans the whole header so both
-   columns fit on screen at once. The home page top bar is not affected. */
+/* Share compact phone dimensions across public pages. */
 @media (max-width: 640px) {
-  .navbar:not(.navbar--marketplace-home) .navbar__inner {
+  .navbar .navbar__inner {
     position: relative;
     min-height: 0;
-    padding-block: 0.45rem;
-    gap: 0.4rem;
+    padding: calc(0.45 * var(--site-font-size)) calc(0.5 * var(--site-font-size));
+    gap: calc(0.4 * var(--site-font-size));
   }
 
-  .navbar:not(.navbar--marketplace-home) .navbar__brand-logo {
+  .navbar .navbar__brand-logo {
     height: 18px;
     max-width: 104px;
   }
@@ -1703,15 +1685,16 @@ button.navbar__link {
     height: 13px;
   }
 
-  .navbar:not(.navbar--marketplace-home) .navbar__toolbar {
+  .navbar .navbar__toolbar {
     gap: 0.3rem;
   }
 
-  .navbar:not(.navbar--marketplace-home) .navbar__menu-button {
-    width: 2.15rem;
-    height: 2.15rem;
-    min-width: 2.15rem;
-    min-height: 2.15rem;
+  .navbar .navbar__menu-button {
+    --menu-button-size: calc(2.15 * var(--site-font-size));
+    width: var(--menu-button-size);
+    height: var(--menu-button-size);
+    min-width: var(--menu-button-size);
+    min-height: var(--menu-button-size);
   }
 
   .navbar:not(.navbar--marketplace-home) .navbar__search-cat-menu.navbar__category-picker {

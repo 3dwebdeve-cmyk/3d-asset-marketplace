@@ -31,7 +31,6 @@ export function Navbar() {
   const currentPath = location.pathname.toLowerCase()
   const isPluginsRoute = currentPath.startsWith('/plugins')
   const isModelsRoute = currentPath.startsWith('/3d-models')
-  const isProductRoute = currentPath === '/products' || currentPath.startsWith('/products/')
   // `/` is the canonical marketplace home. Keep the branded nav on `/home`
   // too so the header does not flash before that legacy route redirects.
   const isMarketplaceHome = currentPath === '/' || currentPath === '/home'
@@ -290,7 +289,7 @@ export function Navbar() {
 
   return (
     <header
-      className={`navbar${isMarketplaceHeader ? ' navbar--marketplace-home' : ''}${isModelsRoute ? ' navbar--models' : ''}${isProductRoute ? ' navbar--products' : ''}${isPluginsRoute ? ' navbar--plugins' : ''}${mobileNavOpen ? ' navbar--mobile-open' : ''
+      className={`navbar${isMarketplaceHeader ? ' navbar--marketplace-home' : ''}${mobileNavOpen ? ' navbar--mobile-open' : ''
         }`}
     >
       <nav className="navbar__inner" aria-label="Main">
