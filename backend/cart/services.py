@@ -4,7 +4,7 @@ Cart pricing policy (v1):
   one model, priced by that package's effective price (the running sale price, else the
   price; an ended sale is ignored). Plugins: discount_price if set else price.
 - All variations (BUNDLE_KIND) is one line for every package the buyer does not own yet, at
-  BUNDLE_DISCOUNT_PERCENT off, priced by products.packages.bundle_quote. It replaces the
+  the model's bundle_discount_percent off, priced by products.packages.bundle_quote. It replaces the
   model's single-package lines in the cart, and a single package replaces it.
 - Prices are NOT snapshotted in the cart; checkout snapshots purchase_price
   on OrderItem via OrderService.create() / OrderService.create_from_cart().
@@ -318,7 +318,12 @@ class CartService:
             if package_kind not in LINE_KINDS:
                 raise CartError("Choose a package of this model.", field="package_kind")
             if package_kind == BUNDLE_KIND:
-                quote = bundle_quote(product.files.all(), owned, now=timezone.now())
+                quote = bundle_quote(
+                    product.files.all(),
+                    owned,
+                    now=timezone.now(),
+                    percent=product.bundle_discount_percent,
+                )
                 if not quote.eligible:
                     raise CartError(
                         f"All variations is not available for this model: {quote.reason}",
@@ -433,7 +438,9 @@ class CartService:
     @classmethod
     def _bundle_snapshot(cls, product: Product, owned: frozenset[str], *, now) -> dict[str, Any]:
         """The All variations line: the packages the buyer does not own, at the bundle price."""
-        quote = bundle_quote(product.files.all(), owned, now=now)
+        quote = bundle_quote(
+            product.files.all(), owned, now=now, percent=product.bundle_discount_percent
+        )
         return {
             "name": product.name,
             "title": line_title(product.name, BUNDLE_KIND),
