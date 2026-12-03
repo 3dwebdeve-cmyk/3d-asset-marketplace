@@ -103,6 +103,9 @@ MIDDLEWARE = [
     'config.admin_lock.DjangoAdminLockMiddleware',
     'django.middleware.csp.ContentSecurityPolicyMiddleware',
     'corsheaders.middleware.CorsMiddleware',
+    # Before anything reads the body: DRF parses JSON without Django's size check.
+    # Inside the edge, admin lock, CSP and CORS layers so a 413 still gets their headers.
+    'config.body_limit.BodySizeLimitMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
