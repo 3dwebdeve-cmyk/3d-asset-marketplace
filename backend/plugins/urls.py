@@ -14,6 +14,7 @@ from plugins.views import (
     AdminPluginImageDetailView,
     AdminPluginImageUploadView,
     AdminPluginListCreateView,
+    AdminPluginPurgeView,
     PluginCategoryDetailView,
     PluginCategoryListView,
     PluginDetailView,
@@ -63,6 +64,11 @@ admin_urlpatterns = [
         "<uuid:plugin_id>/requeue/",
         AdminPluginRequeueView.as_view(),
         name="admin-plugin-requeue",
+    ),
+    path(
+        "<uuid:plugin_id>/purge/",
+        AdminPluginPurgeView.as_view(),
+        name="admin-plugin-purge",
     ),
     path(
         "<uuid:plugin_id>/images/",

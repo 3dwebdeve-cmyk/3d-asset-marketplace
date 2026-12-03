@@ -7,6 +7,7 @@ import {
   createAdminPlugin,
   listAllAdminPluginCategories,
   listAdminPlugins,
+  purgeAdminPlugin,
 } from '../../api/pluginsApi'
 import { AdminIcon } from '../../components/admin/AdminIcon'
 import '../../styles/admin-plugins.css'
@@ -25,6 +26,9 @@ import type {
   PluginStatus,
 } from '../../types/plugin'
 import { isLivePluginUpdate } from '../../types/plugin'
+
+const PLUGIN_PURGE_CONFIRMATION =
+  'Delete this plugin permanently? Its records and all of its files are erased from the website and storage. This cannot be undone.'
 
 const emptyCreateForm: AdminPluginCreatePayload = {
   category_id: '',
@@ -73,6 +77,7 @@ export function AdminPluginsPage() {
   const [showCreate, setShowCreate] = useState(false)
   const [createForm, setCreateForm] = useState<AdminPluginCreatePayload>(emptyCreateForm)
   const [createError, setCreateError] = useState<string | null>(null)
+  const [purgeError, setPurgeError] = useState<string | null>(null)
   const debouncedSearch = useDebouncedValue(search)
 
   const pluginsQuery = useQuery({
@@ -118,6 +123,16 @@ export function AdminPluginsPage() {
       navigate('/console', { replace: true })
     },
     onError: (error) => setCreateError(getApiErrorMessage(error, 'Could not create plugin.')),
+  })
+
+  const purgeMutation = useMutation({
+    mutationFn: (pluginId: string) => purgeAdminPlugin(pluginId),
+    onSuccess: async () => {
+      setPurgeError(null)
+      toast.success('Plugin deleted permanently.')
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'plugins'] })
+    },
+    onError: (error) => setPurgeError(getApiErrorMessage(error, 'Could not delete the plugin. Please try again.')),
   })
 
   const onSubmit = (event: FormEvent) => {
@@ -313,6 +328,7 @@ export function AdminPluginsPage() {
           />
         ) : (
           <div className="plugins-table-panel">
+            {purgeError ? <Alert variant="error" message={purgeError} /> : null}
             <div className="admin-table-wrap">
               <table className="admin-table">
                 <thead><tr><th>Plugin</th><th>Category</th><th>Version</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
@@ -328,6 +344,24 @@ export function AdminPluginsPage() {
                       <td><span className="plugins-category">{plugin.category.name}</span></td><td>{plugin.version}</td>
                       <td>{plugin.currency} {plugin.price}</td><td><span className={`plugins-status plugins-status--${plugin.status}`}><AdminIcon name={plugin.status === 'published' ? 'check' : plugin.status === 'archived' ? 'archive' : 'clock'} size={16} />{plugin.status.replace('_', ' ')}</span>{isLivePluginUpdate(plugin) ? <span className="admin-live-update-badge">Update to a live plugin</span> : null}</td>
                       <td><div className="plugins-row-actions"><Link className="plugins-manage" to={`/console/plugins/${plugin.id}`}><AdminIcon name="settings" size={19} />Manage</Link>
+                        {plugin.status === 'archived' ? (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            className="plugins-delete"
+                            disabled={purgeMutation.isPending}
+                            isLoading={purgeMutation.isPending && purgeMutation.variables === plugin.id}
+                            aria-label={`Delete ${plugin.name} permanently`}
+                            onClick={() => {
+                              if (window.confirm(PLUGIN_PURGE_CONFIRMATION)) {
+                                setPurgeError(null)
+                                purgeMutation.mutate(plugin.id)
+                              }
+                            }}
+                          >
+                            <AdminIcon name="trash" size={15} /> Delete
+                          </Button>
+                        ) : null}
                         <details className="plugins-more"><summary aria-label={`More actions for ${plugin.name}`}><span aria-hidden="true">&#8942;</span></summary><div className="plugins-more__menu"><Link to={`/console/plugins/${plugin.id}`}>Edit plugin</Link><button type="button" onClick={(event) => { setCategoryId(plugin.category.id); resetPage(); event.currentTarget.closest('details')?.removeAttribute('open') }}>Show this category</button></div></details>
                       </div></td>
                     </tr>

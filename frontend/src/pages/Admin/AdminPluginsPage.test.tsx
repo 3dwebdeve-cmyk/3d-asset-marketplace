@@ -18,6 +18,7 @@ vi.mock('../../api/pluginsApi', async () => {
     listAdminPluginCategories: vi.fn(),
     listAllAdminPluginCategories: vi.fn(),
     createAdminPlugin: vi.fn(),
+    purgeAdminPlugin: vi.fn(),
   }
 })
 
@@ -133,5 +134,60 @@ describe('AdminPluginsPage', () => {
       expect.objectContaining({ name: 'Render Tools', price: '15.00' }),
     )
     expect(await screen.findByText('Admin Dashboard')).toBeInTheDocument()
+  })
+
+  it('shows Delete only on archived plugins', async () => {
+    renderPage()
+    expect(await screen.findByText('Mesh Toolkit')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete Mesh Toolkit permanently' })).not.toBeInTheDocument()
+  })
+
+  describe('permanent delete of an archived plugin', () => {
+    const archived = { ...plugin, status: 'archived' as const }
+
+    beforeEach(() => {
+      vi.mocked(pluginsApi.listAdminPlugins).mockResolvedValue({
+        count: 1,
+        next: null,
+        previous: null,
+        results: [archived],
+      })
+    })
+
+    it('deletes after confirmation and drops the row', async () => {
+      vi.mocked(pluginsApi.purgeAdminPlugin).mockImplementation(async () => {
+        vi.mocked(pluginsApi.listAdminPlugins).mockResolvedValue({
+          count: 0,
+          next: null,
+          previous: null,
+          results: [],
+        })
+      })
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+      renderPage()
+      const button = await screen.findByRole('button', { name: 'Delete Mesh Toolkit permanently' })
+      expect(button).toHaveTextContent('Delete')
+      await userEvent.click(button)
+      expect(confirm).toHaveBeenCalled()
+      expect(pluginsApi.purgeAdminPlugin).toHaveBeenCalledWith(pluginId)
+      await waitFor(() => expect(screen.queryByText('Mesh Toolkit')).not.toBeInTheDocument())
+    })
+
+    it('does nothing when the confirmation is cancelled', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(false)
+      renderPage()
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete Mesh Toolkit permanently' }))
+      expect(pluginsApi.purgeAdminPlugin).not.toHaveBeenCalled()
+      expect(screen.getByText('Mesh Toolkit')).toBeInTheDocument()
+    })
+
+    it('reports a refused delete and keeps the row', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true)
+      vi.mocked(pluginsApi.purgeAdminPlugin).mockRejectedValue(new Error('Failed'))
+      renderPage()
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete Mesh Toolkit permanently' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete the plugin. Please try again.')
+      expect(screen.getByText('Mesh Toolkit')).toBeInTheDocument()
+    })
   })
 })
