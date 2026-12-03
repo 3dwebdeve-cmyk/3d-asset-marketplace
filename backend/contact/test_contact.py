@@ -116,6 +116,38 @@ class ContactSubmissionAPITests(APITestCase):
         self.assertIn(self.valid_payload["subject"], email.subject)
         self.assertIn(self.valid_payload["message"], email.body)
 
+    @override_settings(
+        CONTACT_SMTP_HOST="smtp.gmail.com",
+        CONTACT_SMTP_PORT=587,
+        CONTACT_SMTP_USER="studio.enquiries@gmail.com",
+        CONTACT_SMTP_PASSWORD="abcdefghijklmnop",
+    )
+    @patch("django.core.mail.backends.smtp.EmailBackend.send_messages", autospec=True, return_value=1)
+    def test_enquiry_goes_through_its_own_account_when_set(self, send_messages) -> None:
+        response = self.client.post(self.url, self.valid_payload, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(send_messages.call_count, 1)
+        backend, messages = send_messages.call_args.args
+        self.assertEqual((backend.host, backend.port), ("smtp.gmail.com", 587))
+        self.assertEqual(backend.username, "studio.enquiries@gmail.com")
+        self.assertTrue(backend.use_tls)
+        enquiry = messages[0]
+        self.assertEqual(enquiry.to, ["admin-inbox@example.com"])
+        self.assertEqual(enquiry.from_email, "AssetHive3D enquiries <studio.enquiries@gmail.com>")
+        self.assertEqual(enquiry.reply_to, ["alex@example.com"])  # Reply answers the visitor
+        # Only the visitor's confirmation uses the main email service.
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["alex@example.com"])
+
+    @override_settings(CONTACT_SMTP_USER="studio.enquiries@gmail.com", CONTACT_SMTP_PASSWORD="")
+    def test_enquiry_uses_main_service_without_a_full_account(self) -> None:
+        response = self.client.post(self.url, self.valid_payload, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(mail.outbox[0].to, ["admin-inbox@example.com"])
+
     def test_honeypot_filled_returns_200_without_email(self) -> None:
         payload = {**self.valid_payload, "website": "https://spam.example"}
         response = self.client.post(self.url, payload, format="json")

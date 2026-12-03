@@ -101,6 +101,31 @@ class ContactService:
                 return recipients
         return cls._active_administrator_emails()
 
+    @staticmethod
+    def _team_mail_account():
+        """The enquiry's own mail account (CONTACT_SMTP_*), or (None, None) for the main service.
+
+        Gmail only sends as the signed-in address, so that address is the sender; the visitor
+        stays in Reply-To, so pressing Reply still answers them.
+        """
+        user = getattr(settings, "CONTACT_SMTP_USER", "")
+        password = getattr(settings, "CONTACT_SMTP_PASSWORD", "")
+        if not (user and password):
+            return None, None
+        from django.core.mail import get_connection
+
+        connection = get_connection(
+            "django.core.mail.backends.smtp.EmailBackend",
+            host=settings.CONTACT_SMTP_HOST,
+            port=settings.CONTACT_SMTP_PORT,
+            username=user,
+            password=password,
+            use_tls=settings.CONTACT_SMTP_PORT != 465,
+            use_ssl=settings.CONTACT_SMTP_PORT == 465,
+            timeout=30,
+        )
+        return connection, f"AssetHive3D enquiries <{user}>"
+
     @classmethod
     def _active_administrator_emails(cls) -> list[str]:
         emails: list[str] = []
@@ -205,11 +230,14 @@ class ContactService:
             related_object_type="contact",
             subject=subject,
         )
+        connection, from_email = cls._team_mail_account()
         try:
             send_text_mail(
                 subject=subject,
                 body=body,
                 recipients=recipients,
+                from_email=from_email,
+                connection=connection,
                 html_body=render_to_string("contact/emails/submission.html", {
                     "sender_name": safe_name, "sender_email": safe_email,
                     "subject": safe_subject, "message": data.message.strip(),
@@ -224,6 +252,7 @@ class ContactService:
             raise
         MailLogService.mark_sent(log_id)
         logger.info(
-            "contact_form_email_sent recipient_count=%s",
+            "contact_form_email_sent recipient_count=%s via=%s",
             len(recipients),
+            "own_account" if connection is not None else "main_service",
         )
