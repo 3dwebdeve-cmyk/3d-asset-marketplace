@@ -1,5 +1,6 @@
 import { PLUGINS_SEO } from '../../lib/seoPages'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { CatalogSort, CATALOG_SORT_OPTIONS } from '../../components/ui/CatalogSort'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
@@ -51,6 +52,10 @@ async function loadPluginCatalog(params: {
 
   return { plugins }
 }
+
+const PLUGIN_SORT_OPTIONS = CATALOG_SORT_OPTIONS.filter(
+  (option) => option.value !== '-total_downloads' && option.value !== '-review_count',
+)
 
 export function PluginsBrowsePage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -421,21 +426,7 @@ export function PluginsBrowsePage() {
               Plugin
             </p>
             <div className="plugins-browse-toolbar__controls">
-              <label className="plugins-browse-toolbar__sort" htmlFor="plugin-sort-select">
-                <span>Sort by:</span>
-                <select
-                  id="plugin-sort-select"
-                  value={sortOrdering}
-                  onChange={(e) => handleSortChange(e.target.value as PluginOrdering)}
-                  className="plugins-filters__select plugins-filters__select--compact"
-                >
-                  <option value="-created_at">Newest First</option>
-                  <option value="price">Price: Low to High</option>
-                  <option value="-price">Price: High to Low</option>
-                  <option value="name">Name: A to Z</option>
-                  <option value="-name">Name: Z to A</option>
-                </select>
-              </label>
+              <CatalogSort options={PLUGIN_SORT_OPTIONS} value={sortOrdering} onChange={handleSortChange} />
             </div>
           </div>
 
