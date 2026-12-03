@@ -51,8 +51,8 @@ class Command(BaseCommand):
             "--require-sentry",
             action="store_true",
             help=(
-                "Treat SENTRY_DSN as blocking "
-                "(always on for --profile production)."
+                "Treat SENTRY_DSN as blocking. Off by default on every "
+                "profile: the site's own monitoring sends alerts."
             ),
         )
 
