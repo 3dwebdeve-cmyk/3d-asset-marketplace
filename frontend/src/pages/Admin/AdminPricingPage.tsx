@@ -392,7 +392,7 @@ export function AdminPricingPage() {
   const canPublish = tab === 'waiting' && calculation !== null && (summary?.priced ?? 0) > 0
 
   return (
-    <main className="dashboard-page admin-pricing-page">
+    <main className={`dashboard-page admin-pricing-page${tab === 'live' ? ' admin-pricing-page--live' : ''}`}>
       <section className="dashboard-card dashboard-card--wide" aria-labelledby="admin-pricing-title">
         <header className="admin-pricing__heading">
           <span className="admin-pricing__heading-icon"><AdminIcon name="tag" size={30} /></span>
@@ -476,11 +476,14 @@ export function AdminPricingPage() {
             </select>
           </FormField>
           <FormField id="pricing-search" label="Search name or model ID">
-            <Input
-              id="pricing-search"
-              value={searchInput}
-              onChange={(event) => { setSearchInput(event.target.value); resetPage() }}
-            />
+            <div className="admin-pricing__search">
+              {tab === 'live' ? <AdminIcon name="search" size={17} /> : null}
+              <Input
+                id="pricing-search"
+                value={searchInput}
+                onChange={(event) => { setSearchInput(event.target.value); resetPage() }}
+              />
+            </div>
           </FormField>
           <FormField id="pricing-batch" label="Upload batch">
             <select
@@ -604,6 +607,7 @@ export function AdminPricingPage() {
                         <th scope="col">Hours</th>
                         <th scope="col">Variations and prices</th>
                         <th scope="col">From</th>
+                        {tab === 'live' ? <th scope="col" aria-label="Actions" /> : null}
                       </tr>
                     </thead>
                     <tbody>
@@ -618,16 +622,25 @@ export function AdminPricingPage() {
                             />
                           </td>
                           <td>
-                            <Link to={`/console/products/${row.id}`}>{row.name}</Link>
-                            <div className="home-page__subtitle">{row.sku ?? '—'}</div>
-                            {row.pending_update ? <span className="admin-live-update-badge">Update in QA</span> : null}
-                            {row.sale ? (
-                              <span className="admin-live-update-badge">
-                                {row.sale.status === 'running' ? 'On sale' : 'Sale scheduled'}: {row.sale.name} −{row.sale.percent}%
-                              </span>
-                            ) : null}
+                            <div className="admin-pricing__model">
+                              {tab === 'live' ? (
+                                <span className="admin-pricing__thumbnail">
+                                  {row.thumbnail ? <img src={row.thumbnail} alt="" loading="lazy" /> : <AdminIcon name="box" size={24} />}
+                                </span>
+                              ) : null}
+                              <div>
+                                <Link to={`/console/products/${row.id}`}>{row.name}</Link>
+                                <div className="home-page__subtitle">{row.sku ?? '—'}</div>
+                                {row.pending_update ? <span className="admin-live-update-badge">Update in QA</span> : null}
+                                {row.sale ? (
+                                  <span className="admin-live-update-badge">
+                                    {row.sale.status === 'running' ? 'On sale' : 'Sale scheduled'}: {row.sale.name} −{row.sale.percent}%
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
                           </td>
-                          <td>{row.category.name}</td>
+                          <td><span className="admin-pricing__category">{row.category.name}</span></td>
                           <td>{row.polygon_count?.toLocaleString() ?? '—'}</td>
                           <td>
                             {tab === 'waiting' ? (
@@ -647,27 +660,29 @@ export function AdminPricingPage() {
                             {openEditorId === row.id ? (
                               <LivePriceEditor row={row} onClose={() => setEditingId(null)} onSaved={refreshLists} />
                             ) : (
-                              <>
-                                <PackagePrices
-                                  packages={row.packages}
-                                  calculated={calculatedById.get(row.id)}
-                                />
-                                {tab === 'live' && row.packages.length > 0 ? (
-                                  <Button
-                                    type="button"
-                                    variant="secondary"
-                                    className="admin-pricing__edit-button"
-                                    aria-label={`Edit prices of ${row.name}`}
-                                    disabled={openEditorId !== null}
-                                    onClick={() => setEditingId(row.id)}
-                                  >
-                                    Edit prices
-                                  </Button>
-                                ) : null}
-                              </>
+                              <PackagePrices
+                                packages={row.packages}
+                                calculated={calculatedById.get(row.id)}
+                              />
                             )}
                           </td>
                           <td>{Number(row.price) > 0 ? money(row.buyer_pays) : <em>Not set</em>}</td>
+                          {tab === 'live' ? (
+                            <td>
+                              {openEditorId !== row.id && row.packages.length > 0 ? (
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  className="admin-pricing__edit-button"
+                                  aria-label={`Edit prices of ${row.name}`}
+                                  disabled={openEditorId !== null}
+                                  onClick={() => setEditingId(row.id)}
+                                >
+                                  Edit prices
+                                </Button>
+                              ) : null}
+                            </td>
+                          ) : null}
                         </tr>
                       ))}
                     </tbody>
