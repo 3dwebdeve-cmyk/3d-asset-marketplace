@@ -12,6 +12,7 @@ import urllib.request
 from io import BytesIO
 from typing import NamedTuple
 
+from django.conf import settings
 from PIL import Image, ImageStat, UnidentifiedImageError
 
 # Sampling works on a small copy, so a full-size render costs little to read.
@@ -64,9 +65,24 @@ def sample_side_colours(data: bytes) -> SideSample | None:
     return SideSample(_to_muted_hex(tuple(left)), _to_muted_hex(tuple(right)), round(aspect_ratio, 4))
 
 
+def _own_media_hosts() -> set[str]:
+    """Host names of the public bucket: its address now, and the old one while addresses move."""
+    hosts = set()
+    for base in (settings.R2_PUBLIC_BASE_URL, getattr(settings, "R2_PUBLIC_BASE_URL_PREVIOUS", "")):
+        host = urllib.parse.urlsplit(str(base or "")).hostname
+        if host:
+            hosts.add(host.lower())
+    return hosts
+
+
 def fetch_side_colours(url: str) -> SideSample | None:
-    """Download a public https image and sample it. Best-effort: any failure returns None."""
-    if urllib.parse.urlsplit(url).scheme != "https":
+    """Download one of our public https images and sample it. Best-effort: any failure returns None.
+
+    Only the public bucket's own host is fetched, so a stored address can never make the server
+    request another site or an internal address (SSRF).
+    """
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != "https" or (parts.hostname or "").lower() not in _own_media_hosts():
         return None
     # Cloudflare-hosted buckets (r2.dev) answer 403 to urllib's default "Python-urllib" agent,
     # which left every sampled image with no colours, so identify ourselves explicitly.
