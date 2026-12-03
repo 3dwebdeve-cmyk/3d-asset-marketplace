@@ -630,7 +630,9 @@ REST_FRAMEWORK = {
         "admin_review_write": "60/min",
         "download": "30/min",
         "license_verify": "30/min",
-        "contact_form": "5/hour",
+        # Only sent enquiries count (accounts.throttles.AcceptedOnlyThrottleMixin).
+        "contact_form": "20/hour",  # per network address; offices share one
+        "contact_form_email": "5/hour",  # per email address typed in the form
         "category_click": "60/min",
         "funnel_event": "60/min",
         "payment_checkout": "10/min",

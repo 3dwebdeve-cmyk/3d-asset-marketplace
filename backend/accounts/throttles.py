@@ -195,8 +195,45 @@ class DownloadRateThrottle(UserRateThrottle):
     scope = "download"
 
 
-class ContactFormRateThrottle(IPRateThrottle):
+class AcceptedOnlyThrottleMixin:
+    """Check the limit on every request, but count only requests the view accepted.
+
+    The view calls ``record()`` once it has taken the request, so a visitor fixing a
+    validation error (bad email, file too large) does not use up their tries.
+    """
+
+    def allow_request(self, request, view) -> bool:
+        self.key = None
+        if self.rate is None:
+            return True
+        self.key = self.get_cache_key(request, view)
+        if self.key is None:
+            return True
+        self.history = self.cache.get(self.key, [])
+        self.now = self.timer()
+        while self.history and self.history[-1] <= self.now - self.duration:
+            self.history.pop()
+        if len(self.history) >= self.num_requests:
+            return self.throttle_failure()
+        return True
+
+    def record(self) -> None:
+        if getattr(self, "key", None) is None:
+            return
+        self.history.insert(0, self.now)
+        self.cache.set(self.key, self.history, self.duration)
+
+
+class ContactFormRateThrottle(AcceptedOnlyThrottleMixin, IPRateThrottle):
+    """Sent enquiries per network address. Generous: offices and mobile networks share one."""
+
     scope = "contact_form"
+
+
+class ContactFormEmailRateThrottle(AcceptedOnlyThrottleMixin, EmailScopedRateThrottle):
+    """Sent enquiries per email address typed in the form."""
+
+    scope = "contact_form_email"
 
 
 class CategoryClickRateThrottle(IPRateThrottle):
