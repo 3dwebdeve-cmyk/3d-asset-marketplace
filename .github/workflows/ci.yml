@@ -55,6 +55,8 @@ jobs:
         run: |
           pip install pip-audit
           pip-audit -r requirements.txt
+          # The uploader exe ships with these packages too.
+          pip-audit -r ../uploader/requirements.txt
       - name: Static security scan (bandit)
         # Fails on medium or high findings, and also when any file could not be
         # scanned: bandit exits 0 after skipping files it fails to parse.
