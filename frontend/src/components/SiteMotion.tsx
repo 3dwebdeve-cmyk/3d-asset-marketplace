@@ -1,7 +1,13 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
+const SECTION_TARGETS = [
+  '.browse-rail-section', '.about-who', '.about-mission', '.about-offer',
+  '.about-trust', '.studio-capabilities', '.studio-benefits',
+].join(',')
+
 const REVEAL_TARGETS = [
+  SECTION_TARGETS,
   '.browse-category-card', '.product-card', '.plugin-card', '.browse-service-card',
   '.hub-offer__card', '.custom-projects-process__steps > li', '.about-who-card',
   '.about-offer-card', '.auth-card', '.dashboard-card', '.enquiry-form-card',
@@ -29,13 +35,15 @@ export function SiteMotion() {
           if (!entry.isIntersecting) continue
           observer.unobserve(entry.target)
           if (entry.target.closest('[inert], [data-rail-copy]') || !entry.target.animate) continue
+          const isSection = entry.target.matches(SECTION_TARGETS)
+          if (isSection && entry.target.matches(':focus-within')) continue
           const animation = entry.target.animate([
-            { opacity: 0.8, translate: '0 8px' },
+            { opacity: isSection ? 0.45 : 0.78, translate: isSection ? '0 28px' : '0 12px' },
             { opacity: 1, translate: '0 0' },
           ], {
-            duration: 650,
-            delay: Math.min(index++, 3) * 25,
-            easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+            duration: isSection ? 850 : 720,
+            delay: isSection ? 0 : Math.min(index++, 3) * 30,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
             fill: 'backwards',
           })
           animations.add(animation)

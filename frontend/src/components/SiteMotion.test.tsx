@@ -36,7 +36,7 @@ function setup(reduced = false) {
   Object.defineProperty(card, 'animate', { configurable: true, value: animate })
   return {
     ...view, card, observe, unobserve, disconnect, animate, cancel, preference,
-    intersect: () => notify([{ target: card, isIntersecting: true } as IntersectionObserverEntry], observer as unknown as IntersectionObserver),
+    intersect: (target = card) => notify([{ target, isIntersecting: true } as IntersectionObserverEntry], observer as unknown as IntersectionObserver),
     changePreference: () => listeners.forEach((listener) => listener()),
   }
 }
@@ -62,6 +62,23 @@ describe('SiteMotion', () => {
     view.container.querySelector('.app-shell')!.append(fresh, copy)
     await waitFor(() => expect(view.observe).toHaveBeenCalledWith(fresh))
     expect(view.observe).not.toHaveBeenCalledWith(copy)
+  })
+
+  it('reveals a storefront section when it enters the viewport', async () => {
+    const view = setup()
+    const section = document.createElement('section')
+    section.className = 'browse-rail-section'
+    const animate = vi.fn(() => ({ cancel: vi.fn(), onfinish: null }))
+    Object.defineProperty(section, 'animate', { value: animate })
+    view.container.querySelector('.app-shell')!.append(section)
+
+    await waitFor(() => expect(view.observe).toHaveBeenCalledWith(section))
+    view.intersect(section)
+
+    expect(animate).toHaveBeenCalledWith(
+      expect.arrayContaining([expect.objectContaining({ translate: '0 28px' })]),
+      expect.objectContaining({ duration: 850 }),
+    )
   })
 
   it('keeps all content visible without animation when reduced motion is enabled', () => {
