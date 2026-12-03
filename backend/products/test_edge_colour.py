@@ -1,7 +1,7 @@
 from io import BytesIO
 from unittest import mock
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
 from PIL import Image, ImageDraw
 
 from products.edge_colour import FETCH_USER_AGENT, fetch_side_colours, sample_side_colours
@@ -54,17 +54,33 @@ class SampleSideColoursTests(SimpleTestCase):
         assert sample_side_colours(b"") is None
 
 
+class _Response(BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+@override_settings(
+    R2_PUBLIC_BASE_URL="https://media.example.com",
+    R2_PUBLIC_BASE_URL_PREVIOUS="https://pub-x.r2.dev",
+)
 class FetchSideColoursTests(SimpleTestCase):
+    def _fetch(self, url: str):
+        """Fetch with the network replaced; returns (sample, requested urls)."""
+        requested = []
+
+        def fake_urlopen(request, timeout):
+            requested.append(request.full_url)
+            return _Response(_png(200, 400, lambda canvas, width, height: None))
+
+        with mock.patch("products.edge_colour.urllib.request.urlopen", fake_urlopen):
+            return fetch_side_colours(url), requested
+
     def test_download_sends_an_explicit_user_agent(self) -> None:
         # Cloudflare r2.dev refuses urllib's default agent with a 403.
         seen = {}
-
-        class _Response(BytesIO):
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *exc):
-                return False
 
         def fake_urlopen(request, timeout):
             seen["agent"] = request.get_header("User-agent")
@@ -76,8 +92,31 @@ class FetchSideColoursTests(SimpleTestCase):
         assert seen["agent"] == FETCH_USER_AGENT
         assert sample is not None and sample.aspect_ratio == 0.5
 
+    def test_the_public_bucket_host_is_fetched(self) -> None:
+        sample, requested = self._fetch("https://media.example.com/models/A/render.png")
+        assert requested == ["https://media.example.com/models/A/render.png"]
+        assert sample is not None
+
     def test_non_https_urls_are_not_fetched(self) -> None:
-        assert fetch_side_colours("http://example.com/render.png") is None
+        assert self._fetch("http://media.example.com/render.png") == (None, [])
+
+    def test_other_hosts_are_never_requested(self) -> None:
+        for url in (
+            "https://example.com/render.png",
+            "https://169.254.169.254/latest/meta-data/",
+            "https://127.0.0.1/render.png",
+            "https://localhost/render.png",
+            # Look-alikes of the real host.
+            "https://media.example.com.attacker.test/render.png",
+            "https://attacker.test/media.example.com/render.png",
+            "https://media.example.com@attacker.test/render.png",
+        ):
+            with self.subTest(url=url):
+                assert self._fetch(url) == (None, [])
+
+    @override_settings(R2_PUBLIC_BASE_URL="", R2_PUBLIC_BASE_URL_PREVIOUS="")
+    def test_nothing_is_fetched_without_a_public_bucket(self) -> None:
+        assert self._fetch("https://media.example.com/render.png") == (None, [])
 
 
 class ProductImageEdgeColoursSerializerTests(SimpleTestCase):
