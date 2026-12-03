@@ -8,7 +8,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from accounts.models import Role, User
-from accounts.throttles import ContactFormRateThrottle
+from accounts.throttles import ContactFormEmailRateThrottle, ContactFormRateThrottle
 from contact.services import ContactService, ContactSubmissionData
 
 
@@ -206,6 +206,48 @@ class ContactSubmissionAPITests(APITestCase):
 
         self.assertEqual(first.status_code, status.HTTP_200_OK)
         self.assertEqual(second.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+    @patch.object(ContactFormRateThrottle, "rate", "2/hour", create=True)
+    def test_rejected_attempts_do_not_use_up_tries(self) -> None:
+        for _ in range(5):  # a visitor fixing mistakes
+            bad = self.client.post(self.url, {**self.valid_payload, "email": "not-an-email"}, format="json")
+            self.assertEqual(bad.status_code, status.HTTP_400_BAD_REQUEST)
+
+        first = self.client.post(self.url, self.valid_payload, format="json")
+        second = self.client.post(self.url, {**self.valid_payload, "email": "sam@example.com"}, format="json")
+        third = self.client.post(self.url, {**self.valid_payload, "email": "kim@example.com"}, format="json")
+
+        self.assertEqual(first.status_code, status.HTTP_200_OK)
+        self.assertEqual(second.status_code, status.HTTP_200_OK)
+        self.assertEqual(third.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+    def test_one_network_can_send_many_enquiries_from_different_people(self) -> None:
+        for index in range(12):  # colleagues in one office share an address
+            payload = {**self.valid_payload, "email": f"person{index}@example.com"}
+            response = self.client.post(self.url, payload, format="json")
+            self.assertEqual(response.status_code, status.HTTP_200_OK, msg=index)
+
+    @patch.object(ContactFormEmailRateThrottle, "rate", "2/hour", create=True)
+    def test_one_email_address_is_limited(self) -> None:
+        responses = [self.client.post(self.url, self.valid_payload, format="json") for _ in range(3)]
+
+        self.assertEqual([r.status_code for r in responses], [200, 200, 429])
+        other = self.client.post(self.url, {**self.valid_payload, "email": "sam@example.com"}, format="json")
+        self.assertEqual(other.status_code, status.HTTP_200_OK)
+
+    def test_each_enquiry_gets_its_own_subject(self) -> None:
+        payload = {
+            **self.valid_payload,
+            "subject": "Custom project enquiry",
+            "message": "Reference: REF-ENQ-AB12CD34EF\nServices: Renders\nProject: Chair",
+        }
+        self.client.post(self.url, payload, format="json")
+        self.client.post(self.url, {**self.valid_payload, "subject": "Custom project enquiry"}, format="json")
+
+        first, second = (m.subject for m in mail.outbox)
+        self.assertEqual(first, "Contact form: Custom project enquiry | Alex Creator | #REF-ENQ-AB12CD34EF")
+        self.assertTrue(second.startswith("Contact form: Custom project enquiry | Alex Creator | #"))
+        self.assertNotEqual(first, second)
 
     @patch("config.mail.EmailMultiAlternatives.send", side_effect=RuntimeError("smtp down"))
     def test_email_failure_still_returns_200(self, _mock_send) -> None:

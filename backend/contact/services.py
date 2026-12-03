@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import base64
 import re
+import secrets
 from io import BytesIO
 from pathlib import PurePosixPath
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -52,6 +53,20 @@ def project_detail_rows(message: str) -> list[dict[str, str]]:
         end = matches[index + 1].start() if index + 1 < len(matches) else len(message)
         rows.append({"label": canonical[match.group(1).lower()], "value": message[match.end():end].strip() or "Not specified"})
     return rows
+
+
+_REFERENCE_LINE = re.compile(r"^Reference:\s*([A-Za-z0-9-]{3,40})\s*$", re.MULTILINE)
+
+
+def enquiry_subject(subject: str, name: str, message: str) -> str:
+    """A subject unique to each enquiry, so Gmail does not stack them into one conversation.
+
+    Uses the reference code the project forms show the visitor (first ``Reference:`` line),
+    or a short random one for forms without it. Inputs must already be header-safe.
+    """
+    match = _REFERENCE_LINE.search(message)
+    reference = match.group(1) if match else secrets.token_hex(3).upper()
+    return f"Contact form: {subject[:120]} | {name[:60]} | #{reference}"
 
 
 def reference_zip(attachments: list[dict[str, str]]) -> list[tuple[str, bytes, str]]:
@@ -193,7 +208,7 @@ class ContactService:
                 "attachments": data.attachments,
             },
         )
-        subject = f"Contact form: {safe_subject}"
+        subject = enquiry_subject(safe_subject, safe_name, data.message)
         log_id = MailLogService.record_queued(
             event_type="contact_submission",
             recipients=recipients,
