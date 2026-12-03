@@ -455,6 +455,46 @@
   padding-right: 2.25rem;
 }
 
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .enquiry-select,
+  .enquiry-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .enquiry-select::picker-icon,
+  .enquiry-select option::checkmark {
+    display: none;
+  }
+
+  .enquiry-select::picker(select) {
+    margin-block: 4px;
+    padding: 5px;
+    border: 1px solid #c7d1e4;
+    border-radius: 12px;
+    background: #fff;
+    color: #202938;
+    box-shadow: 0 5px 16px rgb(23 42 76 / 16%);
+  }
+
+  .enquiry-select option {
+    min-height: 2rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    font-weight: 500;
+    white-space: normal;
+  }
+
+  .enquiry-select option:checked,
+  .enquiry-select option:enabled:is(:hover, :focus-visible) {
+    background: #dce8fc;
+    color: #102344;
+  }
+
+  .enquiry-select option:disabled:checked {
+    opacity: 1;
+  }
+}
+
 .form-field__optional {
   font-weight: 500;
   color: var(--text-secondary);
