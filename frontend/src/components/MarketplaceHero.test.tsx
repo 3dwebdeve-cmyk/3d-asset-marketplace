@@ -48,9 +48,10 @@ describe('MarketplaceHero', () => {
     runFrame()
     // Eases toward the target instead of jumping to it.
     expect(scale()).toBeGreaterThan(1)
-    expect(scale()).toBeLessThan(1.03)
+    expect(scale()).toBeLessThan(1.11)
     settle()
-    expect(scale()).toBe(1.03)
+    expect(scale()).toBe(1.11)
+    expect(backdrop.parentElement?.style.getPropertyValue('--hero-scroll-progress')).toBe('0.5000')
 
     vi.stubGlobal('scrollY', 0)
     fireEvent.scroll(window)
@@ -63,6 +64,7 @@ describe('MarketplaceHero', () => {
     runFrame()
     expect(scale()).toBe(1)
     expect(pending).toBeNull()
+    expect(backdrop.parentElement?.style.getPropertyValue('--hero-scroll-progress')).toBe('0.0000')
 
     unmount()
     expect(backdrop.style.transform).toBe('')
@@ -142,13 +144,7 @@ describe('MarketplaceHero', () => {
     const input = screen.getByRole('searchbox', { name: /Search marketplace/i })
     await user.type(input, 'spaceship{enter}')
 
-    expect(screen.getByRole('combobox', { name: /Search category/i })).toHaveValue('models')
+    expect(screen.queryByRole('combobox', { name: /Search category/i })).not.toBeInTheDocument()
     expect(screen.getByTestId('location-probe').textContent).toContain('/3d-models?search=spaceship')
-
-    await user.selectOptions(screen.getByRole('combobox', { name: /Search category/i }), 'plugins')
-    await user.clear(input)
-    await user.type(input, 'robot{enter}')
-
-    expect(screen.getByTestId('location-probe').textContent).toContain('/plugins?search=robot')
   })
 })

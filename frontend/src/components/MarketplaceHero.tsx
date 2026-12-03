@@ -13,10 +13,8 @@ interface SortPill {
   ordering: string
 }
 
-type SearchCategory = 'plugins' | 'models'
-
 /** How far the banner zooms in by the time it has scrolled out of view. */
-const HERO_MAX_ZOOM = 0.06
+const HERO_MAX_ZOOM = 0.22
 /** Time constant of the zoom easing; larger feels softer and lags the scroll more. */
 const HERO_ZOOM_SMOOTHING_MS = 90
 
@@ -88,12 +86,10 @@ export function MarketplaceHero() {
   const stageRef = useRef<HTMLDivElement>(null)
   const backdropRef = useRef<HTMLDivElement>(null)
   const [searchInput, setSearchInput] = useState('')
-  const [searchCategory, setSearchCategory] = useState<SearchCategory>('models')
   const [activeSort, setActiveSort] = useState<string>('-review_count')
   const [activeTag, setActiveTag] = useState<string | null>(null)
 
-  // Scroll zoom: the image eases toward the scroll position instead of jumping to it,
-  // and only its own layer is transformed, so the rest of the hero is not restyled.
+  // Use the same eased scroll position for the backdrop and headline layers.
   useEffect(() => {
     const stage = stageRef.current
     const backdrop = backdropRef.current
@@ -107,6 +103,7 @@ export function MarketplaceHero() {
     const apply = () => {
       const scale = current.toFixed(4)
       backdrop.style.transform = `scale3d(${scale}, ${scale}, 1)`
+      stage.style.setProperty('--hero-scroll-progress', ((current - 1) / HERO_MAX_ZOOM).toFixed(4))
     }
     const measure = () => {
       const rect = stage.getBoundingClientRect()
@@ -150,6 +147,7 @@ export function MarketplaceHero() {
       window.removeEventListener('resize', onResize)
       preference?.removeEventListener('change', schedule)
       backdrop.style.removeProperty('transform')
+      stage.style.removeProperty('--hero-scroll-progress')
     }
   }, [])
 
@@ -164,9 +162,7 @@ export function MarketplaceHero() {
 
   const onSearchSubmit = (event: FormEvent) => {
     event.preventDefault()
-    const query = searchInput.trim().slice(0, 100)
-    const path = searchCategory === 'plugins' ? '/plugins' : '/3d-models'
-    navigate(query ? `${path}?search=${encodeURIComponent(query)}` : path)
+    navigateToModels(searchInput)
   }
 
   const handleTagClick = (tag: TrendingTag) => {
@@ -196,23 +192,13 @@ export function MarketplaceHero() {
             onSubmit={onSearchSubmit}
             role="search"
           >
-            <div className="home-marketplace-search__category">
-              <select
-                aria-label="Search category"
-                value={searchCategory}
-                onChange={(event) => setSearchCategory(event.target.value as SearchCategory)}
-              >
-                <option value="plugins">Plugins</option>
-                <option value="models">3D Models</option>
-              </select>
-            </div>
             <label className="home-marketplace-search__field">
               <SearchIcon size={17} strokeWidth={1.7} />
               <input
                 type="search"
                 className="home-marketplace-search__input"
                 aria-label="Search marketplace"
-                placeholder="Search furniture, interiors, lighting, plugins…"
+                placeholder="Search furniture, interiors, and lighting"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />

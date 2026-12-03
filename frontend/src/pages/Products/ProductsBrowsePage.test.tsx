@@ -318,7 +318,6 @@ describe('ProductsBrowsePage', () => {
     const user = userEvent.setup()
     renderProductsBrowsePage()
 
-    await user.selectOptions(screen.getByRole('combobox', { name: /search category/i }), 'models')
     await user.type(screen.getByRole('searchbox', { name: /search marketplace/i }), 'drone')
     await user.click(screen.getByRole('button', { name: /^search$/i }))
 

@@ -1,6 +1,6 @@
 /* Calm motion: native scrolling, small reveals and no spring overshoot. */
 :root {
-  --motion-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* Fast start, long soft landing, no overshoot. */
   --card-pop-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
