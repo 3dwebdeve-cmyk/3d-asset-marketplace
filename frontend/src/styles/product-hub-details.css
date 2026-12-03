@@ -1321,13 +1321,17 @@
 }
 
 .product-purchase-dialog {
+  --package-blue: #0045dc;
+  --package-blue-border: #6c97ff;
+  --package-divider: #c9cfe1;
+  --package-purple: #6723c6;
   position: fixed;
   inset: 0;
   box-sizing: border-box;
-  width: min(32rem, calc(100% - 2rem));
+  width: min(34rem, calc(100% - 2rem));
   max-height: calc(100dvh - 2rem);
   margin: auto;
-  padding: 1rem;
+  padding: clamp(0.875rem, 3vw, 1.375rem);
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--hub-border);
@@ -1356,18 +1360,168 @@ body:has(.product-purchase-dialog[open]) {
 
 .product-purchase-dialog__header h2 {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: clamp(1.4rem, 3vw, 1.75rem);
+  font-weight: 750;
+  line-height: 1.15;
 }
 
 .product-purchase-dialog__header button {
-  min-width: 2.5rem;
-  min-height: 2.5rem;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.125rem;
+  height: 2.125rem;
+  padding: 0;
   border: 1px solid var(--hub-border);
   border-radius: 50%;
   background: var(--hub-card);
   color: inherit;
   font-size: 1.5rem;
+  line-height: 1;
   cursor: pointer;
+}
+
+.product-purchase-dialog .package-options {
+  gap: 1rem;
+  margin-top: 1.125rem;
+}
+
+.product-purchase-dialog .package-options__title {
+  color: var(--hub-muted);
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.product-purchase-dialog .package-options__row {
+  align-items: stretch;
+  gap: 0.75rem;
+  padding: 0.875rem 0.75rem;
+  border-color: #d6dbea;
+  border-radius: 12px;
+}
+
+.product-purchase-dialog .package-options__row:has(.package-options__check:checked) {
+  border-color: var(--package-blue-border);
+  background: #f0f4ff;
+}
+
+.product-purchase-dialog .package-options__main {
+  align-items: center;
+  gap: 0.875rem;
+  flex-basis: 11rem;
+}
+
+.product-purchase-dialog .package-options__check {
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0 0 0 0.25rem;
+  accent-color: var(--package-blue);
+  cursor: pointer;
+}
+
+.product-purchase-dialog .package-options__check + .package-options__text {
+  align-self: stretch;
+  padding-inline-start: 0.875rem;
+  border-inline-start: 1px solid var(--package-divider);
+}
+
+.product-purchase-dialog .package-options__label {
+  font-size: 1.125rem;
+  font-weight: 750;
+}
+
+.product-purchase-dialog .package-options__side {
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  width: auto;
+  min-width: 6rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 1px solid var(--package-divider);
+  text-align: right;
+}
+
+.product-purchase-dialog .package-options__side .package-options__price-current {
+  display: inline-block;
+  min-width: 4.75rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 9px;
+  background: #e9ebf2;
+  text-align: center;
+}
+
+.product-purchase-dialog .package-options__row:has(.package-options__check:checked) .package-options__price-current,
+.product-purchase-dialog .package-options__actions .ui-button--primary:not(:disabled) {
+  background: linear-gradient(160deg, #0864ff, var(--package-blue));
+  color: #fff;
+}
+
+.product-purchase-dialog .package-options__bundle {
+  padding: 0.875rem 1rem;
+  border-color: #ac75e7;
+  border-radius: 12px;
+  background: #f8f3ff;
+}
+
+.product-purchase-dialog .package-options__bundle--active {
+  border-color: var(--package-purple);
+  background: #f2e8ff;
+}
+
+.product-purchase-dialog .package-options__bundle-title {
+  font-size: 1.2rem;
+}
+
+.product-purchase-dialog .package-options__bundle-price {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.product-purchase-dialog .package-options__bundle-price .package-options__price-current {
+  padding: 0.25rem 0.875rem;
+  border-radius: 999px;
+  background: #eadcff;
+  color: var(--package-purple);
+  font-size: 1.2rem;
+}
+
+.product-purchase-dialog .package-options__total {
+  font-size: 1.0625rem;
+  font-weight: 750;
+}
+
+.product-purchase-dialog .package-options__actions {
+  margin-top: 0.25rem;
+}
+
+.product-purchase-dialog .package-options__actions .ui-button {
+  min-height: 3rem;
+  border-radius: 11px;
+  font-weight: 700;
+}
+
+.product-purchase-dialog .package-options__actions .ui-button--secondary:not(:disabled) {
+  border-color: #bcc6df;
+  background: #f2f4fa;
+}
+
+@media (max-width: 420px) {
+  .product-purchase-dialog .package-options__main {
+    flex-basis: 8rem;
+    gap: 0.5rem;
+  }
+
+  .product-purchase-dialog .package-options__check + .package-options__text {
+    padding-inline-start: 0.5rem;
+  }
+
+  .product-purchase-dialog .package-options__side {
+    min-width: 0;
+    padding-inline-start: 0.5rem;
+  }
 }
 
 .product-hub-detail__purchase-row {
