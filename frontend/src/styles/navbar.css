@@ -151,9 +151,8 @@
 .navbar .navbar__category-picker.navbar__explore-menu {
   display: flex;
   flex-direction: column;
-  width: max-content;
-  max-width: calc(100vw - 2rem);
-  max-height: calc(100dvh - 6rem);
+  width: min(420px, calc(100vw - 32px));
+  height: min(266px, calc(100dvh - 96px));
   box-sizing: border-box;
   padding: 6px 8px;
   border: 1px solid #e8e8e8;
@@ -167,6 +166,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-flow: column;
   align-items: start;
+  align-content: start;
   column-gap: 8px;
   min-height: 0;
   overflow-y: auto;
@@ -1054,12 +1054,6 @@ button.navbar__link {
     flex: 0 0 2.75rem;
   }
 
-  .navbar__search-cat-menu {
-    box-sizing: border-box;
-    max-height: min(28rem, 60dvh);
-    overflow-y: auto;
-  }
-
   .navbar__explore--desktop {
     display: none;
   }
@@ -1363,10 +1357,6 @@ button.navbar__link {
     position: static;
   }
 
-  .navbar .navbar__search-cat-menu {
-    width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 640px) {
@@ -1387,12 +1377,6 @@ button.navbar__link {
     width: min(20rem, calc(100vw - (2 * var(--site-gutter))));
     max-height: min(22rem, 70vh);
     overflow-y: auto;
-  }
-
-  .navbar__search-cat-menu {
-    left: 0;
-    right: auto;
-    width: min(20rem, calc(100vw - (2 * var(--site-gutter))));
   }
 
   .navbar__inner {
@@ -1454,10 +1438,6 @@ button.navbar__link {
     padding-inline: 0.25rem;
   }
 
-  .navbar .navbar__search-cat-menu {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 0.5rem;
-  }
 
 }
 
@@ -1677,10 +1657,6 @@ button.navbar__link {
   .navbar:not(.navbar--marketplace-home) .navbar__search-cat-menu.navbar__category-picker {
     top: calc(100% + 0.15rem);
     left: var(--site-gutter);
-    right: var(--site-gutter);
-    width: auto;
-    max-width: none;
-    max-height: calc(100dvh - 5rem);
   }
 
   /* Narrow phones (380px and below) also keep two columns; an older rule there
