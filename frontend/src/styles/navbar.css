@@ -14,8 +14,11 @@
   min-height: 100svh;
 }
 
-.navbar {
+:root {
   --navbar-min-height: 68px;
+}
+
+.navbar {
   --category-trigger-font-size: 13px;
   --category-item-font-size: clamp(12px, calc(0.28vw + 10.2px), 14.25px);
   position: sticky;
@@ -152,8 +155,8 @@
 .navbar .navbar__category-picker.navbar__explore-menu {
   display: flex;
   flex-direction: column;
-  width: min(420px, calc(100vw - 32px));
-  height: min(266px, calc(100dvh - 96px));
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - var(--navbar-min-height) - 16px);
   box-sizing: border-box;
   padding: 6px 8px;
   border: 1px solid #e8e8e8;
@@ -171,8 +174,6 @@
   column-gap: 8px;
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .navbar__category-picker .navbar__explore-item {
@@ -190,8 +191,9 @@
 }
 
 .navbar__category-picker .navbar__explore-label {
-  white-space: normal;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .navbar__category-picker .navbar__explore-icon {
@@ -219,7 +221,7 @@
   display: none;
 }
 
-@media (max-width: 380px) {
+@media (max-width: 440px) {
   .navbar__category-list {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none !important;
@@ -1373,13 +1375,6 @@ button.navbar__link {
 }
 
 @media (max-width: 540px) {
-  .navbar__explore-menu {
-    grid-template-columns: 1fr;
-    width: min(20rem, calc(100vw - (2 * var(--site-gutter))));
-    max-height: min(22rem, 70vh);
-    overflow-y: auto;
-  }
-
   .navbar__inner {
     padding-block: 0.35rem;
     gap: 0.35rem 0.55rem;
@@ -1596,7 +1591,7 @@ button.navbar__link {
 
 /* Share compact phone dimensions across public pages. */
 @media (max-width: 640px) {
-  .navbar {
+  :root {
     --navbar-min-height: 52px;
   }
 
@@ -1663,15 +1658,6 @@ button.navbar__link {
   .navbar:not(.navbar--marketplace-home) .navbar__search-cat-menu.navbar__category-picker {
     top: calc(100% + 0.15rem);
     left: var(--site-gutter);
-  }
-
-  /* Narrow phones (380px and below) also keep two columns; an older rule there
-     switches to one long column. Items read left to right, row by row. */
-  @media (max-width: 380px) {
-    .navbar:not(.navbar--marketplace-home) .navbar__search-cat-menu .navbar__category-list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-auto-flow: row;
-    }
   }
 
 }
