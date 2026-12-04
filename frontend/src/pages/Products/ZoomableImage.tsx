@@ -9,6 +9,7 @@ export function ZoomableImage({ src, alt }: { src: string; alt: string }) {
   const imageRef = useRef<HTMLImageElement>(null)
   const viewRef = useRef(initialView)
   const [view, setView] = useState(initialView)
+  const [aspectRatio, setAspectRatio] = useState(1)
   const pointers = useRef(new Map<number, Point>())
   const tap = useRef<{ time: number; point: Point } | null>(null)
   const press = useRef<Point | null>(null)
@@ -56,7 +57,10 @@ export function ZoomableImage({ src, alt }: { src: string; alt: string }) {
     <div
       ref={viewportRef}
       className="product-detail-lightbox__zoom"
-      style={{ cursor: view.scale > 1 ? 'grab' : 'zoom-in' }}
+      style={{
+        width: `min(95vw, calc(var(--lightbox-image-height) * ${aspectRatio}))`,
+        cursor: view.scale > 1 ? 'grab' : 'zoom-in',
+      }}
       onDoubleClick={(event) => toggle({ x: event.clientX, y: event.clientY })}
       onPointerDown={(event) => {
         if (event.button !== 0) return
@@ -106,6 +110,7 @@ export function ZoomableImage({ src, alt }: { src: string; alt: string }) {
         ref={imageRef}
         src={src}
         alt={alt}
+        onLoad={({ currentTarget }) => setAspectRatio(currentTarget.naturalWidth / currentTarget.naturalHeight)}
         draggable={false}
         className="product-detail-lightbox__image"
         style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}
