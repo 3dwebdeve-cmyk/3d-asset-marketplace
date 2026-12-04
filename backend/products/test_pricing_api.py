@@ -829,3 +829,10 @@ class PricingInputKindTests(SimpleTestCase):
             PricingInput.clean("20", PERCENTS, "single_zip")
         with self.assertRaises(ProductError):
             PricingInput.clean("20", PERCENTS, "bogus")
+
+    def test_a_discount_that_is_not_a_number_is_refused_not_a_crash(self) -> None:
+        for value in ("NaN", "-NaN", "sNaN", "Infinity", "-Infinity"):
+            with self.subTest(value=value):
+                with self.assertRaises(ProductError) as caught:
+                    PricingInput.clean("20", PERCENTS, bundle_discount=value)
+                self.assertEqual(caught.exception.field, "bundle_discount_percent")
