@@ -26,7 +26,16 @@
 
 @media (min-width: 901px) {
   .models-browse .plugins-browse__body {
-    grid-template-columns: clamp(220px, 18vw, 260px) minmax(0, 1fr);
+    grid-template-columns: clamp(280px, 21vw, 360px) minmax(0, 1fr);
+    column-gap: 1rem;
+  }
+
+  .models-browse .plugins-filters {
+    --filter-top: calc(var(--navbar-min-height) + 12px);
+    position: sticky;
+    top: var(--filter-top);
+    max-height: calc(100dvh - var(--filter-top) - 12px);
+    overflow-y: auto;
   }
 }
 

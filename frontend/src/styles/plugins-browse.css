@@ -389,25 +389,7 @@
   }
 }
 
-.models-browse .plugins-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 404px));
-  justify-content: center;
-}
-
-@media (max-width: 1100px) {
-  .models-browse .plugins-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 404px));
-  }
-}
-
-@media (max-width: 640px) {
-  .models-browse .plugins-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* Keep plugin cards the same compact width as 3D-model cards instead of
-   stretching a short result set across the full catalog row. */
+/* Keep plugin cards compact when a result row contains only a few cards. */
 .plugins-browse:not(.models-browse) .plugins-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 404px));
   justify-content: center;
@@ -490,7 +472,7 @@
 }
 
 /* Plugin-specific filter panel */
-.plugins-browse .plugins-browse__body {
+.plugins-browse:not(.models-browse) .plugins-browse__body {
   grid-template-columns: minmax(260px, 285px) minmax(0, 1fr);
 }
 
@@ -634,7 +616,7 @@
 }
 
 @media (max-width: 900px) {
-  .plugins-browse .plugins-browse__body {
+  .plugins-browse:not(.models-browse) .plugins-browse__body {
     grid-template-columns: 1fr;
   }
 
