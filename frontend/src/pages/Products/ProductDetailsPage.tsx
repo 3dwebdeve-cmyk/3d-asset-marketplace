@@ -145,28 +145,10 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
 
   const relatedProducts =
     relatedQuery.data?.results.filter((item) => item.id !== product.id).slice(0, 4) ?? []
-  const purchaseRef = useRef<HTMLDivElement>(null)
-  const relatedGridRef = useRef<HTMLDivElement>(null)
-  const hasRelatedProducts = relatedProducts.length > 0
-
-  useLayoutEffect(() => {
-    const purchase = purchaseRef.current
-    const relatedGrid = relatedGridRef.current
-    if (!purchase || !relatedGrid) return
-
-    const matchPurchaseHeight = () => {
-      relatedGrid.style.setProperty('--purchase-card-height', `${purchase.getBoundingClientRect().height}px`)
-    }
-    matchPurchaseHeight()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(matchPurchaseHeight)
-    observer.observe(purchase, { box: 'border-box' })
-    return () => observer.disconnect()
-  }, [hasRelatedProducts])
 
   // The price sits on the page for every visitor; a paid model's packages open in a dialog below it.
   const purchasePanel = (
-    <div className="product-hub-detail__purchase" ref={purchaseRef}>
+    <div className="product-hub-detail__purchase">
       <div className="product-hub-detail__purchase-row">
         <div className="product-hub-detail__purchase-info">
           <div className="product-detail-purchase__price">
@@ -300,16 +282,12 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
 
           {/* Similar products are an extra: shown only once there are some, with no heading.
               While loading, on an error, or with none, nothing is shown here. */}
-          {hasRelatedProducts ? (
-            <div className="product-hub-detail__lower-grid">
-              <section className="product-detail-related" aria-label="Similar products">
-                <div className="products-grid" ref={relatedGridRef}>
-                  {relatedProducts.map((item) => (
-                    <ProductCard key={item.id} product={item} />
-                  ))}
-                </div>
-              </section>
-            </div>
+          {relatedProducts.length > 0 ? (
+            <section className="product-hub-detail__suggestions" aria-label="Similar products">
+              {relatedProducts.map((item) => (
+                <ProductCard key={item.id} product={item} />
+              ))}
+            </section>
           ) : null}
         </aside>
     </div>

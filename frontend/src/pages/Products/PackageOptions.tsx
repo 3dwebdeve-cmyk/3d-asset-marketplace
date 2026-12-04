@@ -5,15 +5,16 @@ import { Link, useLocation } from 'react-router-dom'
 import { getBundleQuote } from '../../api/cartApi'
 import { freeDownloadUrl } from '../../api/productsApi'
 import { AuthEntryButton } from '../../components/auth/AuthEntryButton'
+import { LayersIcon } from '../../components/categoryIcons'
 import { WithdrawalWaiverNotice } from '../../components/commerce/WithdrawalWaiver'
 import { Button } from '../../components/ui/Button'
 import { useBuyNow } from '../../hooks/useBuyNow'
 import { useCart } from '../../hooks/useCart'
 import { useOwnedItems } from '../../hooks/useOwnedItems'
-import { downloadDeadlineLabel } from '../../lib/downloadTerms'
-import { formatFileSize, formatMoney } from '../../lib/format'
+import { formatDateTime, formatFileSize, formatMoney } from '../../lib/format'
 import type { LineKind, PackageKind } from '../../lib/packages'
 import { formatSaleEnd } from '../../lib/pricing'
+import type { DownloadFile } from '../../types/download'
 import type { BundleOffer, PublicProductDetail, PublicProductPackage } from '../../types/product'
 
 interface PackageOptionsProps {
@@ -24,12 +25,15 @@ interface PackageOptionsProps {
 
 const ALL_VARIATIONS: LineKind = 'bundle'
 
-/** "3 downloads left · until …" under an owned package's Download button. */
-function DownloadsLeftNote({ left, expiresAt }: { left: number | null; expiresAt: string | null }) {
-  if (left === null) return null
+function DownloadsLeftNote({ file }: { file: DownloadFile | null }) {
+  if (!file) return null
+  const left = file.downloads_left
   return (
     <span className="package-options__downloads-left">
-      {left} {left === 1 ? 'download' : 'downloads'} left · {downloadDeadlineLabel(expiresAt)}
+      {left} {left === 1 ? 'download' : 'downloads'} left
+      {file.downloads_expire_at ? (
+        <time dateTime={file.downloads_expire_at}>Until {formatDateTime(file.downloads_expire_at)}</time>
+      ) : null}
     </span>
   )
 }
@@ -58,7 +62,7 @@ function PackagePrice({ item, currency }: { item: PublicProductPackage; currency
 export function PackageOptions({ product, isFree }: PackageOptionsProps) {
   const location = useLocation()
   const { isSignedIn, isInCart, addPackages, isPending } = useCart()
-  const { ownedPackages, ownedLoaded, downloadsLeft, downloadsExpireAt } = useOwnedItems()
+  const { ownedPackages, ownedLoaded, libraryFile } = useOwnedItems()
   const { buyNow, isRedirecting } = useBuyNow()
   const [ticked, setTicked] = useState<ReadonlySet<PackageKind>>(() => new Set())
 
@@ -117,7 +121,7 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
           const isOwned = owned.has(item.kind)
           const isInCartNow = !isOwned && inCart(item.kind)
           return (
-            <li key={item.kind} className="package-options__row">
+            <li key={item.kind} className={`package-options__row${isOwned && !isFree ? ' package-options__row--owned' : ''}`}>
               <div className="package-options__main">
                 {!isFree && buyable(item.kind) ? (
                   <input
@@ -149,10 +153,7 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
                     <Link className="ui-button ui-button--secondary package-options__action" to="/dashboard/downloads">
                       Download
                     </Link>
-                    <DownloadsLeftNote
-                      left={downloadsLeft('product', product.id, item.kind)}
-                      expiresAt={downloadsExpireAt('product', product.id, item.kind)}
-                    />
+                    <DownloadsLeftNote file={libraryFile('product', product.id, item.kind)} />
                   </>
                 ) : (
                   <>
@@ -182,7 +183,10 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
       ) : null}
 
       {isFree ? null : ownsEverything ? (
-        <p className="package-options__owned">You own every package of this model.</p>
+        <p className="package-options__owned">
+          <LayersIcon className="package-options__owned-icon" />
+          You own every package of this model.
+        </p>
       ) : (
         <div className="package-options__footer">
           <p className="package-options__total" aria-live="polite">
