@@ -64,7 +64,7 @@ export function useOwnedItems() {
    * variations downloads the Whole File zip). Null when the library has no such file.
    */
   const libraryFile = useCallback(
-    (type: CartProductType, id: string, kind?: PackageKind) => {
+    (type: CartProductType, id: string, kind?: PackageKind): DownloadFile | null => {
       const item = (query.data ?? []).find(
         (entry) => entry.product_type === type && entry.product_id === id,
       )
@@ -85,9 +85,14 @@ export function useOwnedItems() {
     (type: CartProductType, id: string, kind?: PackageKind) => libraryFile(type, id, kind)?.downloads_left ?? null,
     [libraryFile],
   )
+  const downloadsExpireAt = useCallback(
+    (type: CartProductType, id: string, kind?: PackageKind): string | null =>
+      libraryFile(type, id, kind)?.downloads_expire_at ?? null,
+    [libraryFile],
+  )
 
   /** False until the customer's library has loaded: a price for "the rest" needs it. */
   const ownedLoaded = !isCustomer || query.isSuccess
 
-  return { isOwned, ownedPackages, ownedLoaded, downloadsLeft, libraryFile }
+  return { isOwned, ownedPackages, ownedLoaded, downloadsLeft, downloadsExpireAt, libraryFile }
 }
