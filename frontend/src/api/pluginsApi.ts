@@ -107,6 +107,11 @@ export async function archiveAdminPlugin(pluginId: string): Promise<AdminPlugin>
   return response.data
 }
 
+/** Delete an archived, never-bought plugin for good, with all its stored files. */
+export async function purgeAdminPlugin(pluginId: string): Promise<void> {
+  await apiClient.post(`/api/v1/admin/plugins/${pluginId}/purge/`, {})
+}
+
 export async function listAdminPluginCategories(
   params: PluginCategoryListParams = {},
 ): Promise<PaginatedPluginCategories> {

@@ -2,13 +2,11 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
+import { DOWNLOAD_WINDOW_DAYS, DOWNLOADS_PER_PURCHASE } from '../../lib/downloadTerms'
 import { FAQ_PATH, LICENSE_PATH, REFUND_POLICY_PATH } from '../../lib/legalDocuments'
 import { LINE_LABELS, PRICED_KINDS } from '../../lib/packages'
 import { FAQ_SEO } from '../../lib/seoPages'
 import '../../styles/faq.css'
-
-/** Keep in step with the backend's DOWNLOADS_PER_PURCHASE. */
-const DOWNLOADS_PER_PURCHASE = 5
 
 const link = (to: string, text: string) => <Link className="auth-link" to={to}>{text}</Link>
 
@@ -27,7 +25,7 @@ const FAQ_GROUPS: { title: string; icon: string; items: { question: string; answ
       },
       {
         question: 'What are packages?',
-        answer: <>Many models are sold in packages, so you pay only for the files you need: {PRICED_KINDS.map((kind) => LINE_LABELS[kind]).join(', ')}. A model shows only the packages it has. {LINE_LABELS.bundle} gives you every package of a model, including the whole file, at 25% off the total.</>,
+        answer: <>Many models are sold in packages, so you pay only for the files you need: {PRICED_KINDS.map((kind) => LINE_LABELS[kind]).join(', ')}. A model shows only the packages it has. {LINE_LABELS.bundle} gives you every package of a model, including the whole file, at a discount on the total.</>,
       },
       {
         question: 'Do I get an invoice?',
@@ -45,7 +43,7 @@ const FAQ_GROUPS: { title: string; icon: string; items: { question: string; answ
       },
       {
         question: 'How many times can I download a purchase?',
-        answer: <>Each package you buy can be downloaded {DOWNLOADS_PER_PURCHASE} times. A download link works only for a short time, so if one stops working, start the download again from your dashboard. If you run out of downloads, {link('/contact', 'contact us')}.</>,
+        answer: <>Each package you buy can be downloaded {DOWNLOADS_PER_PURCHASE} times within {DOWNLOAD_WINDOW_DAYS} days of your first download. Until you download it the first time, there is no deadline. After the {DOWNLOAD_WINDOW_DAYS} days, or once the downloads are used, buy it again to download more; your license to use the files you already have never expires. A download link works only for a short time, so if one stops working, start the download again from your dashboard. If you run out of downloads, {link('/contact', 'contact us')}.</>,
       },
       {
         question: 'Which file formats and software are included?',

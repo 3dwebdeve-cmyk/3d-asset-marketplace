@@ -363,7 +363,7 @@ export interface PublicProductDetail {
   updated_at: string
 }
 
-/** All variations: every package of a model in one download at 25% off (the Whole File zip). */
+/** All variations: every package of a model in one download at the model's discount (the Whole File zip). */
 export interface BundleOffer {
   eligible: boolean
   /** Why it is not offered; '' when it is. */
@@ -374,6 +374,8 @@ export interface BundleOffer {
   subtotal: string
   /** What the buyer pays. */
   price: string
+  /** The model's discount, percent off the subtotal ("25"). */
+  discount_percent: string
 }
 
 export interface PaginatedPublicProducts {

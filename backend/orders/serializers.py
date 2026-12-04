@@ -4,7 +4,14 @@ from rest_framework import serializers
 
 from downloads.serializers import OrderItemDownloadFileSerializer
 from downloads.services import DownloadService
-from orders.entitlements import downloads_left, downloads_per_purchase, order_allows_download
+from orders.entitlements import (
+    download_window_days,
+    download_window_ends_at,
+    download_window_expired,
+    downloads_left,
+    downloads_per_purchase,
+    order_allows_download,
+)
 from orders.models import Order, OrderItem
 from products.packages import PACKAGE_LABELS
 
@@ -88,6 +95,9 @@ class CustomerOrderItemDetailSerializer(OrderItemDetailSerializer):
     downloads_left = serializers.SerializerMethodField()
     downloads_limit = serializers.SerializerMethodField()
     downloads_used_up = serializers.SerializerMethodField()
+    downloads_expire_at = serializers.SerializerMethodField()
+    downloads_expired = serializers.SerializerMethodField()
+    download_window_days = serializers.SerializerMethodField()
     files = serializers.SerializerMethodField()
 
     class Meta(OrderItemDetailSerializer.Meta):
@@ -96,6 +106,9 @@ class CustomerOrderItemDetailSerializer(OrderItemDetailSerializer):
             "downloads_left",
             "downloads_limit",
             "downloads_used_up",
+            "downloads_expire_at",
+            "downloads_expired",
+            "download_window_days",
             "files",
         )
 
@@ -116,8 +129,22 @@ class CustomerOrderItemDetailSerializer(OrderItemDetailSerializer):
         return downloads_per_purchase()
 
     def get_downloads_used_up(self, obj: OrderItem) -> bool:
-        """Paid, but every download is used: buy it again for more."""
+        """Paid, but every download is used or the download window ended: buy it again."""
         return self._order_gives_downloads(obj) and downloads_left(obj) == 0
+
+    def get_downloads_expire_at(self, obj: OrderItem):
+        """When this purchase's downloads end; None before its first download."""
+        if not self._order_gives_downloads(obj):
+            return None
+        ends_at = download_window_ends_at(obj)
+        return serializers.DateTimeField().to_representation(ends_at) if ends_at else None
+
+    def get_downloads_expired(self, obj: OrderItem) -> bool:
+        """Paid, but the download window ended (downloads_used_up is also True)."""
+        return self._order_gives_downloads(obj) and download_window_expired(obj)
+
+    def get_download_window_days(self, obj: OrderItem) -> int:
+        return download_window_days()
 
     def get_files(self, obj: OrderItem) -> list:
         if not self.get_can_download(obj):

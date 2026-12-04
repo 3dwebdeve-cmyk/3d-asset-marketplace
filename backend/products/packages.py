@@ -36,9 +36,11 @@ PACKAGE_KINDS: frozenset[str] = frozenset(PACKAGE_ORDER)
 SINGLE_KINDS: tuple[str, ...] = tuple(kind for kind in PACKAGE_ORDER if kind != PackageKind.WHOLE)
 
 # The line that buys every variation a model has at once: it is delivered as the Whole File zip,
-# and the buyer gets BUNDLE_DISCOUNT_PERCENT off the packages' total. It is not a package.
+# and the buyer gets the model's bundle_discount_percent off the packages' total. It is not a
+# package. BUNDLE_DISCOUNT_PERCENT is the default a model starts with; the Pricing page sets it.
 BUNDLE_KIND = "bundle"
 BUNDLE_DISCOUNT_PERCENT = Decimal("25")
+MAX_BUNDLE_DISCOUNT_PERCENT = Decimal("90")
 # Every kind a cart or order line may be sold as. Whole File is one only for a single-zip model
 # (the cart and checkout refuse it for a model with variations).
 LINE_KINDS: tuple[str, ...] = (*SINGLE_KINDS, PackageKind.WHOLE, BUNDLE_KIND)
@@ -53,7 +55,7 @@ PACKAGE_DESCRIPTIONS: dict[str, str] = {
     PackageKind.THREE_DS_MAX: "The 3ds Max scene files with the FBX, renders and textures.",
     PackageKind.ENVIRONMENT: "The model placed in its environment scene.",
     PackageKind.WHOLE: "The complete model in one download.",
-    BUNDLE_KIND: "Every package of this model in one download, at 25% off the total.",
+    BUNDLE_KIND: "Every package of this model in one download, at a discount on the total.",
 }
 def is_single_zip(files: Iterable[ProductFile]) -> bool:
     """A single-zip model: the Whole File zip is its only package (it has no variations)."""
@@ -142,28 +144,39 @@ class BundleQuote:
     kinds: tuple[str, ...]
     # Those packages at their price now.
     subtotal: Decimal
-    # What the buyer pays: the subtotal less BUNDLE_DISCOUNT_PERCENT, in whole dollars.
+    # What the buyer pays: the subtotal less discount_percent, in whole dollars.
     price: Decimal
     # Why it is not offered, or "" when it is.
     reason: str
+    # The model's All variations discount (percent off the subtotal).
+    discount_percent: Decimal = BUNDLE_DISCOUNT_PERCENT
 
     @property
     def eligible(self) -> bool:
         return not self.reason
 
 
-def bundle_quote(files: Iterable[ProductFile], owned: frozenset[str] = frozenset(), *, now) -> BundleQuote:
+def bundle_quote(
+    files: Iterable[ProductFile],
+    owned: frozenset[str] = frozenset(),
+    *,
+    now,
+    percent: Decimal = BUNDLE_DISCOUNT_PERCENT,
+) -> BundleQuote:
     """The All variations price of a model for a buyer who owns the kinds in ``owned``.
 
-    Offered only when the model has the Whole File zip, no single package is on sale, and at
-    least two packages are left for the buyer to buy. A model with one package gets no bundle.
+    ``percent`` is the model's bundle_discount_percent. Offered only when it is above 0, the
+    model has the Whole File zip, no single package is on sale, and at least two packages are
+    left for the buyer to buy. A model with one package gets no bundle.
     """
     rows = {row.package_kind: row for row in files if not row.is_preview and row.package_kind}
     singles = [rows[kind] for kind in SINGLE_KINDS if kind in rows and rows[kind].price is not None]
     open_rows = [row for row in singles if row.package_kind not in owned]
     subtotal = sum((row.effective_price(now) for row in open_rows), Decimal("0.00"))
-    price = (subtotal * (100 - BUNDLE_DISCOUNT_PERCENT) / 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-    if PackageKind.WHOLE not in rows:
+    price = (subtotal * (100 - percent) / 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    if percent <= 0:
+        reason = "This model has no All variations discount."
+    elif PackageKind.WHOLE not in rows:
         reason = "This model has no Whole File zip to deliver."
     elif any(row.active_discount_price(now) is not None for row in singles):
         reason = "A package of this model is on sale."
@@ -176,7 +189,14 @@ def bundle_quote(files: Iterable[ProductFile], owned: frozenset[str] = frozenset
         subtotal=subtotal,
         price=price,
         reason=reason,
+        discount_percent=percent,
     )
+
+
+def format_percent(value: Decimal) -> str:
+    """A percent as people write it: "25", "12.5"."""
+    text = f"{value:.2f}".rstrip("0").rstrip(".")
+    return text or "0"
 
 
 def bundle_payload(quote: BundleQuote) -> dict[str, Any]:
@@ -187,4 +207,5 @@ def bundle_payload(quote: BundleQuote) -> dict[str, Any]:
         "kinds": list(quote.kinds),
         "subtotal": f"{quote.subtotal:.2f}",
         "price": f"{quote.price:.2f}",
+        "discount_percent": format_percent(quote.discount_percent),
     }

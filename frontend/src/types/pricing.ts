@@ -77,6 +77,8 @@ export interface PricingInputBody {
   rate: string
   kind?: PricingKind
   percents?: Record<PricedKind, string>
+  /** All variations: percent off the packages' total, saved on each model (Variations only). */
+  bundle_discount_percent?: string
 }
 
 export interface PricingCalcPackage {

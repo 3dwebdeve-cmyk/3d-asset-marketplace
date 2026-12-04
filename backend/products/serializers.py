@@ -294,7 +294,11 @@ class ProductDetailPublicSerializer(BuyerPriceFieldsMixin, serializers.ModelSeri
 
     @extend_schema_field(serializers.DictField())
     def get_bundle(self, obj: Product) -> dict:
-        return bundle_payload(bundle_quote(obj.files.all(), now=self._price_now()))
+        return bundle_payload(
+            bundle_quote(
+                obj.files.all(), now=self._price_now(), percent=obj.bundle_discount_percent
+            )
+        )
 
     class Meta:
         model = Product

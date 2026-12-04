@@ -6,6 +6,7 @@ import type { PackageKind } from '../lib/packages'
 import { isAdministrator } from '../lib/roles'
 import { useAuthStore } from '../store/authStore'
 import type { CartProductType } from '../types/cart'
+import type { DownloadFile } from '../types/download'
 
 /** The signed-in customer's library: what they paid for and can download. Shared with Downloads. */
 export const entitlementsQuery = queryOptions({

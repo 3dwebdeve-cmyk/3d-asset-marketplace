@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
+from django.utils import timezone
 
 from orders.models import Order, OrderItem
 from products.packages import BUNDLE_KIND, PACKAGE_KINDS, PackageKind
@@ -30,14 +32,44 @@ def downloads_per_purchase() -> int:
     return max(1, int(getattr(settings, "DOWNLOADS_PER_PURCHASE", 5)))
 
 
+def download_window_days() -> int:
+    """Days a line's downloads last from its first download (``DOWNLOAD_WINDOW_DAYS``; 0 = no
+    time limit)."""
+    return max(0, int(getattr(settings, "DOWNLOAD_WINDOW_DAYS", 7)))
+
+
+def download_window_ends_at(line: OrderItem) -> datetime | None:
+    """When this line's downloads end: None before its first download or with no time limit."""
+    days = download_window_days()
+    if not days or line.download_window_started_at is None:
+        return None
+    return line.download_window_started_at + timedelta(days=days)
+
+
+def download_window_expired(line: OrderItem, now: datetime | None = None) -> bool:
+    ends_at = download_window_ends_at(line)
+    return ends_at is not None and (now or timezone.now()) >= ends_at
+
+
 def downloads_left(line: OrderItem) -> int:
+    """Links this line still gives: 0 once its count is used or its download window ended."""
+    if download_window_expired(line):
+        return 0
     return max(0, downloads_per_purchase() - line.downloads_used)
 
 
 def active_order_lines() -> QuerySet[OrderItem]:
-    """Paid lines with downloads left. A used-up line no longer counts as owned: no download,
-    and the buyer may buy the item again. Reviews still use every paid line."""
-    return paid_order_lines().filter(downloads_used__lt=downloads_per_purchase())
+    """Paid lines with downloads left, inside their download window. A used-up or expired line
+    no longer counts as owned: no download, and the buyer may buy the item again. Reviews still
+    use every paid line."""
+    lines = paid_order_lines().filter(downloads_used__lt=downloads_per_purchase())
+    days = download_window_days()
+    if days:
+        lines = lines.filter(
+            Q(download_window_started_at__isnull=True)
+            | Q(download_window_started_at__gt=timezone.now() - timedelta(days=days))
+        )
+    return lines
 
 
 def kinds_of_line(kind: str) -> frozenset[str]:

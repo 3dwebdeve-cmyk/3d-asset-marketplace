@@ -20,6 +20,12 @@ import {
 import { useOrderDownloads } from '../../hooks/useOrderDownloads'
 import { entitlementsQuery as libraryQueryOptions } from '../../hooks/useOwnedItems'
 import { getApiErrorMessage } from '../../lib/apiError'
+import {
+  DOWNLOAD_WINDOW_DAYS,
+  DOWNLOADS_PER_PURCHASE,
+  downloadDeadlineLabel,
+  downloadWindowEnded,
+} from '../../lib/downloadTerms'
 import { isAdministrator } from '../../lib/roles'
 import { useAuthStore } from '../../store/authStore'
 import type { DownloadEntitlement, DownloadFile } from '../../types/download'
@@ -181,7 +187,8 @@ export function MyDownloadsPage() {
         </h1>
         <p className="dash-list-page__subtitle">
           Access purchased files, download history, and marketplace invoices. Each purchase can be
-          downloaded a limited number of times; after that, buy it again to download more.
+          downloaded {DOWNLOADS_PER_PURCHASE} times within {DOWNLOAD_WINDOW_DAYS} days of its first
+          download; after that, buy it again to download more.
         </p>
       </header>
 
@@ -310,7 +317,20 @@ export function MyDownloadsPage() {
                         <td>{file.version}</td>
                         <td>{formatFileSize(file.file_size)}</td>
                         <td>{formatDateTime(file.last_downloaded_at)}</td>
-                        <td>{file.downloads_left > 0 ? file.downloads_left : 'Used up'}</td>
+                        <td>
+                          {file.downloads_left > 0 ? (
+                            <>
+                              {file.downloads_left}
+                              <span className="dash-list-page__cell-note">
+                                {downloadDeadlineLabel(file.downloads_expire_at)}
+                              </span>
+                            </>
+                          ) : downloadWindowEnded(file.downloads_expire_at) ? (
+                            'Expired'
+                          ) : (
+                            'Used up'
+                          )}
+                        </td>
                         <td>
                           {file.downloads_left > 0 ? (
                             <Button

@@ -448,6 +448,59 @@ class PricingApiTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
 
+    # -- All variations discount ------------------------------------------------------------
+
+    def test_publish_saves_the_all_variations_discount_on_each_model(self, _exists) -> None:
+        model = self._model("Chair", kinds=PACKAGE_ORDER)
+
+        response = self._publish([model], bundle_discount_percent="40")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        model.refresh_from_db()
+        self.assertEqual(model.bundle_discount_percent, Decimal("40.00"))
+        # The shop prices All variations with it: 120 + 100 + 50 + 80 + 60 = 410; 40% off = 246.
+        self.client.credentials()
+        bundle = self.client.get(
+            reverse("products:product-detail", kwargs={"slug": model.slug})
+        ).data["bundle"]
+        self.assertEqual((bundle["discount_percent"], bundle["price"]), ("40", "246.00"))
+
+    def test_publish_without_a_discount_keeps_the_default(self, _exists) -> None:
+        model = self._model("Chair", kinds=PACKAGE_ORDER)
+
+        self._publish([model])
+
+        model.refresh_from_db()
+        self.assertEqual(model.bundle_discount_percent, Decimal("25.00"))
+
+    def test_a_zero_discount_turns_all_variations_off(self, _exists) -> None:
+        model = self._model("Chair", kinds=PACKAGE_ORDER)
+
+        self._publish([model], bundle_discount_percent="0")
+
+        self.client.credentials()
+        bundle = self.client.get(
+            reverse("products:product-detail", kwargs={"slug": model.slug})
+        ).data["bundle"]
+        self.assertFalse(bundle["eligible"])
+
+    def test_a_discount_out_of_range_is_refused(self, _exists) -> None:
+        model = self._model("Chair")
+        for value in ("-1", "90.01", "abc"):
+            with self.subTest(value=value):
+                response = self._calculate([model], bundle_discount_percent=value)
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, response.data)
+
+    def test_a_token_for_another_discount_is_refused(self, _exists) -> None:
+        model = self._model("Chair")
+        token = self._calculate([model], bundle_discount_percent="25").data["preview_token"]
+
+        response = self._publish([model], token=token, bundle_discount_percent="30")
+
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        model.refresh_from_db()
+        self.assertEqual(model.status, Product.Status.AWAITING_PRICE)
+
     def test_publish_needs_the_summary_confirmation(self, _exists) -> None:
         model = self._model("Chair")
 
@@ -587,6 +640,8 @@ class PricingApiTests(APITestCase):
         self.assertEqual((lone.status, lone.price), (Product.Status.PUBLISHED, Decimal("80.00")))
         change = ProductPriceChange.objects.get(product=lone)
         self.assertEqual((change.package_kind, change.new_price), ("whole", Decimal("80.00")))
+        # A single zip has no All variations line: its discount is left as it was.
+        self.assertEqual(lone.bundle_discount_percent, Decimal("25.00"))
 
     def test_a_calculation_for_one_section_cannot_publish_the_other(self, _exists) -> None:
         lone = self._model("Lone Lamp", kinds=(SINGLE_ZIP_KIND,))
@@ -774,3 +829,10 @@ class PricingInputKindTests(SimpleTestCase):
             PricingInput.clean("20", PERCENTS, "single_zip")
         with self.assertRaises(ProductError):
             PricingInput.clean("20", PERCENTS, "bogus")
+
+    def test_a_discount_that_is_not_a_number_is_refused_not_a_crash(self) -> None:
+        for value in ("NaN", "-NaN", "sNaN", "Infinity", "-Infinity"):
+            with self.subTest(value=value):
+                with self.assertRaises(ProductError) as caught:
+                    PricingInput.clean("20", PERCENTS, bundle_discount=value)
+                self.assertEqual(caught.exception.field, "bundle_discount_percent")

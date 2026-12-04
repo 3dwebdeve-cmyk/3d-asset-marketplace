@@ -110,6 +110,9 @@ class OrderItem(models.Model):
     # Download links this purchase line has handed out. At DOWNLOADS_PER_PURCHASE it is used
     # up: no more links, and the buyer can buy the item again (orders.entitlements).
     downloads_used = models.PositiveIntegerField(default=0, editable=False)
+    # Set by the line's first download: its downloads end DOWNLOAD_WINDOW_DAYS later, and the
+    # buyer can buy the item again (orders.entitlements). Blank = never downloaded, no deadline.
+    download_window_started_at = models.DateTimeField(null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
