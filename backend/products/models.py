@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.validators import MinValueValidator, RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.text import slugify
@@ -133,6 +133,14 @@ class Product(PricedMixin, models.Model):
     # Hours spent on the model: sent by the uploader, editable on the Pricing page. The Pricing
     # page prices from it (hours x rate x package percent).
     hours_spent = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    # The All variations discount: percent off the packages' total. Set on the Pricing page when
+    # the model's prices are calculated; 0 means no All variations offer.
+    bundle_discount_percent = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=Decimal("25"),
+        validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("90"))],
+    )
     vertex_count = models.PositiveIntegerField(null=True, blank=True)
     material_count = models.PositiveIntegerField(null=True, blank=True)
     texture_map_types = models.JSONField(default=list, blank=True)

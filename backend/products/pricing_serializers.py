@@ -117,10 +117,19 @@ class PricingCalculateSerializer(serializers.Serializer):
         required=False,
     )
     kind = serializers.ChoiceField(choices=("variations", "single_zip"), default="variations")
+    # The All variations discount saved on every model (Variations section only); left out, 25.
+    bundle_discount_percent = serializers.DecimalField(
+        max_digits=5, decimal_places=2, required=False, allow_null=True
+    )
 
     def pricing_input(self) -> PricingInput:
         data = self.validated_data
-        return PricingInput.clean(data["rate"], dict(data.get("percents") or {}), data["kind"])
+        return PricingInput.clean(
+            data["rate"],
+            dict(data.get("percents") or {}),
+            data["kind"],
+            data.get("bundle_discount_percent"),
+        )
 
 
 class PricingPublishSerializer(PricingCalculateSerializer):

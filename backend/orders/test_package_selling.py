@@ -380,6 +380,25 @@ class CheckoutTests(PackageSellingTestBase):
         ]
         self.assertEqual(names, ["Oak Chair - All variations"])
 
+    def test_all_variations_uses_the_models_own_discount_in_the_cart_and_the_order(self) -> None:
+        Product.objects.filter(pk=self.chair.pk).update(bundle_discount_percent=Decimal("40"))
+        self.add("bundle")
+        # 15 + 10 = 25; 40% off is 15.
+        line = self.cart_lines()["bundle"]
+        self.assertEqual((line["catalog"]["price"], line["unit_price"]), ("25.00", "15.00"))
+        quote = self.client.get(reverse("cart:cart-bundle-quote"), {"product_id": str(self.chair.pk)}).data
+        self.assertEqual((quote["price"], quote["discount_percent"]), ("15.00", "40"))
+
+        order = OrderService.create_from_cart(self.buyer)
+
+        self.assertEqual(order.items.get().purchase_price, Decimal("15.00"))
+
+    def test_a_model_with_no_discount_sells_no_all_variations(self) -> None:
+        Product.objects.filter(pk=self.chair.pk).update(bundle_discount_percent=Decimal("0"))
+        response = self.add("bundle")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, response.data)
+        self.assertFalse(CartItem.objects.exists())
+
     def test_a_bundle_that_stops_being_offered_is_not_charged(self) -> None:
         self.add("bundle")
         ProductFile.objects.filter(pk=self.glb.pk).update(discount_price=Decimal("8.00"))
@@ -605,6 +624,7 @@ class StorefrontTests(PackageSellingTestBase):
                 "kinds": ["with_light_rig", "glb_only"],
                 "subtotal": "25.00",
                 "price": "19.00",
+                "discount_percent": "25",
             },
         )
 
