@@ -6,6 +6,7 @@ import type { PackageKind } from '../lib/packages'
 import { isAdministrator } from '../lib/roles'
 import { useAuthStore } from '../store/authStore'
 import type { CartProductType } from '../types/cart'
+import type { DownloadFile } from '../types/download'
 
 /** The signed-in customer's library: what they paid for and can download. Shared with Downloads. */
 export const entitlementsQuery = queryOptions({
@@ -62,24 +63,38 @@ export function useOwnedItems() {
    * Downloads left for a plugin, or for one package of a model (a package owned through All
    * variations downloads the Whole File zip). Null when the library has no such file.
    */
-  const downloadsLeft = useCallback(
-    (type: CartProductType, id: string, kind?: PackageKind): number | null => {
+  const libraryFile = useCallback(
+    (type: CartProductType, id: string, kind?: PackageKind): DownloadFile | null => {
       const item = (query.data ?? []).find(
         (entry) => entry.product_type === type && entry.product_id === id,
       )
       if (!item || item.files.length === 0) return null
-      if (type === 'plugin') return Math.max(...item.files.map((file) => file.downloads_left))
-      const file =
+      if (type === 'plugin') {
+        return item.files.reduce((best, file) => (file.downloads_left > best.downloads_left ? file : best))
+      }
+      return (
         item.files.find((entry) => entry.package_kind === kind) ??
         item.files.find((entry) => entry.package_kind === 'whole') ??
-        item.files.find((entry) => entry.package_kind === '')
-      return file ? file.downloads_left : null
+        item.files.find((entry) => entry.package_kind === '') ??
+        null
+      )
     },
     [query.data],
+  )
+  const downloadsLeft = useCallback(
+    (type: CartProductType, id: string, kind?: PackageKind): number | null =>
+      libraryFile(type, id, kind)?.downloads_left ?? null,
+    [libraryFile],
+  )
+  /** When those downloads end; null before the first download or when the library has no such file. */
+  const downloadsExpireAt = useCallback(
+    (type: CartProductType, id: string, kind?: PackageKind): string | null =>
+      libraryFile(type, id, kind)?.downloads_expire_at ?? null,
+    [libraryFile],
   )
 
   /** False until the customer's library has loaded: a price for "the rest" needs it. */
   const ownedLoaded = !isCustomer || query.isSuccess
 
-  return { isOwned, ownedPackages, ownedLoaded, downloadsLeft }
+  return { isOwned, ownedPackages, ownedLoaded, downloadsLeft, downloadsExpireAt }
 }

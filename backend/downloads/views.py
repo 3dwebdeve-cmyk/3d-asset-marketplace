@@ -16,7 +16,7 @@ from downloads.serializers import (
     DownloadHistorySerializer,
     SignedDownloadSerializer,
 )
-from downloads.services import USED_UP, DownloadError, DownloadService
+from downloads.services import EXPIRED, USED_UP, DownloadError, DownloadService
 
 
 def _parse_product_type(value: str | None) -> str | None:
@@ -29,9 +29,10 @@ def _parse_product_type(value: str | None) -> str | None:
 
 
 def _download_error(exc: DownloadError) -> Exception:
-    """403 when the purchase has no downloads left, otherwise 404 (never says what exists)."""
-    if exc.code == USED_UP:
-        return PermissionDenied(detail=exc.message, code=USED_UP)
+    """403 when the purchase has no downloads left or its download window ended, otherwise 404
+    (never says what exists)."""
+    if exc.code in (USED_UP, EXPIRED):
+        return PermissionDenied(detail=exc.message, code=exc.code)
     return NotFound(detail=exc.message)
 
 

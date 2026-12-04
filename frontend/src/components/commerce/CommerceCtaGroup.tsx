@@ -7,6 +7,7 @@ import { WishlistToggle } from '../wishlist/WishlistToggle'
 import { WithdrawalWaiverNotice } from './WithdrawalWaiver'
 import { useBuyNow } from '../../hooks/useBuyNow'
 import { useOwnedItems } from '../../hooks/useOwnedItems'
+import { downloadDeadlineLabel } from '../../lib/downloadTerms'
 import { useAuthStore } from '../../store/authStore'
 
 export type CommerceCtaVariant = 'buybox' | 'stacked'
@@ -39,14 +40,19 @@ export function CommerceCtaGroup({
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const accessToken = useAuthStore((state) => state.accessToken)
   const { buyNow, isRedirecting } = useBuyNow()
-  const { isOwned, downloadsLeft } = useOwnedItems()
+  const { isOwned, downloadsLeft, downloadsExpireAt } = useOwnedItems()
   const isSignedIn = isAuthenticated && Boolean(accessToken)
   const owned = isSignedIn && isOwned(productType, productId)
   const left = owned ? downloadsLeft(productType, productId) : null
   const ownedNote = owned ? (
     <p className="product-detail-cta__owned">
       You already own this plugin
-      {left !== null ? ` · ${left} ${left === 1 ? 'download' : 'downloads'} left` : ''}.
+      {left !== null
+        ? ` · ${left} ${left === 1 ? 'download' : 'downloads'} left, ${downloadDeadlineLabel(
+            downloadsExpireAt(productType, productId),
+          )}`
+        : ''}
+      .
     </p>
   ) : null
   const returnTo = location.pathname

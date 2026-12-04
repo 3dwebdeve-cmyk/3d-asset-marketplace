@@ -116,8 +116,11 @@ function TermsBody() {
         <h2>3. Digital products and licenses</h2>
         <p>
           Product pages describe license terms, formats, and deliverables. After a successful paid
-          order, you receive access to entitled downloads under the license shown at purchase. You
-          may not redistribute paid packages beyond that license.
+          order, you receive access to entitled downloads under the license shown at purchase. Each
+          purchase can be downloaded a set number of times within a set number of days of its first
+          download, as stated before you pay; after that, you buy the item again to download it
+          again. The end of those downloads does not end your license to the files you already
+          have. You may not redistribute paid packages beyond that license.
         </p>
       </section>
       <section>

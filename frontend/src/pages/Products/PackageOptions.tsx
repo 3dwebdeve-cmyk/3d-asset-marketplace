@@ -10,6 +10,7 @@ import { Button } from '../../components/ui/Button'
 import { useBuyNow } from '../../hooks/useBuyNow'
 import { useCart } from '../../hooks/useCart'
 import { useOwnedItems } from '../../hooks/useOwnedItems'
+import { downloadDeadlineLabel } from '../../lib/downloadTerms'
 import { formatFileSize, formatMoney } from '../../lib/format'
 import type { LineKind, PackageKind } from '../../lib/packages'
 import { formatSaleEnd } from '../../lib/pricing'
@@ -23,12 +24,12 @@ interface PackageOptionsProps {
 
 const ALL_VARIATIONS: LineKind = 'bundle'
 
-/** "3 downloads left" under an owned package's Download button. */
-function DownloadsLeftNote({ left }: { left: number | null }) {
+/** "3 downloads left · until …" under an owned package's Download button. */
+function DownloadsLeftNote({ left, expiresAt }: { left: number | null; expiresAt: string | null }) {
   if (left === null) return null
   return (
     <span className="package-options__downloads-left">
-      {left} {left === 1 ? 'download' : 'downloads'} left
+      {left} {left === 1 ? 'download' : 'downloads'} left · {downloadDeadlineLabel(expiresAt)}
     </span>
   )
 }
@@ -57,7 +58,7 @@ function PackagePrice({ item, currency }: { item: PublicProductPackage; currency
 export function PackageOptions({ product, isFree }: PackageOptionsProps) {
   const location = useLocation()
   const { isSignedIn, isInCart, addPackages, isPending } = useCart()
-  const { ownedPackages, ownedLoaded, downloadsLeft } = useOwnedItems()
+  const { ownedPackages, ownedLoaded, downloadsLeft, downloadsExpireAt } = useOwnedItems()
   const { buyNow, isRedirecting } = useBuyNow()
   const [ticked, setTicked] = useState<ReadonlySet<PackageKind>>(() => new Set())
 
@@ -148,7 +149,10 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
                     <Link className="ui-button ui-button--secondary package-options__action" to="/dashboard/downloads">
                       Download
                     </Link>
-                    <DownloadsLeftNote left={downloadsLeft('product', product.id, item.kind)} />
+                    <DownloadsLeftNote
+                      left={downloadsLeft('product', product.id, item.kind)}
+                      expiresAt={downloadsExpireAt('product', product.id, item.kind)}
+                    />
                   </>
                 ) : (
                   <>
