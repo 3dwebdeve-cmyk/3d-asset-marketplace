@@ -62,24 +62,31 @@ export function useOwnedItems() {
    * Downloads left for a plugin, or for one package of a model (a package owned through All
    * variations downloads the Whole File zip). Null when the library has no such file.
    */
-  const downloadsLeft = useCallback(
-    (type: CartProductType, id: string, kind?: PackageKind): number | null => {
+  const libraryFile = useCallback(
+    (type: CartProductType, id: string, kind?: PackageKind) => {
       const item = (query.data ?? []).find(
         (entry) => entry.product_type === type && entry.product_id === id,
       )
       if (!item || item.files.length === 0) return null
-      if (type === 'plugin') return Math.max(...item.files.map((file) => file.downloads_left))
-      const file =
+      if (type === 'plugin') {
+        return item.files.reduce((best, file) => file.downloads_left > best.downloads_left ? file : best)
+      }
+      return (
         item.files.find((entry) => entry.package_kind === kind) ??
         item.files.find((entry) => entry.package_kind === 'whole') ??
-        item.files.find((entry) => entry.package_kind === '')
-      return file ? file.downloads_left : null
+        item.files.find((entry) => entry.package_kind === '') ??
+        null
+      )
     },
     [query.data],
+  )
+  const downloadsLeft = useCallback(
+    (type: CartProductType, id: string, kind?: PackageKind) => libraryFile(type, id, kind)?.downloads_left ?? null,
+    [libraryFile],
   )
 
   /** False until the customer's library has loaded: a price for "the rest" needs it. */
   const ownedLoaded = !isCustomer || query.isSuccess
 
-  return { isOwned, ownedPackages, ownedLoaded, downloadsLeft }
+  return { isOwned, ownedPackages, ownedLoaded, downloadsLeft, libraryFile }
 }

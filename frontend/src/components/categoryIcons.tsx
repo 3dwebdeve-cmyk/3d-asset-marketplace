@@ -87,7 +87,7 @@ const PrintingIcon = icon(
   </>,
 )
 
-const AssetsIcon = icon(
+export const LayersIcon = icon(
   <path d="M4 8.5 12 4l8 4.5-8 4.5L4 8.5Zm0 3.5 8 4.5 8-4.5M4 15.5 12 20l8-4.5" {...stroke} />,
 )
 
@@ -137,7 +137,7 @@ const CATEGORY_ICONS: Record<string, CategoryIconComponent> = {
   'plants-vegetation': PlantsIcon,
   lights: LightsIcon,
   '3d-printing': PrintingIcon,
-  'assets-props': AssetsIcon,
+  'assets-props': LayersIcon,
   'lifestyle-visualisation': LifestyleIcon,
   'cloth-items': ClothIcon,
   'interactive-webar': InteractiveIcon,

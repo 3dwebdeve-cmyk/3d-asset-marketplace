@@ -14,6 +14,8 @@ export interface DownloadFile {
   last_downloaded_at?: string | null
   /** Downloads left on this file over the buyer's purchases (0 = used up: buy it again). */
   downloads_left: number
+  /** Supplied by the download service once the access window starts. */
+  downloads_expire_at?: string | null
 }
 
 export interface DownloadEntitlement {
