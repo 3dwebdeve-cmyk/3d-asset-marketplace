@@ -6,7 +6,15 @@ from orders.models import Order, OrderItem
 class OrderItemInline(admin.TabularInline):
     model = OrderItem
     extra = 0
-    readonly_fields = ("product_type", "product_id", "quantity", "purchase_price", "created_at")
+    readonly_fields = (
+        "product_type",
+        "product_id",
+        "quantity",
+        "purchase_price",
+        "downloads_used",
+        "download_window_started_at",
+        "created_at",
+    )
     can_delete = False
 
 

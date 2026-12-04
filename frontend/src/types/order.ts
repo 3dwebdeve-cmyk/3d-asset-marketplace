@@ -149,8 +149,14 @@ export interface CustomerOrderItem {
   can_download: boolean
   downloads_left: number
   downloads_limit: number
-  /** Paid, but every download is used: buy it again for more. */
+  /** Paid, but every download is used or the download days ended: buy it again for more. */
   downloads_used_up: boolean
+  /** When this purchase's downloads end; null before its first download. */
+  downloads_expire_at: string | null
+  /** Paid, but the download days ended (downloads_used_up is also true). */
+  downloads_expired: boolean
+  /** Days the downloads last from the first download (0 = no time limit). */
+  download_window_days: number
   files: OrderItemDownloadFile[]
   created_at: string
   updated_at: string

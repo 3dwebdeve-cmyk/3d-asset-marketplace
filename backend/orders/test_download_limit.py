@@ -1,11 +1,13 @@
 """Downloads per purchase: each paid line gives DOWNLOADS_PER_PURCHASE signed links, then the
 buyer pays again for more. Free items are not counted (they never go through an order)."""
 
+from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
 from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 
 from cart.models import CartItem
@@ -258,3 +260,132 @@ class OneModelPerCheckoutTests(PackageSellingTestBase):
         )
         # The other model waits in the cart.
         self.assertTrue(CartItem.objects.filter(product_id=self.lamp.pk).exists())
+
+
+@override_settings(DOWNLOADS_PER_PURCHASE=5, DOWNLOAD_WINDOW_DAYS=7)
+@patch("downloads.services.resolve_private_download", return_value=SIGNED)
+class DownloadWindowTests(PackageSellingTestBase):
+    """A line's downloads end DOWNLOAD_WINDOW_DAYS after its first download."""
+
+    def download(self, file_row: ProductFile, line: OrderItem | None = None):
+        url = reverse(
+            "downloads:product-file-download",
+            kwargs={"product_id": self.chair.pk, "file_id": file_row.pk},
+        )
+        return self.client.get(url, {"line": str(line.pk)} if line else {})
+
+    def entitlement(self) -> dict:
+        response = self.client.get(reverse("downloads:download-entitlements"))
+        return next(row for row in response.data if row["product_id"] == str(self.chair.pk))
+
+    def age_window(self, line: OrderItem, days: float) -> None:
+        line.refresh_from_db()
+        OrderItem.objects.filter(pk=line.pk).update(
+            download_window_started_at=line.download_window_started_at - timedelta(days=days)
+        )
+
+    def test_a_purchase_never_downloaded_has_no_deadline(self, _resolve) -> None:
+        line = self.buy("with_light_rig").items.get()
+        OrderItem.objects.filter(pk=line.pk).update(created_at=timezone.now() - timedelta(days=60))
+
+        file_entry = self.entitlement()["files"][0]
+        self.assertIsNone(file_entry["downloads_expire_at"])
+        self.assertEqual(self.download(self.rig).status_code, status.HTTP_200_OK)
+
+    def test_the_first_download_starts_the_window_and_later_ones_keep_it(self, _resolve) -> None:
+        line = self.buy("with_light_rig").items.get()
+        before = timezone.now()
+        self.download(self.rig)
+        line.refresh_from_db()
+        started = line.download_window_started_at
+        self.assertGreaterEqual(started, before)
+
+        self.download(self.rig)
+        line.refresh_from_db()
+        self.assertEqual(line.download_window_started_at, started)
+        file_entry = self.entitlement()["files"][0]
+        self.assertEqual(file_entry["downloads_left"], 3)
+        self.assertIsNotNone(file_entry["downloads_expire_at"])
+
+    def test_downloads_still_work_on_the_last_day(self, _resolve) -> None:
+        line = self.buy("with_light_rig").items.get()
+        self.download(self.rig)
+        self.age_window(line, 6.9)
+
+        self.assertEqual(self.download(self.rig).status_code, status.HTTP_200_OK)
+
+    def test_after_the_window_the_download_is_refused_and_counts_nothing(self, resolve) -> None:
+        line = self.buy("with_light_rig").items.get()
+        self.download(self.rig)
+        self.age_window(line, 7)
+
+        refused = self.download(self.rig)
+
+        self.assertEqual(refused.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(refused.data["detail"].code, "downloads_expired")
+        self.assertIn("7 days", str(refused.data["detail"]))
+        self.assertIn("Buy it again", str(refused.data["detail"]))
+        self.assertEqual(resolve.call_count, 1)
+        line.refresh_from_db()
+        self.assertEqual(line.downloads_used, 1)
+
+    def test_an_expired_purchase_is_not_owned_and_can_be_bought_again(self, _resolve) -> None:
+        line = self.buy("with_light_rig").items.get()
+        self.download(self.rig)
+        self.age_window(line, 8)
+
+        entry = self.entitlement()
+        self.assertEqual(entry["files"][0]["downloads_left"], 0)
+        self.assertFalse(entry["has_downloads_left"])
+        self.assertEqual(entry["package_kinds"], [])
+        self.assertEqual(owned_package_kinds(self.buyer, [self.chair.pk]), {})
+        self.assertTrue(user_owns_catalog_item(self.buyer, "product", self.chair.pk))
+        self.assertEqual(self.add("with_light_rig").status_code, status.HTTP_201_CREATED)
+
+        new = self.buy("with_light_rig").items.get()
+        self.assertEqual(self.download(self.rig).status_code, status.HTTP_200_OK)
+        new.refresh_from_db()
+        self.assertEqual(new.downloads_used, 1)
+        self.assertIsNotNone(new.download_window_started_at)
+
+    def test_a_running_window_is_used_before_a_second_purchase_starts(self, _resolve) -> None:
+        first = self.buy("with_light_rig").items.get()
+        self.download(self.rig, line=first)
+        second = self.buy("with_light_rig").items.get()
+
+        self.download(self.rig)
+
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual((first.downloads_used, second.downloads_used), (2, 0))
+        self.assertIsNone(second.download_window_started_at)
+
+    def test_the_order_page_shows_the_deadline_and_expiry(self, _resolve) -> None:
+        order = self.buy("with_light_rig")
+        line = order.items.get()
+        detail_url = reverse("orders:order-detail", kwargs={"order_id": order.pk})
+
+        item = self.client.get(detail_url).data["items"][0]
+        self.assertIsNone(item["downloads_expire_at"])
+        self.assertFalse(item["downloads_expired"])
+        self.assertEqual(item["download_window_days"], 7)
+
+        self.download(self.rig)
+        item = self.client.get(detail_url).data["items"][0]
+        self.assertIsNotNone(item["downloads_expire_at"])
+
+        self.age_window(line, 7)
+        item = self.client.get(detail_url).data["items"][0]
+        self.assertTrue(item["downloads_expired"])
+        self.assertTrue(item["downloads_used_up"])
+        self.assertFalse(item["can_download"])
+        self.assertEqual((item["downloads_left"], item["files"]), (0, []))
+
+    @override_settings(DOWNLOAD_WINDOW_DAYS=0)
+    def test_zero_days_turns_the_time_limit_off(self, _resolve) -> None:
+        line = self.buy("with_light_rig").items.get()
+        self.download(self.rig)
+        self.age_window(line, 365)
+
+        self.assertEqual(self.download(self.rig).status_code, status.HTTP_200_OK)
+        self.assertIsNone(self.entitlement()["files"][0]["downloads_expire_at"])

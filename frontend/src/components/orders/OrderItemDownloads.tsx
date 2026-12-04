@@ -35,12 +35,18 @@ export function OrderItemDownloads({
       <Link
         className={buttonClass}
         to={path}
-        title={`All ${item.downloads_limit} downloads of this purchase are used`}
+        title={
+          item.downloads_expired
+            ? `The ${item.download_window_days} days to download this purchase have ended`
+            : `All ${item.downloads_limit} downloads of this purchase are used`
+        }
       >
         Buy again
       </Link>
     ) : (
-      <span className={`${classBlock}__muted`}>Downloads used up</span>
+      <span className={`${classBlock}__muted`}>
+        {item.downloads_expired ? 'Download days ended' : 'Downloads used up'}
+      </span>
     )
   }
 

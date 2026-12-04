@@ -299,6 +299,7 @@ class AccountDataExportService:
                             "license_type": item.license_type,
                             "license_issued_at": _iso(item.license_issued_at),
                             "downloads_used": item.downloads_used,
+                            "download_window_started_at": _iso(item.download_window_started_at),
                         }
                         for item in order.items.all()
                     ],
