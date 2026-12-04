@@ -70,7 +70,7 @@ export function useOwnedItems() {
       )
       if (!item || item.files.length === 0) return null
       if (type === 'plugin') {
-        return item.files.reduce((best, file) => (file.downloads_left > best.downloads_left ? file : best))
+        return item.files.reduce((best, file) => file.downloads_left > best.downloads_left ? file : best)
       }
       return (
         item.files.find((entry) => entry.package_kind === kind) ??
@@ -82,11 +82,9 @@ export function useOwnedItems() {
     [query.data],
   )
   const downloadsLeft = useCallback(
-    (type: CartProductType, id: string, kind?: PackageKind): number | null =>
-      libraryFile(type, id, kind)?.downloads_left ?? null,
+    (type: CartProductType, id: string, kind?: PackageKind) => libraryFile(type, id, kind)?.downloads_left ?? null,
     [libraryFile],
   )
-  /** When those downloads end; null before the first download or when the library has no such file. */
   const downloadsExpireAt = useCallback(
     (type: CartProductType, id: string, kind?: PackageKind): string | null =>
       libraryFile(type, id, kind)?.downloads_expire_at ?? null,
@@ -96,5 +94,5 @@ export function useOwnedItems() {
   /** False until the customer's library has loaded: a price for "the rest" needs it. */
   const ownedLoaded = !isCustomer || query.isSuccess
 
-  return { isOwned, ownedPackages, ownedLoaded, downloadsLeft, downloadsExpireAt }
+  return { isOwned, ownedPackages, ownedLoaded, downloadsLeft, downloadsExpireAt, libraryFile }
 }

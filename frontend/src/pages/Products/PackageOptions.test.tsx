@@ -355,12 +355,25 @@ describe('PackageOptions', () => {
   it('offers only downloads once the buyer owns every package', async () => {
     signIn()
     vi.mocked(downloadsApi.listDownloadEntitlements).mockResolvedValue([
-      entitlement(['with_light_rig', 'without_light_rig', 'glb_only', 'environment']),
+      {
+        ...entitlement(PACKAGES.map((item) => item.kind)),
+        files: PACKAGES.map((item, index) => ({
+          id: item.kind, package_kind: item.kind, package_label: item.label,
+          file_name: `${item.kind}.zip`, file_format: 'ZIP', file_size: item.file_size,
+          version: '1', download_url: '/download', downloads_left: index === 0 ? 4 : 1,
+          downloads_expire_at: index === 0 ? '2026-12-11T18:24:00Z' : null,
+        })),
+      },
     ])
     renderOptions({ product: product(), isFree: false })
 
     expect(await screen.findByText('You own every package of this model.')).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Download' })).toHaveLength(3)
+    const rows = screen.getAllByRole('listitem')
+    expect(within(rows[0]).getByText('4 downloads left')).toBeInTheDocument()
+    expect(within(rows[0]).getByText(/^Until /)).toHaveAttribute('datetime', '2026-12-11T18:24:00Z')
+    expect(within(rows[1]).getByText('1 download left')).toBeInTheDocument()
+    expect(within(rows[1]).queryByText(/^Until /)).toBeNull()
     expect(screen.queryByText('All variations')).not.toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Buy now' })).not.toBeInTheDocument()

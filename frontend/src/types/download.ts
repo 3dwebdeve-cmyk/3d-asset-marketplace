@@ -14,10 +14,7 @@ export interface DownloadFile {
   last_downloaded_at?: string | null
   /** Downloads left on this file over the buyer's purchases (0 = used up: buy it again). */
   downloads_left: number
-  /**
-   * When these downloads end; null before the first download (no deadline yet). With none left,
-   * a past date means the download days ended rather than the downloads being used.
-   */
+  /** Supplied by the download service once the access window starts. */
   downloads_expire_at?: string | null
 }
 
