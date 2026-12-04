@@ -142,6 +142,34 @@ describe('MyDownloadsPage', () => {
     expect(within(table).queryByRole('button', { name: /^download$/i })).not.toBeInTheDocument()
   })
 
+  it('shows the deadline of a running download window', async () => {
+    vi.mocked(downloadsApi.listDownloadEntitlements).mockResolvedValue([
+      {
+        ...entitlement,
+        files: [{ ...entitlement.files[0], downloads_left: 3, downloads_expire_at: '2099-01-08T10:00:00Z' }],
+      },
+    ])
+    renderMyDownloadsPage()
+
+    const table = await screen.findByRole('table')
+    expect(within(table).getByText(/^until /)).toBeInTheDocument()
+  })
+
+  it('says Expired once the download days have ended', async () => {
+    vi.mocked(downloadsApi.listDownloadEntitlements).mockResolvedValue([
+      {
+        ...entitlement,
+        has_downloads_left: false,
+        files: [{ ...entitlement.files[0], downloads_left: 0, downloads_expire_at: '2020-01-08T10:00:00Z' }],
+      },
+    ])
+    renderMyDownloadsPage()
+
+    const table = await screen.findByRole('table')
+    expect(within(table).getByText('Expired')).toBeInTheDocument()
+    expect(within(table).getByRole('link', { name: /buy again/i })).toBeInTheDocument()
+  })
+
   it('shows empty library state', async () => {
     vi.mocked(downloadsApi.listDownloadEntitlements).mockResolvedValue([])
     renderMyDownloadsPage()

@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { getCustomerOrder } from '../../api/ordersApi'
 import { confirmCheckoutSession } from '../../api/paymentsApi'
 import { OrderItemDownloads } from '../../components/orders/OrderItemDownloads'
-import { downloadsLeftLabel } from '../../lib/downloadsLeft'
+import { downloadsEndedLabel, downloadsLeftLabel } from '../../lib/downloadsLeft'
 import { Alert } from '../../components/ui/Alert'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Spinner } from '../../components/ui/Spinner'
@@ -120,6 +120,7 @@ function PurchasedDownloads({
         {order.items.map((item) => {
           const singleFile = item.files.length === 1 ? item.files[0] : null
           const leftLabel = downloadsLeftLabel(item)
+          const endedLabel = downloadsEndedLabel(item)
           return (
             <li key={item.id} className="checkout-success-page__download-item">
               <div className="checkout-success-page__download-info">
@@ -133,10 +134,8 @@ function PurchasedDownloads({
                 ) : null}
                 {leftLabel ? (
                   <span className="checkout-success-page__download-meta">{leftLabel}</span>
-                ) : item.downloads_used_up ? (
-                  <span className="checkout-success-page__download-meta">
-                    All {item.downloads_limit} downloads used
-                  </span>
+                ) : endedLabel ? (
+                  <span className="checkout-success-page__download-meta">{endedLabel}</span>
                 ) : null}
               </div>
               {item.can_download && item.files.length === 0 ? (

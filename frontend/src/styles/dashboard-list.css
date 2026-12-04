@@ -219,3 +219,11 @@
     flex: 1;
   }
 }
+
+/* Deadline under a library row's downloads-left count. */
+.dash-list-page__cell-note {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-secondary, #475569);
+  white-space: nowrap;
+}

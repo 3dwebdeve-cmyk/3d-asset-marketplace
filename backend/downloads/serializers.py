@@ -17,6 +17,8 @@ class DownloadFileSerializer(serializers.Serializer):
     last_downloaded_at = serializers.DateTimeField(required=False, allow_null=True)
     # Downloads left on this file over the user's paid lines (0 = used up: buy it again).
     downloads_left = serializers.IntegerField(min_value=0)
+    # When these downloads end (7 days after the first one); null before the first download.
+    downloads_expire_at = serializers.DateTimeField(required=False, allow_null=True)
 
     def get_download_url(self, obj: dict) -> str:
         request = self.context.get("request")
