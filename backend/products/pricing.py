@@ -254,7 +254,8 @@ class PricingInput:
             clean = Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP)
         except ArithmeticError:
             raise ProductError(message, field="bundle_discount_percent") from None
-        if not Decimal("0") <= clean <= MAX_BUNDLE_DISCOUNT_PERCENT:
+        # NaN passes quantize, and comparing it raises, so refuse it before the range check.
+        if not clean.is_finite() or not Decimal("0") <= clean <= MAX_BUNDLE_DISCOUNT_PERCENT:
             raise ProductError(message, field="bundle_discount_percent")
         return clean
 
