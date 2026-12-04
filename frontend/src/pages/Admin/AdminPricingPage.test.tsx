@@ -177,6 +177,41 @@ describe('AdminPricingPage', () => {
     expect(pricingApi.calculatePricing).not.toHaveBeenCalled()
   })
 
+  it('sends the All variations discount typed in the box, 25 when left as it is', async () => {
+    const user = userEvent.setup()
+    vi.mocked(pricingApi.calculatePricing).mockResolvedValue(calculationOf())
+    renderPage()
+
+    await tick(user, 'Oak Chair')
+    await fillBox(user)
+    const discount = screen.getByLabelText('All variations discount percent')
+    expect(discount).toHaveValue('25')
+    await user.clear(discount)
+    await user.type(discount, '40')
+    await user.click(screen.getByRole('button', { name: /calculate prices/i }))
+
+    await waitFor(() =>
+      expect(pricingApi.calculatePricing).toHaveBeenCalledWith(
+        expect.objectContaining({ bundle_discount_percent: '40' }),
+      ),
+    )
+  })
+
+  it('refuses an All variations discount above 90 before asking the server', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await tick(user, 'Oak Chair')
+    await fillBox(user)
+    const discount = screen.getByLabelText('All variations discount percent')
+    await user.clear(discount)
+    await user.type(discount, '95')
+    await user.click(screen.getByRole('button', { name: /calculate prices/i }))
+
+    expect(await screen.findByText(/enter the all variations discount/i)).toBeInTheDocument()
+    expect(pricingApi.calculatePricing).not.toHaveBeenCalled()
+  })
+
   it('needs a ticked model to calculate', async () => {
     renderPage()
     await screen.findByText('Oak Chair')
@@ -199,6 +234,7 @@ describe('AdminPricingPage', () => {
         percents: {
           with_light_rig: '60', without_light_rig: '50', glb_only: '25', '3ds_max': '40', environment: '30',
         },
+        bundle_discount_percent: '25',
       }),
     )
     const oak = (await screen.findByText('Oak Chair')).closest('tr')!
@@ -362,6 +398,7 @@ describe('AdminPricingPage', () => {
     for (const label of ['With Light Rig', 'Without Light Rig', 'With Environment', 'GLB Only', '3ds Max', 'Whole File']) {
       expect(screen.queryByLabelText(`${label} percent`)).not.toBeInTheDocument()
     }
+    expect(screen.queryByLabelText('All variations discount percent')).not.toBeInTheDocument()
   })
 
   it('sends only the multiplier and the section for a single zip, then shows the new price', async () => {

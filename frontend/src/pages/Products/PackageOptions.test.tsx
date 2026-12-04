@@ -59,8 +59,9 @@ const OFFERED: BundleOffer = {
   kinds: ['with_light_rig', 'glb_only', 'environment'],
   subtotal: '39.00',
   price: '29.00',
+  discount_percent: '25',
 }
-const NOT_OFFERED: BundleOffer = { eligible: false, reason: 'A package of this model is on sale.', kinds: [], subtotal: '0.00', price: '0.00' }
+const NOT_OFFERED: BundleOffer = { eligible: false, reason: 'A package of this model is on sale.', kinds: [], subtotal: '0.00', price: '0.00', discount_percent: '25' }
 
 function product(packages = PACKAGES, bundle: BundleOffer = OFFERED) {
   return { id: PRODUCT_ID, slug: 'oak-chair', name: 'Oak Chair', currency: 'USD', packages, bundle }
@@ -194,6 +195,18 @@ describe('PackageOptions', () => {
     expect(screen.getByText('1 package: $15.00')).toBeInTheDocument()
   })
 
+  it('shows the model\'s own All variations discount', async () => {
+    const user = userEvent.setup()
+    signIn()
+    renderOptions({ product: product(PACKAGES, { ...OFFERED, discount_percent: '40', price: '23.00' }), isFree: false })
+
+    expect(await screen.findByText('3 packages in one download (the whole zip), with 40% off the total.')).toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: 'With Light Rig' }))
+    await user.click(screen.getByRole('checkbox', { name: 'GLB Only' }))
+    await user.click(screen.getByRole('checkbox', { name: 'With Environment' }))
+    expect(within(singlesFooter()).getByText(/All 3 packages, 40% off/)).toBeInTheDocument()
+  })
+
   it('takes the 25% off and states the price to pay once every package is ticked', async () => {
     const user = userEvent.setup()
     signIn()
@@ -312,7 +325,7 @@ describe('PackageOptions', () => {
       { id: 'line', product_type: 'product', product_id: PRODUCT_ID, package_kind: 'glb_only', quantity: 1, unit_price: '9.00', line_total: '9.00', catalog: null },
     ]))
     vi.mocked(cartApi.getBundleQuote).mockResolvedValue({
-      eligible: true, reason: '', kinds: ['glb_only', 'environment'], subtotal: '24.00', price: '18.00',
+      eligible: true, reason: '', kinds: ['glb_only', 'environment'], subtotal: '24.00', price: '18.00', discount_percent: '25',
     })
     renderOptions({ product: product(), isFree: false })
 
@@ -328,7 +341,7 @@ describe('PackageOptions', () => {
     signIn()
     vi.mocked(downloadsApi.listDownloadEntitlements).mockResolvedValue([entitlement(['with_light_rig'])])
     vi.mocked(cartApi.getBundleQuote).mockResolvedValue({
-      eligible: true, reason: '', kinds: ['glb_only', 'environment'], subtotal: '24.00', price: '18.00',
+      eligible: true, reason: '', kinds: ['glb_only', 'environment'], subtotal: '24.00', price: '18.00', discount_percent: '25',
     })
     renderOptions({ product: product(), isFree: false })
 

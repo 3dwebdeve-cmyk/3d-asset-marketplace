@@ -615,7 +615,12 @@ class OrderService:
                 from orders.entitlements import owned_package_kinds
 
                 owned = owned_package_kinds(user, [product_id]).get(product_id, frozenset())
-                quote = bundle_quote(product.files.all(), owned, now=timezone.now())
+                quote = bundle_quote(
+                    product.files.all(),
+                    owned,
+                    now=timezone.now(),
+                    percent=product.bundle_discount_percent,
+                )
                 if not quote.eligible:
                     raise OrderError(
                         f"All variations is not available for this model: {quote.reason}",

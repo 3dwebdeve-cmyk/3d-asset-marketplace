@@ -35,6 +35,8 @@ from config.currency import MINIMUM_CHECKOUT_AMOUNTS
 from products.errors import ProductError
 from products.models import Product, ProductFile, ProductPriceChange
 from products.packages import (
+    BUNDLE_DISCOUNT_PERCENT,
+    MAX_BUNDLE_DISCOUNT_PERCENT,
     PACKAGE_LABELS,
     SINGLE_KINDS,
     PackageKind,
@@ -192,15 +194,23 @@ def package_summaries(product: Product, now: datetime) -> list[dict[str, Any]]:
 
 @dataclass(frozen=True)
 class PricingInput:
-    """The rate per hour and the percent of the base price for every package kind. For the Single
-    zip section there are no percents: the rate is the multiplier and the price is the base."""
+    """The rate per hour and the percent of the base price for every package kind, plus the All
+    variations discount saved on each model. For the Single zip section there are no percents and
+    no discount: the rate is the multiplier and the price is the base."""
 
     rate: Decimal
     percents: dict[str, Decimal]
     kind: str = KIND_VARIATIONS
+    bundle_discount: Decimal = BUNDLE_DISCOUNT_PERCENT
 
     @classmethod
-    def clean(cls, rate: Any, percents: Any, kind: str = KIND_VARIATIONS) -> PricingInput:
+    def clean(
+        cls,
+        rate: Any,
+        percents: Any,
+        kind: str = KIND_VARIATIONS,
+        bundle_discount: Any = None,
+    ) -> PricingInput:
         if kind not in KINDS:
             raise ProductError("Kind must be variations or single_zip.", field="kind")
         try:
@@ -230,13 +240,30 @@ class PricingInput:
                     f"A percent must be above 0 and at most {MAX_PERCENT:.0f}.", field="percents"
                 )
             clean_percents[package_kind] = value
-        return cls(clean_rate, clean_percents, kind)
+        return cls(clean_rate, clean_percents, kind, cls._clean_bundle_discount(bundle_discount))
+
+    @staticmethod
+    def _clean_bundle_discount(value: Any) -> Decimal:
+        """The All variations discount; left out, a model gets the default (25%)."""
+        if value is None:
+            return BUNDLE_DISCOUNT_PERCENT
+        message = (
+            f"The All variations discount must be from 0 to {MAX_BUNDLE_DISCOUNT_PERCENT:.0f} percent."
+        )
+        try:
+            clean = Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP)
+        except ArithmeticError:
+            raise ProductError(message, field="bundle_discount_percent") from None
+        if not Decimal("0") <= clean <= MAX_BUNDLE_DISCOUNT_PERCENT:
+            raise ProductError(message, field="bundle_discount_percent")
+        return clean
 
     def canonical(self) -> dict[str, Any]:
         return {
             "kind": self.kind,
             "rate": _text(self.rate),
             "percents": {kind: _text(value) for kind, value in self.percents.items()},
+            "bundle_discount": _text(self.bundle_discount) if self.kind == KIND_VARIATIONS else None,
         }
 
 
@@ -620,7 +647,12 @@ def _publish_one(
                 raise _NotPublished(publish_error)
             product.status = Product.Status.PUBLISHED
             product.pending_update = False
-            product.save(update_fields=["status", "pending_update", "updated_at"])
+            update_fields = ["status", "pending_update", "updated_at"]
+            # A single zip has no All variations line, so it keeps its discount as it is.
+            if pricing_input.kind == KIND_VARIATIONS:
+                product.bundle_discount_percent = pricing_input.bundle_discount
+                update_fields.append("bundle_discount_percent")
+            product.save(update_fields=update_fields)
     except _NotPublished as exc:
         reason = str(exc)
     return _result(product_id, product, reason)

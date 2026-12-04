@@ -27,7 +27,7 @@ const FAQ_GROUPS: { title: string; icon: string; items: { question: string; answ
       },
       {
         question: 'What are packages?',
-        answer: <>Many models are sold in packages, so you pay only for the files you need: {PRICED_KINDS.map((kind) => LINE_LABELS[kind]).join(', ')}. A model shows only the packages it has. {LINE_LABELS.bundle} gives you every package of a model, including the whole file, at 25% off the total.</>,
+        answer: <>Many models are sold in packages, so you pay only for the files you need: {PRICED_KINDS.map((kind) => LINE_LABELS[kind]).join(', ')}. A model shows only the packages it has. {LINE_LABELS.bundle} gives you every package of a model, including the whole file, at a discount on the total.</>,
       },
       {
         question: 'Do I get an invoice?',

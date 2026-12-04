@@ -41,6 +41,8 @@ const PAGE_SIZE = 50
 const NUMBER_PATTERN = /^\d+(\.\d{1,2})?$/
 const MAX_RATE = 100_000
 const MAX_PERCENT = 200
+const DEFAULT_BUNDLE_DISCOUNT = '25'
+const MAX_BUNDLE_DISCOUNT = 90
 
 type Percents = Record<PricedKind, string>
 const EMPTY_PERCENTS: Percents = {
@@ -133,6 +135,8 @@ export function AdminPricingPage() {
   // The Model Pricing box: one rate and one percent per package, for every ticked model.
   const [rate, setRate] = useState('')
   const [percents, setPercents] = useState<Percents>(EMPTY_PERCENTS)
+  // The All variations discount saved on every ticked model; 0 turns the offer off.
+  const [bundleDiscount, setBundleDiscount] = useState(DEFAULT_BUNDLE_DISCOUNT)
   // Hours typed in the table and not saved yet (saved when the box loses focus).
   const [hoursDraft, setHoursDraft] = useState<Record<string, string>>({})
 
@@ -330,10 +334,15 @@ export function AdminPricingPage() {
         return `Enter the ${PACKAGE_LABELS[priced]} percent (above 0, at most ${MAX_PERCENT}).`
       }
     }
+    const discount = bundleDiscount.trim()
+    if (!NUMBER_PATTERN.test(discount) || Number(discount) > MAX_BUNDLE_DISCOUNT) {
+      return `Enter the All variations discount (0 to ${MAX_BUNDLE_DISCOUNT}; 0 means no All variations offer).`
+    }
     return {
       product_ids: selectedIds,
       rate: rate.trim(),
       percents: Object.fromEntries(PRICED_KINDS.map((priced) => [priced, percents[priced].trim()])) as Percents,
+      bundle_discount_percent: discount,
     }
   }
 
@@ -544,6 +553,21 @@ export function AdminPricingPage() {
                     </span>
                   </div>
                 ))}
+                {kind === 'single_zip' ? null : (
+                  <div className="admin-pricing__formula">
+                    <label htmlFor="pricing-bundle-discount">All variations = Total −</label>
+                    <span className="admin-pricing__percent">
+                      <Input
+                        id="pricing-bundle-discount"
+                        inputMode="decimal"
+                        aria-label="All variations discount percent"
+                        value={bundleDiscount}
+                        onChange={(event) => { setBundleDiscount(event.target.value); resetCalculation() }}
+                      />
+                      <span aria-hidden="true">%</span>
+                    </span>
+                  </div>
+                )}
                 {formError ? <Alert variant="error" message={formError} /> : null}
                 <Button type="submit" variant="secondary" isLoading={calculateMutation.isPending} disabled={busy || selected.size === 0}>
                   <AdminIcon name="calculator" size={17} /> Calculate prices ({selected.size})

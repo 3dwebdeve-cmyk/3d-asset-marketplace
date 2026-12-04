@@ -48,7 +48,7 @@ const product: PublicProductDetail = {
   ],
   files: [],
   packages: [],
-  bundle: { eligible: false, reason: '', kinds: [], subtotal: '0.00', price: '0.00' },
+  bundle: { eligible: false, reason: '', kinds: [], subtotal: '0.00', price: '0.00', discount_percent: '25' },
   created_at: '',
   updated_at: '',
 }

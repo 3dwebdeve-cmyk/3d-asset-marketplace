@@ -52,7 +52,7 @@ function PackagePrice({ item, currency }: { item: PublicProductPackage; currency
  * The model's packages on its page: one row each with its contents, size and price. A buyer
  * ticks the packages they want, then adds them to the cart or buys them at once. When every
  * variation is offered, All variations is one more choice: every package in one download at
- * 25% off. Owned packages offer the download; packages in the cart say so.
+ * the model's discount. Owned packages offer the download; packages in the cart say so.
  */
 export function PackageOptions({ product, isFree }: PackageOptionsProps) {
   const location = useLocation()
@@ -168,7 +168,7 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
         <div className={`package-options__bundle${payAsBundle ? ' package-options__bundle--active' : ''}`}>
           <h3 className="package-options__bundle-title">All variations</h3>
           <p className="package-options__bundle-description">
-            {offer.kinds.length} packages in one download (the whole zip), with 25% off the total.
+            {offer.kinds.length} packages in one download (the whole zip), with {offer.discount_percent}% off the total.
           </p>
           <p className="package-options__bundle-price">
             <s className="package-options__price-original">{formatMoney(offer.subtotal, product.currency)}</s>{' '}
@@ -186,7 +186,7 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
               'Tick the packages you want.'
             ) : payAsBundle && offer ? (
               <>
-                All {offer.kinds.length} packages, 25% off:{' '}
+                All {offer.kinds.length} packages, {offer.discount_percent}% off:{' '}
                 <s className="package-options__price-original">{formatMoney(offer.subtotal, product.currency)}</s>{' '}
                 <span className="package-options__total-pay">{formatMoney(offer.price, product.currency)}</span>
               </>

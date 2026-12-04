@@ -120,6 +120,7 @@ class BundleQuoteView(APIView):
             product.files.all(),
             CartService.owned_kinds(request.user, product_id),
             now=timezone.now(),
+            percent=product.bundle_discount_percent,
         )
         return Response(bundle_payload(quote))
 
