@@ -15,6 +15,7 @@
 }
 
 .navbar {
+  --navbar-min-height: 68px;
   --category-trigger-font-size: 13px;
   --category-item-font-size: clamp(12px, calc(0.28vw + 10.2px), 14.25px);
   position: sticky;
@@ -36,7 +37,7 @@
   gap: 0.35rem 0.85rem;
   width: 100%;
   max-width: var(--site-max-width);
-  min-height: 1.5cm;
+  min-height: var(--navbar-min-height);
   height: auto;
   margin: 0 auto;
   padding: calc(0.35 * var(--site-font-size)) var(--site-gutter);
@@ -1380,8 +1381,6 @@ button.navbar__link {
   }
 
   .navbar__inner {
-    min-height: 1.5cm;
-    height: auto;
     padding-block: 0.35rem;
     gap: 0.35rem 0.55rem;
   }
@@ -1474,10 +1473,14 @@ button.navbar__link {
 
 /* Compact marketplace header from the approved desktop reference. */
 @media (min-width: 1201px) {
+  .navbar .navbar__start {
+    align-self: stretch;
+    height: auto;
+  }
+
   .navbar:not(.navbar--marketplace-home) .navbar__inner {
     justify-content: flex-start;
     max-width: none;
-    min-height: 1.5cm;
     padding: 0.35rem var(--site-gutter);
     gap: 0.65rem;
   }
@@ -1593,9 +1596,12 @@ button.navbar__link {
 
 /* Share compact phone dimensions across public pages. */
 @media (max-width: 640px) {
+  .navbar {
+    --navbar-min-height: 52px;
+  }
+
   .navbar .navbar__inner {
     position: relative;
-    min-height: 0;
     padding: calc(0.45 * var(--site-font-size)) calc(0.5 * var(--site-font-size));
     gap: calc(0.4 * var(--site-font-size));
   }
