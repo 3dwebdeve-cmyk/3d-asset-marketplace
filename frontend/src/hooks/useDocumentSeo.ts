@@ -129,7 +129,8 @@ export function useDocumentSeo({
   const imageUrl = absoluteUrl(image ?? DEFAULT_OG_IMAGE_PATH)
   const defaultImage = imageUrl === absoluteUrl(DEFAULT_OG_IMAGE_PATH)
   const structuredDataJson = structuredData
-    ? JSON.stringify({ '@context': 'https://schema.org', url: canonicalUrl, ...structuredData })
+    // Same shape as the Worker (worker/seo.ts): no url beside a @graph, which wraps several entities.
+    ? JSON.stringify({ '@context': 'https://schema.org', ...('@graph' in structuredData ? {} : { url: canonicalUrl }), ...structuredData })
     : jsonLd ? JSON.stringify(jsonLd) : null
 
   useEffect(() => {
