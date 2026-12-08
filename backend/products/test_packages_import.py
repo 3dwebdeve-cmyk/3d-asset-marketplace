@@ -470,11 +470,11 @@ class ApprovalAndPublishRuleTests(PackagesImportTestBase):
         self.assertTrue(errors["price"][0].startswith("With Light Rig: its sale price 1.00 is not allowed"))
 
     def test_publish_does_not_price_or_check_whole_file(self) -> None:
-        """Whole File is delivered by All variations: it has no price, and a price or sale stored
-        on its row is never checked or required at publish."""
-        self._row(_item(kinds=("with_light_rig", "whole")))
+        """With two or more variations, Whole File is delivered by All variations: it has no price,
+        and a price or sale stored on its row is never checked or required at publish."""
+        self._row(_item(kinds=("with_light_rig", "glb_only", "whole")))
         product = Product.objects.get(sku="ELE-000001")
-        ProductFile.objects.filter(package_kind="with_light_rig").update(price=Decimal("20.00"))
+        ProductFile.objects.filter(package_kind__in=("with_light_rig", "glb_only")).update(price=Decimal("20.00"))
         self.assertIsNone(ProductFile.objects.get(product=product, package_kind="whole").price)
 
         ProductService._validate_publish_ready(product, require_sku=True)  # no price on Whole File

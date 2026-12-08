@@ -269,6 +269,26 @@ no variations, no All variations and no 25% off.
 - **Delivery**: after payment the buyer downloads that zip from the private bucket. An owned zip
   cannot be bought again.
 
+## Whole File beside one variation (say 3ds Max + Whole File)
+
+A model with **exactly one variation and the Whole File zip** has no All variations line (it needs
+two packages), so its Whole File zip is sold as a package of its own, next to that variation
+(`products.packages.sells_whole`). Decided 2026-12-08.
+
+- **Pricing page**: the model is in the **Variations** section. Its variation is priced from its
+  percent as usual; its Whole File is **Base price - the "All variations = Total -" percent**, in
+  whole dollars (half up). Example: base 39, discount 25% -> Whole File 29 (3ds Max at 50% is 20).
+  A discount of 0 makes Whole File the base price.
+- **Live models**: **Edit prices** shows both boxes. A model published before this rule has no
+  Whole File price: its Whole File is not shown or sold until the admin types one there (the rate
+  is not stored, so it cannot be worked out again). The publish check does not require that price
+  (a priced Whole File is checked like any package), so such a model can still be saved.
+- **Selling**: the product page lists both at their prices; ticking one unticks the other, since
+  Whole File holds the variation. The cart keeps only one of them: the latest pick replaces the
+  other. A Whole File buyer owns every package (the variation cannot be bought again) and
+  downloads every file, as with an old Whole File line; a buyer of the variation can still buy
+  Whole File at its full price (no upgrade pricing).
+
 ## All variations (the bundle)
 
 A model is sold per package, and as **All variations**: every package the buyer does not own yet in
@@ -276,8 +296,9 @@ one download, at **25% off** their total. Code: `products/packages.py` (`bundle_
 `BUNDLE_KIND = "bundle"`, `BUNDLE_DISCOUNT_PERCENT`), the cart and order line kind `bundle`.
 
 - **Price** = (the sum of the effective prices of the single packages the buyer does not own) x 75%,
-  rounded half up to whole dollars. With variations the Whole File zip is never priced; its row has
-  no price (a single-zip model is the exception, see above).
+  rounded half up to whole dollars. With two or more variations the Whole File zip is never
+  priced; its row has no price (a single-zip model and Whole File beside one variation are the
+  exceptions, see above).
 - **Offered only when** the model has its Whole File zip, **no single package is on sale** (a
   running sale on any package means no bundle), and **at least two packages are left to buy**. A
   model with one package gets no bundle.

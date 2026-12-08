@@ -413,6 +413,38 @@ describe('PackageOptions', () => {
     )
   })
 
+  it('lists 3ds Max and Whole File of a one-variation model, and ticking one unticks the other', async () => {
+    const user = userEvent.setup()
+    signIn()
+    renderOptions({
+      product: product([pkg('3ds_max', '3ds Max', '20.00'), pkg('whole', 'Whole File', '29.00')], NOT_OFFERED),
+      isFree: false,
+    })
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByText('$20.00')).toBeInTheDocument()
+    expect(screen.getByText('$29.00')).toBeInTheDocument()
+    const max = await screen.findByRole('checkbox', { name: '3ds Max' })
+    const whole = screen.getByRole('checkbox', { name: 'Whole File' })
+
+    await user.click(max)
+    await user.click(whole)
+    expect(max).not.toBeChecked()
+    expect(whole).toBeChecked()
+    expect(screen.getByText('1 package: $29.00')).toBeInTheDocument()
+
+    await user.click(max)
+    expect(whole).not.toBeChecked()
+    expect(screen.getByText('1 package: $20.00')).toBeInTheDocument()
+
+    await user.click(whole)
+    await user.click(within(singlesFooter()).getByRole('button', { name: 'Add selected to cart' }))
+    await vi.waitFor(() =>
+      expect(cartApi.addCartItem).toHaveBeenCalledWith({ product_type: 'product', product_id: PRODUCT_ID, package_kind: 'whole', quantity: 1 }),
+    )
+    expect(cartApi.addCartItem).toHaveBeenCalledTimes(1)
+  })
+
   it('offers the download once the buyer owns the one zip of a single-zip model', async () => {
     signIn()
     vi.mocked(downloadsApi.listDownloadEntitlements).mockResolvedValue([entitlement(['whole'])])
