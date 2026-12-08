@@ -568,6 +568,12 @@ export function AdminPricingPage() {
                     </span>
                   </div>
                 )}
+                {kind === 'single_zip' ? null : (
+                  <p className="home-page__subtitle admin-pricing__hint">
+                    A model with one variation and the Whole File (say 3ds Max + Whole File) has no All variations:
+                    its Whole File = Base price − this %.
+                  </p>
+                )}
                 {formError ? <Alert variant="error" message={formError} /> : null}
                 <Button type="submit" variant="secondary" isLoading={calculateMutation.isPending} disabled={busy || selected.size === 0}>
                   <AdminIcon name="calculator" size={17} /> Calculate prices ({selected.size})

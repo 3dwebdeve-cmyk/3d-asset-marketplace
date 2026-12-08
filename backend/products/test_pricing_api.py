@@ -258,6 +258,51 @@ class PricingApiTests(APITestCase):
         self.assertIsNone(ProductFile.objects.get(product=model, package_kind="whole").price)
         self.assertEqual(response.data["summary"], {"models": 1, "priced": 1, "errors": 0, "currency": "USD"})
 
+    # -- Whole File beside one variation ------------------------------------------------------
+    # A model with one variation and the Whole File zip (say 3ds Max + Whole File) has no All
+    # variations line: its Whole File is sold on its own, at the base price less the discount.
+
+    def test_whole_file_beside_one_variation_is_the_base_less_the_discount(self, _exists) -> None:
+        model = self._model("Max Chair", hours="10", kinds=("3ds_max", "whole"))  # base 10 x 20 = 200
+
+        default = self._calculate([model]).data["rows"][0]
+        self.assertEqual(default["error"], "")
+        self.assertEqual(
+            [(item["kind"], item["price"]) for item in default["packages"]],
+            [("3ds_max", "80.00"), ("whole", "150.00")],  # 200 x 40%; 200 - 25%
+        )
+        ten = self._calculate([model], bundle_discount_percent="10").data["rows"][0]
+        self.assertEqual({item["kind"]: item["price"] for item in ten["packages"]}["whole"], "180.00")
+        none = self._calculate([model], bundle_discount_percent="0").data["rows"][0]
+        self.assertEqual({item["kind"]: item["price"] for item in none["packages"]}["whole"], "200.00")
+
+    def test_publishing_whole_file_beside_one_variation_prices_both(self, _exists) -> None:
+        model = self._model("Max Chair", hours="10", kinds=("3ds_max", "whole"))
+
+        response = self._publish([model], bundle_discount_percent="20")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(response.data["published"], 1, response.data)
+        model.refresh_from_db()
+        self.assertEqual(model.status, Product.Status.PUBLISHED)
+        self.assertEqual(self._prices(model), {"3ds_max": Decimal("80.00"), "whole": Decimal("160.00")})
+        self.assertEqual(model.price, Decimal("80.00"))  # "From": the cheaper package
+
+    def test_a_live_model_with_an_unpriced_whole_file_beside_one_variation_stays_valid(self, _exists) -> None:
+        """Published before Whole File was sold beside one variation: until the admin prices it,
+        its Whole File is simply not sold, and the model can still be saved."""
+        from products.services import ProductService
+
+        model = self._model("Max Chair", status_value=Product.Status.PUBLISHED, kinds=("3ds_max", "whole"))
+        ProductFile.objects.filter(product=model, package_kind="3ds_max").update(price=Decimal("20.00"))
+
+        ProductService._validate_publish_ready(model, require_sku=True)  # no error
+
+        ProductFile.objects.filter(product=model, package_kind="3ds_max").update(price=None)
+        with self.assertRaises(ProductError) as raised:
+            ProductService._validate_publish_ready(model, require_sku=True)
+        self.assertIn("price", raised.exception.errors)
+
     def test_a_model_is_priced_only_for_the_packages_it_has(self, _exists) -> None:
         full = self._model("Full", hours="10", kinds=PACKAGE_ORDER)
         partial = self._model("Partial", hours="5", kinds=("glb_only", "with_light_rig"))
@@ -747,11 +792,22 @@ class PricingApiTests(APITestCase):
         self.assertEqual(self._prices(waiting)["glb_only"], Decimal("10.00"))
 
     def test_only_the_packages_the_model_sells_can_be_edited(self, _exists) -> None:
-        model = self._live(kinds=("glb_only", SINGLE_ZIP_KIND))  # Whole File is not sold alone
+        # Two variations: All variations sells the Whole File zip, so it has no price of its own.
+        model = self._live(kinds=("glb_only", "with_light_rig", SINGLE_ZIP_KIND))
         for kind in ("environment", SINGLE_ZIP_KIND, "nonsense"):
             with self.subTest(kind=kind):
                 response = self._edit(model, {kind: "20"}, {kind: "10.00"})
                 self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, response.data)
+
+    def test_whole_file_beside_one_variation_gets_its_first_price_here(self, _exists) -> None:
+        # Published before Whole File was sold beside one variation: its Whole File has no price.
+        model = self._live("Max Chair", kinds=("3ds_max", SINGLE_ZIP_KIND))
+        ProductFile.objects.filter(product=model, package_kind=SINGLE_ZIP_KIND).update(price=None)
+        response = self._edit(model, {SINGLE_ZIP_KIND: "30"}, {SINGLE_ZIP_KIND: None})
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        model.refresh_from_db()
+        self.assertEqual(model.status, Product.Status.PUBLISHED)
+        self.assertEqual(self._prices(model)[SINGLE_ZIP_KIND], Decimal("30.00"))
 
     def test_a_single_zip_model_edits_its_one_zip(self, _exists) -> None:
         lone = self._live("Lone Lamp", kinds=(SINGLE_ZIP_KIND,))

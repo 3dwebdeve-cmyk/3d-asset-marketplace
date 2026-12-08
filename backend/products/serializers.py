@@ -175,9 +175,10 @@ class BuyerPriceFieldsMixin(serializers.Serializer):
 
 
 def priced_packages(files) -> list[ProductFile]:
-    """A product's packages that are for sale (priced), in PACKAGE_ORDER: its variations, or for a
-    single-zip model its one zip. With variations, Whole File is not one of them: All variations
-    sells it. ``files`` are its prefetched file rows."""
+    """A product's packages that are for sale (priced), in PACKAGE_ORDER: its variations, plus
+    Whole File when it has at most one variation (for a single-zip model, that zip alone). With
+    two or more variations, Whole File is not one of them: All variations sells it. ``files`` are
+    its prefetched file rows."""
     return [row for row in sold_package_rows(files) if row.price is not None]
 
 

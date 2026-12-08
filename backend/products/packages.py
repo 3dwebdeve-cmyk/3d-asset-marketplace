@@ -33,6 +33,8 @@ PACKAGE_KINDS: frozenset[str] = frozenset(PACKAGE_ORDER)
 # The packages a buyer picks one by one when a model has variations. Whole File is then the zip
 # that holds them all: no admin prices it, and All variations delivers it. A model whose only zip
 # is the Whole File zip is a single-zip model: that zip is its one package, priced and sold as is.
+# A model with exactly one variation beside its Whole File zip (say 3ds Max + Whole File) has no
+# All variations line, so its Whole File is sold as a package of its own too (sells_whole).
 SINGLE_KINDS: tuple[str, ...] = tuple(kind for kind in PACKAGE_ORDER if kind != PackageKind.WHOLE)
 
 # The line that buys every variation a model has at once: it is delivered as the Whole File zip,
@@ -41,8 +43,8 @@ SINGLE_KINDS: tuple[str, ...] = tuple(kind for kind in PACKAGE_ORDER if kind != 
 BUNDLE_KIND = "bundle"
 BUNDLE_DISCOUNT_PERCENT = Decimal("25")
 MAX_BUNDLE_DISCOUNT_PERCENT = Decimal("90")
-# Every kind a cart or order line may be sold as. Whole File is one only for a single-zip model
-# (the cart and checkout refuse it for a model with variations).
+# Every kind a cart or order line may be sold as. Whole File is one only when sells_whole is true
+# (the cart and checkout refuse it for a model with two or more variations).
 LINE_KINDS: tuple[str, ...] = (*SINGLE_KINDS, PackageKind.WHOLE, BUNDLE_KIND)
 LINE_KIND_CHOICES: list[tuple[str, str]] = [*PackageKind.choices, (BUNDLE_KIND, "All variations")]
 
@@ -63,14 +65,21 @@ def is_single_zip(files: Iterable[ProductFile]) -> bool:
     return kinds == {PackageKind.WHOLE}
 
 
+def sells_whole(files: Iterable[ProductFile]) -> bool:
+    """Whole File is sold as a package of its own: the model has the Whole File zip and at most
+    one variation beside it (a single-zip model, or say 3ds Max + Whole File). With two or more
+    variations, All variations sells the Whole File zip instead."""
+    kinds = {row.package_kind for row in files if not row.is_preview and row.package_kind}
+    return PackageKind.WHOLE in kinds and len(kinds) <= 2
+
+
 def sold_package_rows(files: Iterable[ProductFile]) -> list[ProductFile]:
-    """The package rows an admin prices and a buyer picks, in PACKAGE_ORDER: the variations, or
-    for a single-zip model its one Whole File zip."""
+    """The package rows an admin prices and a buyer picks, in PACKAGE_ORDER: the variations,
+    plus the Whole File zip when ``sells_whole`` (for a single-zip model, that zip alone)."""
     rows = [row for row in files if not row.is_preview and row.package_kind]
-    if is_single_zip(rows):
-        return rows
+    sold = PACKAGE_KINDS if sells_whole(rows) else frozenset(SINGLE_KINDS)
     return sorted(
-        (row for row in rows if row.package_kind in SINGLE_KINDS),
+        (row for row in rows if row.package_kind in sold),
         key=lambda row: PACKAGE_ORDER.index(row.package_kind),
     )
 

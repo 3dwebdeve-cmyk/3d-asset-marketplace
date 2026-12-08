@@ -21,8 +21,8 @@ from products.packages import (
     PACKAGE_LABELS,
     PackageKind,
     bundle_quote,
-    is_single_zip,
     line_title,
+    sells_whole,
 )
 
 
@@ -627,7 +627,7 @@ class OrderService:
                         field=f"{field_prefix}.package_kind",
                     )
                 return quote.price, product.currency, line_title(product.name, BUNDLE_KIND), product.slug
-            if package_kind == PackageKind.WHOLE and not is_single_zip(product.files.all()):
+            if package_kind == PackageKind.WHOLE and not sells_whole(product.files.all()):
                 raise OrderError(
                     "This model is sold by its variations: choose a variation, or All variations.",
                     field=f"{field_prefix}.package_kind",
