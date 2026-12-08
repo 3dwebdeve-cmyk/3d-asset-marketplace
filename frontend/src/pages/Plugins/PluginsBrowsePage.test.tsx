@@ -194,6 +194,17 @@ describe('PluginsBrowsePage', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /no plugins found/i })).toBeInTheDocument()
     })
+    // An empty hub stays out of search, like an empty category.
+    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex, follow')
+  })
+
+  it('leaves the plugin hub indexable once it has plugins', async () => {
+    renderPluginsBrowsePage()
+
+    await waitFor(() => {
+      expect(screen.getByText('Blender Auto-Rig Pro')).toBeInTheDocument()
+    })
+    expect(document.querySelector('meta[name="robots"]')).toBeNull()
   })
 
   it('shows error state and retry button on API failure', async () => {

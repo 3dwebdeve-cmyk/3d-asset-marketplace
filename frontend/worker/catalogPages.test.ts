@@ -49,6 +49,40 @@ describe('crawlable model collections', () => {
     expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow')
   })
 
+  it('keeps the plugin hub out of search while it has no plugin', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ count: 0, results: [] })))
+    const response = await worker.fetch(new Request(`${origin}/plugins`), env)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('X-Robots-Tag')).toBe('noindex, follow')
+    expect(await response.text()).toContain('name="robots" content="noindex, follow"')
+  })
+
+  it.each([
+    ['has a plugin', Response.json({ count: 1, results: [{}] })],
+    ['backend cannot answer', new Response('{}', { status: 503 })],
+  ])('leaves the plugin hub indexable when the catalog %s', async (_case, upstream) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(upstream))
+    const response = await worker.fetch(new Request(`${origin}/plugins`), env)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('X-Robots-Tag')).toBeNull()
+  })
+
+  it.each(['/llms.txt', '/sitemap.md', '/images/missing.webp'])(
+    'answers 404 for a missing file %s instead of serving the app shell', async (path) => {
+      vi.stubGlobal('fetch', vi.fn())
+      const response = await worker.fetch(new Request(`${origin}${path}`), env)
+      expect(response.status).toBe(404)
+      expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow')
+    },
+  )
+
+  it('still serves real .html files, such as a search console verification page', async () => {
+    vi.stubGlobal('fetch', vi.fn())
+    const response = await worker.fetch(new Request(`${origin}/google0123456789abcdef.html`), env)
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe(shell)
+  })
+
   it('keeps filtered collections out of the index without describing unrelated models', async () => {
     vi.stubGlobal('fetch', vi.fn())
     const response = await worker.fetch(new Request(`${origin}/3d-models?max_price=0&formats=blend&page=2`), env)

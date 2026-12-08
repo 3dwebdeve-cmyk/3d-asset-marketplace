@@ -111,20 +111,29 @@ async function openFromQaQueue(page: Page, kind: 'Free' | 'Paid', sku: string) {
 }
 
 test.describe('admin pricing pipeline', () => {
-  test('1. QA queue has Free and Paid sections with counts and labels', async ({ adminPage: page }) => {
+  test('1. QA queue has All, Free and Paid sections with counts and labels', async ({ adminPage: page }) => {
     const errors = watchConsole(page)
 
     await page.goto('/console/products?status=pending_review')
     const sections = page.getByRole('tablist', { name: 'QA sections' })
+    const allTab = sections.getByRole('tab', { name: /All waiting/ })
     const freeTab = sections.getByRole('tab', { name: /Free models/ })
     const paidTab = sections.getByRole('tab', { name: /Paid models/ })
 
-    // Free is the default section. Each tab shows a count (at least the seeded model).
-    await expect(freeTab).toHaveAttribute('aria-selected', 'true')
+    // "All waiting" is the default, so no waiting model is hidden by a tab: both seeded models
+    // show, each with its label. Each tab shows a count (at least the seeded model).
+    await expect(allTab).toHaveAttribute('aria-selected', 'true')
+    await expect(allTab).toHaveText(/All waiting\s*([2-9]|\d{2,})/)
     await expect(freeTab).toHaveText(/Free models\s*[1-9]\d*/)
     await expect(paidTab).toHaveText(/Paid models\s*[1-9]\d*/)
-    await expect(page.getByText('Approving a free model publishes it as a free download.')).toBeVisible()
+    await expect(page.getByText(/Every model waiting for review/)).toBeVisible()
+    await expect(page.getByRole('row').filter({ hasText: FREE_QA.sku }).locator('.admin-kind-badge')).toHaveText('Free')
+    await expect(page.getByRole('row').filter({ hasText: PAID_QA.sku }).locator('.admin-kind-badge')).toHaveText('Paid')
 
+    await freeTab.click()
+    await expect(page).toHaveURL(/kind=free/)
+    await expect(freeTab).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByText('Approving a free model publishes it as a free download.')).toBeVisible()
     const freeRow = page.getByRole('row').filter({ hasText: FREE_QA.sku })
     await expect(freeRow).toBeVisible()
     await expect(freeRow.locator('.admin-kind-badge')).toHaveText('Free')

@@ -82,7 +82,9 @@ describe('page content in the real preloader shell', () => {
     const summary = expectReadableSummary(parse(await response.text()))
     const seo = getStaticPageSeo(path)!
     expect(response.status).toBe(200)
-    expect(summary.querySelector('h1')?.textContent).toBe(path === '/' ? HOME_HEADING : seo.title)
+    // A heading names the page, not the site: no "| AssetHive3D" from the title.
+    expect(summary.querySelector('h1')?.textContent).toBe(path === '/' ? HOME_HEADING : 'About the Studio')
+    expect(seo.title).toBe(path === '/' ? seo.title : 'About the Studio | AssetHive3D')
     expect(summary.querySelector('p')?.textContent).toBe(seo.description)
     expect(upstream).toHaveBeenCalledTimes(path === '/' ? 1 : 0)
   })
@@ -92,7 +94,8 @@ describe('page content in the real preloader shell', () => {
     const response = await worker.fetch(new Request(`${origin}/products/${product.slug}`), env())
     const summary = expectReadableSummary(parse(await response.text()))
     expect(response.status).toBe(200)
-    expect(summary.querySelector('h1')?.textContent).toContain(product.name)
+    // Same heading the product page renders: the name alone.
+    expect(summary.querySelector('h1')?.textContent).toBe(product.name)
     expect(summary.querySelector('p')?.textContent).toContain(product.short_description)
     expect(summary.textContent).not.toContain(HOME_HEADING)
   })
@@ -105,7 +108,7 @@ describe('page content in the real preloader shell', () => {
     expect(response.status).toBe(404)
     expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow')
     expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow')
-    expect(summary.querySelector('h1')?.textContent).toBe('Product not found | AssetHive3D')
+    expect(summary.querySelector('h1')?.textContent).toBe('Product not found')
     expect(summary.textContent).not.toContain(HOME_HEADING)
   })
 
@@ -114,7 +117,7 @@ describe('page content in the real preloader shell', () => {
     const second = renderSeoHead(first, getStaticPageSeo('/about')!, { origin, path: '/about' })
     const summary = expectReadableSummary(parse(second))
     expect(summary.querySelectorAll('h1')).toHaveLength(1)
-    expect(summary.querySelector('h1')?.textContent).toBe(getStaticPageSeo('/about')!.title)
+    expect(summary.querySelector('h1')?.textContent).toBe('About the Studio')
     expect(summary.textContent).not.toContain(HOME_HEADING)
   })
 

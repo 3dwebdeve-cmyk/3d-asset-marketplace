@@ -271,6 +271,16 @@ async function resolvePageSeo(
         return applyCatalogSeo(staticSeo, result.kind === 'ok' ? result.body : null, path, params, siteOrigin)
       }
     }
+    if (path === '/plugins') {
+      // Like an empty category, the plugin hub stays out of search until it has a plugin to show.
+      // Only a definite count of 0 does this; if the backend cannot answer, the page stays indexable.
+      const backend = optionalBackendOrigin(env.BACKEND_ORIGIN)
+      if (backend) {
+        const plugins = await fetchCatalogJson(new URL('/api/v1/plugins/?page=1&page_size=1', backend), env)
+        const count = plugins.kind === 'ok' ? (plugins.body as { count?: unknown } | null)?.count : undefined
+        if (count === 0) staticSeo.robots = 'noindex, follow'
+      }
+    }
     if (path === '/') {
       const backend = optionalBackendOrigin(env.BACKEND_ORIGIN)
       if (backend) {
@@ -358,17 +368,20 @@ async function handleSitePath(request: Request, env: WorkerEnv, url: URL): Promi
   const assetResponse = await env.ASSETS.fetch(request)
 
   const isHead = request.method === 'HEAD'
+  // A missing file such as /llms.txt gets the app shell from the single-page fallback. Answer 404
+  // instead, so it is not indexed as a copy of the home page. Real .html files are served as they are.
+  const missingFile = isLikelyAssetPath(url.pathname) && isHtmlResponse(assetResponse) && !/\.html?$/i.test(url.pathname)
   if (
     (request.method !== 'GET' && !isHead) ||
     !assetResponse.ok ||
     !isHtmlResponse(assetResponse) ||
-    isLikelyAssetPath(url.pathname)
+    (isLikelyAssetPath(url.pathname) && !missingFile)
   ) {
     return withSecurityHeaders(assetResponse)
   }
 
   const path = normalizePath(url.pathname)
-  const seo = await resolvePageSeo(path, env, siteOrigin, url.searchParams)
+  const seo = missingFile ? getNotFoundPageSeo('Page') : await resolvePageSeo(path, env, siteOrigin, url.searchParams)
   const headers = new Headers(assetResponse.headers)
   // The banner is otherwise only found after the JavaScript has run. The Link header lets the browser
   // start on it as soon as the page's headers arrive, with the same srcset the <img> will use.

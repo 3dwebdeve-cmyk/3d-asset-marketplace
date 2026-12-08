@@ -6,6 +6,15 @@ export function isHttpNotFound(error: unknown): boolean {
   return isAxiosError(error) && error.response?.status === 404
 }
 
+/** The server's rate limit refused the request; asking again after a short wait works. */
+export function isHttpTooManyRequests(error: unknown): boolean {
+  return isAxiosError(error) && error.response?.status === 429
+}
+
+/** What a page that could not load says when the cause was the rate limit. */
+export const TOO_MANY_REQUESTS_MESSAGE =
+  'Too many requests in the last minute. Wait about a minute, then press Retry. Nothing is lost.'
+
 /** True only for an authentication rejection. Network and server errors are not auth failures. */
 export function isHttpUnauthorized(error: unknown): boolean {
   if (!isAxiosError(error)) {

@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { listAdminCategories } from '../../api/categoriesApi'
 import {
   bulkDeleteAdminProducts,
   createAdminProduct,
+  getAdminProductCounts,
   listAdminProducts,
   purgeAdminProduct,
   restoreAdminProduct,
@@ -19,7 +20,7 @@ import { ErrorState } from '../../components/ui/ErrorState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
-import { getApiErrorMessage } from '../../lib/apiError'
+import { getApiErrorMessage, isHttpTooManyRequests, TOO_MANY_REQUESTS_MESSAGE } from '../../lib/apiError'
 import { toast } from '../../lib/toast'
 import {
   PRODUCT_ARCHIVE_CONFIRMATION,
@@ -35,6 +36,13 @@ import { UploaderImportsPanel } from './UploaderImportsPanel'
 /** How often an open QA queue checks for models the uploader sent. */
 const QA_REFRESH_MS = 30_000
 
+/** The QA queue's sections. "All" is the default, so no waiting model is ever hidden by a tab. */
+type QaSection = 'all' | ProductUploadKind
+
+function readQaSection(value: string | null): QaSection {
+  return value === 'free' || value === 'paid' ? value : 'all'
+}
+
 const emptyCreateForm: AdminProductCreatePayload = {
   category_id: '',
   name: '',
@@ -46,11 +54,13 @@ const emptyCreateForm: AdminProductCreatePayload = {
 
 export function AdminProductsPage({ archived = false }: { archived?: boolean }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [search, setSearch] = useState('')
+  // Search and folder live in the address, so Manage → Back returns to the same filtered list.
+  const search = searchParams.get('q') ?? ''
+  const categoryId = searchParams.get('category') ?? ''
   const [folderSearch, setFolderSearch] = useState('')
-  const [categoryId, setCategoryId] = useState('')
   const [showAllCategories, setShowAllCategories] = useState(false)
   const page = Math.max(1, Number(searchParams.get('page')) || 1)
   const pageSize = Number(searchParams.get('page_size')) || 10
@@ -60,6 +70,14 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
     params.set('page_size', String(size))
     setSearchParams(params)
   }
+  /** Sets one list filter in the address and goes back to the first page. */
+  const setListParam = (name: 'q' | 'category', value: string) => {
+    const params = new URLSearchParams(searchParams)
+    if (value) params.set(name, value)
+    else params.delete(name)
+    params.delete('page')
+    setSearchParams(params, { replace: name === 'q' })
+  }
   const statusFilter = archived ? 'archived' : searchParams.get('status')?.trim() ?? ''
   const isQaQueue = statusFilter === 'pending_review'
   // Models arrive from the uploader program, which this page never hears about. The app-wide
@@ -67,8 +85,10 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
   // open, filter change and return to the window, and the QA queue also checks every 30 s.
   const freshList = { staleTime: 0, refetchOnWindowFocus: true } as const
   const qaPolling = { refetchInterval: isQaQueue ? QA_REFRESH_MS : false } as const
-  // The QA queue has a Free and a Paid section (docs/PRICING_PIPELINE.md).
-  const qaKind: ProductUploadKind = searchParams.get('kind') === 'paid' ? 'paid' : 'free'
+  // The QA queue shows every waiting model, with Free and Paid sections to narrow it
+  // (docs/PRICING_PIPELINE.md). It used to open on Free, which hid every paid model.
+  const qaSection = readQaSection(searchParams.get('kind'))
+  const qaKind: ProductUploadKind | undefined = isQaQueue && qaSection !== 'all' ? qaSection : undefined
   const importBatchFilter = searchParams.get('import_batch_id')?.trim() ?? ''
   const [batchInput, setBatchInput] = useState(importBatchFilter)
   const [showCreate, setShowCreate] = useState(false)
@@ -85,7 +105,7 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
       {
         search,
         status: statusFilter,
-        kind: statusFilter === 'pending_review' ? qaKind : undefined,
+        kind: qaKind,
         import_batch_id: importBatchFilter,
         categoryId,
         page,
@@ -96,7 +116,7 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
       listAdminProducts({
         search: search || undefined,
         status: (statusFilter || undefined) as ProductStatus | undefined,
-        kind: statusFilter === 'pending_review' ? qaKind : undefined,
+        kind: qaKind,
         import_batch_id: importBatchFilter || undefined,
         category_id: categoryId || undefined,
         page,
@@ -107,50 +127,22 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
     ...qaPolling,
   })
 
-  const qaCountsQuery = useQuery({
-    queryKey: ['admin', 'products', 'qa-counts'],
-    queryFn: async () => {
-      const [free, paid] = await Promise.all([
-        listAdminProducts({ status: 'pending_review', kind: 'free', page_size: 1 }),
-        listAdminProducts({ status: 'pending_review', kind: 'paid', page_size: 1 }),
-      ])
-      return { free: free.count, paid: paid.count }
-    },
-    enabled: isQaQueue,
-    ...freshList,
-    ...qaPolling,
-  })
-
   const categoriesQuery = useQuery({
     queryKey: ['admin', 'categories', 'product-form'],
     queryFn: () => listAdminCategories({ is_active: true, page_size: 100 }),
   })
 
-  const summaryQuery = useQuery({
-    queryKey: ['admin', 'products', 'summary'],
-    queryFn: async () => {
-      const [total, published, draft, archivedProducts] = await Promise.all([
-        listAdminProducts({ page_size: 1 }),
-        listAdminProducts({ status: 'published', page_size: 1 }),
-        listAdminProducts({ status: 'draft', page_size: 1 }),
-        listAdminProducts({ status: 'archived', page_size: 1 }),
-      ])
-      return { total: total.count, published: published.count, draft: draft.count, archived: archivedProducts.count }
-    },
+  // Summary cards, folder counts and QA tab counts in one request. Asking for each number on
+  // its own (one per category folder too) made about 26 requests a visit, which used up the
+  // admin read limit after browsing a few products; the page then showed "no products".
+  const countsQuery = useQuery({
+    // The status is in the key so changing the filter (or opening the QA queue) counts again.
+    queryKey: ['admin', 'products', 'counts', archived, statusFilter],
+    queryFn: () => getAdminProductCounts(archived),
     ...freshList,
+    ...qaPolling,
   })
-
-  const folderCountsQuery = useQuery({
-    queryKey: ['admin', 'products', 'folder-counts', archived, categoriesQuery.data?.results.map(category => category.id)],
-    enabled: !!categoriesQuery.data,
-    staleTime: 60_000,
-    queryFn: async () => Object.fromEntries(await Promise.all(
-      (categoriesQuery.data?.results ?? []).map(async category => {
-        const products = await listAdminProducts({ category_id: category.id, status: archived ? 'archived' : undefined, page_size: 1 })
-        return [category.id, products.count] as const
-      }),
-    )),
-  })
+  const counts = countsQuery.data
 
   const createMutation = useMutation({
     mutationFn: createAdminProduct,
@@ -324,10 +316,10 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
         </header>
         <div className="products-summary">
           {([
-            ['box', summaryQuery.data?.total, 'Total products', 'blue'],
-            ['check-circle', summaryQuery.data?.published, 'Published', 'green'],
-            ['clock', summaryQuery.data?.draft, 'Draft', 'amber'],
-            ['archive', summaryQuery.data?.archived, 'Archived', 'purple'],
+            ['box', counts?.total, 'Total products', 'blue'],
+            ['check-circle', counts?.published, 'Published', 'green'],
+            ['clock', counts?.draft, 'Draft', 'amber'],
+            ['archive', counts?.archived, 'Archived', 'purple'],
             ['layers', categoriesQuery.data?.count, 'Categories', 'blue'],
           ] as const).map(([icon, count, label, tone]) => (
             <div className={`products-summary__card products-summary__card--${tone}`} key={label}>
@@ -341,19 +333,21 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
           <div className="admin-qa-sections" role="tablist" aria-label="QA sections">
             {(
               [
-                ['free', 'Free models', qaCountsQuery.data?.free],
-                ['paid', 'Paid models', qaCountsQuery.data?.paid],
+                ['all', 'All waiting', counts ? counts.qa.free + counts.qa.paid : undefined],
+                ['free', 'Free models', counts?.qa.free],
+                ['paid', 'Paid models', counts?.qa.paid],
               ] as const
-            ).map(([kind, label, count]) => (
+            ).map(([section, label, count]) => (
               <button
-                key={kind}
+                key={section}
                 type="button"
                 role="tab"
-                aria-selected={qaKind === kind}
-                className={`admin-qa-sections__tab${qaKind === kind ? ' admin-qa-sections__tab--active' : ''}`}
+                aria-selected={qaSection === section}
+                className={`admin-qa-sections__tab${qaSection === section ? ' admin-qa-sections__tab--active' : ''}`}
                 onClick={() => {
                   const params = new URLSearchParams(searchParams)
-                  params.set('kind', kind)
+                  if (section === 'all') params.delete('kind')
+                  else params.set('kind', section)
                   params.delete('page')
                   setSearchParams(params)
                 }}
@@ -362,9 +356,11 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
               </button>
             ))}
             <p className="home-page__subtitle">
-              {qaKind === 'free'
+              {qaSection === 'free'
                 ? 'Approving a free model publishes it as a free download.'
-                : 'Approving a paid model checks its quality and sends it to the Pricing page, where it gets its price and is published.'}
+                : qaSection === 'paid'
+                  ? 'Approving a paid model checks its quality and sends it to the Pricing page, where it gets its price and is published.'
+                  : 'Every model waiting for review. Free models publish when approved; paid models go on to the Pricing page.'}
             </p>
           </div>
         ) : null}
@@ -463,9 +459,9 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
           <aside className="products-folders" aria-label="Product folders">
             <div className="products-folders__heading"><h2><AdminIcon name="folder" /> Categories <span className="products-count">{categoriesQuery.data?.count ?? 0}</span></h2><Link to="/console/categories" aria-label="Open categories" className="products-add-folder">+</Link></div>
             <label className="products-folder-search"><AdminIcon name="search" size={17} /><Input aria-label="Search folders" placeholder="Search folder..." value={folderSearch} onChange={(event) => setFolderSearch(event.target.value)} /></label>
-            <button type="button" className={`products-folder ${!categoryId ? 'is-active' : ''}`} onClick={() => { setCategoryId(''); setPagination(1) }}><AdminIcon name="box" size={18} /><span>All Products</span><span className="products-folder__count">{summaryQuery.data?.total ?? '\u2014'}</span></button>
+            <button type="button" className={`products-folder ${!categoryId ? 'is-active' : ''}`} onClick={() => setListParam('category', '')}><AdminIcon name="box" size={18} /><span>All Products</span><span className="products-folder__count">{(archived ? counts?.archived : counts?.total) ?? '\u2014'}</span></button>
             {categoryOptions.filter((category) => category.name.toLowerCase().includes(folderSearch.toLowerCase())).slice(0, showAllCategories ? undefined : 10).map((category) => (
-              <button type="button" key={category.id} className={`products-folder ${categoryId === category.id ? 'is-active' : ''}`} onClick={() => { setCategoryId(category.id); setPagination(1) }}><AdminIcon name="folder" size={18} /><span>{category.name}</span><span className="products-folder__count">{folderCountsQuery.data?.[category.id] ?? "\u2014"}</span></button>
+              <button type="button" key={category.id} className={`products-folder ${categoryId === category.id ? 'is-active' : ''}`} onClick={() => setListParam('category', category.id)}><AdminIcon name="folder" size={18} /><span>{category.name}</span><span className="products-folder__count">{counts ? counts.by_category[category.id] ?? 0 : '\u2014'}</span></button>
             ))}
             {categoriesQuery.isError ? <p role="alert">Could not load folders.</p> : null}
             <button type="button" className="products-show-folders" onClick={() => setShowAllCategories(!showAllCategories)}>{showAllCategories ? 'Show fewer categories' : 'Show all categories'}<AdminIcon name="chevron-down" size={16} /></button>
@@ -478,7 +474,7 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
               aria-label="Search products"
               placeholder="Search name, SKU, or description"
               value={search}
-              onChange={(event) => { setSearch(event.target.value); setPagination(1) }}
+              onChange={(event) => setListParam('q', event.target.value)}
             />
           </label>
           {!archived ? (
@@ -515,7 +511,9 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
         ) : productsQuery.isError ? (
           <ErrorState
             title="Could not load products"
-            description="Administrator product list could not be loaded."
+            description={isHttpTooManyRequests(productsQuery.error)
+              ? TOO_MANY_REQUESTS_MESSAGE
+              : 'Administrator product list could not be loaded.'}
             action={
               <Button variant="secondary" onClick={() => productsQuery.refetch()}>
                 Retry
@@ -585,6 +583,8 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
                       <Link
                         className="products-action products-action--manage"
                         to={`/console/${archived ? 'archived' : 'products'}/${product.id}`}
+                        // The product page's Back link and Save return to this exact list.
+                        state={{ from: `${location.pathname}${location.search}` }}
                       >
                         <AdminIcon name="settings" size={15} /> Manage
                       </Link>

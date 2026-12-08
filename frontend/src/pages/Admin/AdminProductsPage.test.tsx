@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { AxiosError, AxiosHeaders } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -16,6 +17,7 @@ vi.mock('../../api/productsApi', async () => {
   return {
     ...actual,
     listAdminProducts: vi.fn(),
+    getAdminProductCounts: vi.fn(),
     createAdminProduct: vi.fn(),
     bulkDeleteAdminProducts: vi.fn(),
     listUploaderImports: vi.fn(),
@@ -84,6 +86,12 @@ const sampleProducts = {
   ],
 }
 
+const sampleCounts = {
+  total: 1, published: 0, draft: 0, archived: 0,
+  by_category: { [categoryId]: 1 },
+  qa: { free: 0, paid: 1 },
+}
+
 const sampleCategories = {
   count: 1,
   next: null,
@@ -126,6 +134,7 @@ beforeEach(() => {
   resetToastStore()
   vi.clearAllMocks()
   vi.mocked(productsApi.listAdminProducts).mockResolvedValue(sampleProducts)
+  vi.mocked(productsApi.getAdminProductCounts).mockResolvedValue(sampleCounts)
   vi.mocked(categoriesApi.listAdminCategories).mockResolvedValue(sampleCategories)
   vi.mocked(productsApi.listUploaderImports).mockResolvedValue([])
 })
@@ -430,12 +439,10 @@ describe('AdminProductsPage', () => {
 })
 
 describe('AdminProductsPage QA sections', () => {
-  it('splits the QA queue into Free and Paid sections with counts and labels', async () => {
+  it('opens on every waiting model, with Free and Paid sections to narrow it', async () => {
     const user = userEvent.setup()
+    vi.mocked(productsApi.getAdminProductCounts).mockResolvedValue({ ...sampleCounts, qa: { free: 3, paid: 5 } })
     vi.mocked(productsApi.listAdminProducts).mockImplementation(async (params) => {
-      if (params?.page_size === 1 && params.kind) {
-        return { ...sampleProducts, count: params.kind === 'free' ? 3 : 5, results: [] }
-      }
       const kind = params?.kind ?? 'paid'
       return {
         ...sampleProducts,
@@ -444,10 +451,19 @@ describe('AdminProductsPage QA sections', () => {
     })
     renderProductsPage('/console/products?status=pending_review')
 
-    const free = await screen.findByRole('tab', { name: /free models/i })
-    expect(free).toHaveAttribute('aria-selected', 'true')
-    await waitFor(() => expect(within(free).getByText('3')).toBeInTheDocument())
+    // The queue used to open on Free, which hid every paid model waiting for review.
+    const all = await screen.findByRole('tab', { name: /all waiting/i })
+    expect(all).toHaveAttribute('aria-selected', 'true')
+    await waitFor(() => expect(within(all).getByText('8')).toBeInTheDocument())
+    expect(within(screen.getByRole('tab', { name: /free models/i })).getByText('3')).toBeInTheDocument()
     expect(within(screen.getByRole('tab', { name: /paid models/i })).getByText('5')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(productsApi.listAdminProducts).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'pending_review', kind: undefined, page: 1 }),
+      ),
+    )
+
+    await user.click(screen.getByRole('tab', { name: /free models/i }))
     await waitFor(() =>
       expect(productsApi.listAdminProducts).toHaveBeenCalledWith(
         expect.objectContaining({ status: 'pending_review', kind: 'free', page: 1 }),
@@ -456,7 +472,6 @@ describe('AdminProductsPage QA sections', () => {
     expect(await screen.findByText('Free', { selector: '.admin-kind-badge' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: /paid models/i }))
-
     await waitFor(() =>
       expect(productsApi.listAdminProducts).toHaveBeenCalledWith(
         expect.objectContaining({ status: 'pending_review', kind: 'paid', page: 1 }),
@@ -464,6 +479,17 @@ describe('AdminProductsPage QA sections', () => {
     )
     expect(await screen.findByText('Paid', { selector: '.admin-kind-badge' })).toBeInTheDocument()
     expect(screen.getByText(/sends it to the pricing page/i)).toBeInTheDocument()
+  })
+
+  it('shows paid models when Pending review is picked from the status filter', async () => {
+    const user = userEvent.setup()
+    renderProductsPage('/console/products')
+    await user.selectOptions(await screen.findByRole('combobox', { name: /filter by status/i }), 'pending_review')
+    await waitFor(() =>
+      expect(productsApi.listAdminProducts).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'pending_review', kind: undefined }),
+      ),
+    )
   })
 
   it('shows no sections outside the QA queue', async () => {
@@ -499,8 +525,12 @@ describe('AdminProductsPage QA queue stays current', () => {
         (!params?.status || params.status === 'pending_review') &&
         params?.kind !== 'paid'
       const rows = listed ? [uploadedModel] : []
-      return { ...sampleProducts, count: rows.length, results: params?.page_size === 1 ? [] : rows }
+      return { ...sampleProducts, count: rows.length, results: rows }
     })
+    vi.mocked(productsApi.getAdminProductCounts).mockImplementation(async () => ({
+      ...sampleCounts,
+      qa: { free: uploaded ? 1 : 0, paid: 0 },
+    }))
   })
 
   const freeTabCount = async (count: string) => {
@@ -556,5 +586,37 @@ describe('AdminProductsPage QA queue stays current', () => {
     } finally {
       focusManager.setFocused(undefined)
     }
+  })
+})
+
+describe('AdminProductsPage request budget', () => {
+  it('loads every count in one request instead of one per folder and card', async () => {
+    renderProductsPage('/console/products?status=pending_review')
+    const folder = await screen.findByRole('button', { name: /^Furniture/ })
+    await waitFor(() => expect(within(folder).getByText('1')).toBeInTheDocument())
+    expect(productsApi.getAdminProductCounts).toHaveBeenCalledWith(false)
+    // Only the list itself; no page_size=1 requests for counts.
+    for (const [params] of vi.mocked(productsApi.listAdminProducts).mock.calls) {
+      expect(params?.page_size).toBe(10)
+    }
+  })
+
+  it('says to wait a minute when the rate limit refused the list', async () => {
+    const response = { status: 429, statusText: 'Too Many Requests', headers: {}, config: { headers: new AxiosHeaders() }, data: {} }
+    vi.mocked(productsApi.listAdminProducts).mockRejectedValue(
+      new AxiosError('Too Many Requests', 'ERR_BAD_REQUEST', undefined, undefined, response),
+    )
+    renderProductsPage()
+    expect(await screen.findByText(/too many requests in the last minute/i)).toBeInTheDocument()
+  })
+
+  it('keeps the folder and search in the address, so Back returns to the same list', async () => {
+    renderProductsPage(`/console/products?status=pending_review&category=${categoryId}&q=oak`)
+    await waitFor(() =>
+      expect(productsApi.listAdminProducts).toHaveBeenCalledWith(
+        expect.objectContaining({ category_id: categoryId, search: 'oak', status: 'pending_review' }),
+      ),
+    )
+    expect(screen.getByRole('textbox', { name: 'Search products' })).toHaveValue('oak')
   })
 })

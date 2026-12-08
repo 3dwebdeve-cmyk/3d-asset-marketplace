@@ -319,7 +319,8 @@ export function ProductDetailsPage() {
     description: isNotFound
       ? 'The requested product could not be found.'
       : seoProduct
-        ? buildProductMetaDescription(seoProduct.name, seoProduct.short_description, {
+        // Same text as the Worker serves (worker/seo.ts): the full description when there is no short one.
+        ? buildProductMetaDescription(seoProduct.name, seoProduct.short_description || seoProduct.description || '', {
           categoryName: seoProduct.category.name,
           polygonCount: seoProduct.polygon_count,
           licenseType: seoProduct.license_type,

@@ -201,11 +201,14 @@ export function PluginsBrowsePage() {
   }, [categoriesData?.results, selectedCategoryId])
 
   const heroTitle = selectedCategoryName ?? 'Blender & Unreal Plugins and Tools'
+  // Like an empty category, the plugin hub stays out of search until it has a plugin to show.
+  // Matches the Worker (worker/index.ts) and the sitemap (backend/config/sitemap.py).
+  const catalogEmpty = !isFiltered && !isError && pluginsData !== undefined && availablePlugins.length === 0
   useDocumentSeo({
     title: PLUGINS_SEO.title,
     description: PLUGINS_SEO.description,
     canonicalPath: '/plugins',
-    robots: searchFromUrl ? 'noindex, follow' : undefined,
+    robots: searchFromUrl || catalogEmpty ? 'noindex, follow' : undefined,
     jsonLd: buildBreadcrumbJsonLd([
       { name: 'Home', path: '/' },
       { name: 'Plugins', path: '/plugins' },
