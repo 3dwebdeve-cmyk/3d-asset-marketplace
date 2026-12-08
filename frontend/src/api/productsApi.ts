@@ -42,6 +42,24 @@ export async function listAdminProducts(
   return response.data
 }
 
+/** Every number the console products page shows: summary cards, folder counts and QA tabs. */
+export interface AdminProductCounts {
+  total: number
+  published: number
+  draft: number
+  archived: number
+  /** Products per category id; archived ones on the Archived page, the others elsewhere. */
+  by_category: Record<string, number>
+  qa: { free: number; paid: number }
+}
+
+export async function getAdminProductCounts(archived = false): Promise<AdminProductCounts> {
+  const response = await apiClient.get<AdminProductCounts>('/api/v1/admin/products/counts/', {
+    params: archived ? { archived: 1 } : undefined,
+  })
+  return response.data
+}
+
 export async function getAdminProduct(productId: string): Promise<AdminProduct> {
   const response = await apiClient.get<AdminProduct>(`/api/v1/admin/products/${productId}/`)
   return response.data

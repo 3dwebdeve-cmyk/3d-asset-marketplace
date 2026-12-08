@@ -22,6 +22,7 @@ from products.views import (
     AdminCatalogImportView,
     AdminProductApproveView,
     AdminProductBulkDeleteView,
+    AdminProductCountsView,
     AdminProductDetailView,
     AdminProductFileCheckView,
     AdminProductFileDetailView,
@@ -50,6 +51,8 @@ public_urlpatterns = [
 
 admin_urlpatterns = [
     path("", AdminProductListCreateView.as_view(), name="admin-products"),
+    # Every count the console products page shows, in one request.
+    path("counts/", AdminProductCountsView.as_view(), name="admin-product-counts"),
     path("import/", AdminCatalogImportView.as_view(), name="admin-catalog-import"),
     path(
         "uploader-imports/",

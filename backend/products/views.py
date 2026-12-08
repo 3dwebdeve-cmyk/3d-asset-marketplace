@@ -187,6 +187,22 @@ class ProductFreeDownloadView(APIView):
         )
 
 
+class AdminProductCountsView(APIView):
+    """GET: the products page's summary cards, category folder counts and QA tab counts.
+
+    ``?archived=1`` counts the folders for the Archived page. One request instead of one per
+    number, so browsing the console stays inside the admin read limit.
+    """
+
+    permission_classes = [IsAuthenticated, IsAdministrator]
+    # GET counts on the read limit (admin_product_read), like the list it summarises.
+    throttle_classes = [AdminProductWriteRateThrottle]
+
+    def get(self, request: Request) -> Response:
+        archived = _parse_bool_filter(request.query_params.get("archived")) is True
+        return Response(ProductService.admin_counts(archived=archived))
+
+
 class AdminProductListCreateView(APIView):
     permission_classes = [IsAuthenticated, IsAdministrator]
     pagination_class = ProductPagination
