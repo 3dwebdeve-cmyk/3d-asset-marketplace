@@ -32,6 +32,8 @@ interface ProductImageGalleryProps {
   showStageChrome?: boolean
   showPreviewModeThumbs?: boolean
   stageOverlays?: ReactNode
+  heading?: ReactNode
+  description?: ReactNode
   preferImagePreview?: boolean
 }
 
@@ -127,6 +129,8 @@ export function ProductImageGallery({
   showStageChrome = false,
   showPreviewModeThumbs = false,
   stageOverlays,
+  heading,
+  description,
   preferImagePreview = false,
 }: ProductImageGalleryProps) {
   const stageRef = useRef<HTMLDivElement>(null)
@@ -387,6 +391,7 @@ export function ProductImageGallery({
       className="product-detail-gallery"
       style={{ '--stage-ratio': String(stageRatio) } as CSSProperties}
     >
+      {heading}
       <div
         className={`product-detail-stage${showImageStage && !activeFailed ? ' product-detail-stage--image' : ''}`}
         ref={stageRef}
@@ -603,6 +608,7 @@ export function ProductImageGallery({
         </section>
       ) : null}
 
+      {description}
       {lightboxOpen && activeImage && !activeFailed ? (
         <div
           id={`${galleryId}-lightbox`}
