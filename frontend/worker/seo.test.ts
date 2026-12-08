@@ -54,7 +54,9 @@ describe('renderSeoHead', () => {
   it('includes readable content and crawlable links without requiring JavaScript', () => {
     const html = renderSeoHead(SHELL, getStaticPageSeo('/about')!, { origin: 'https://shop.example', path: '/about' })
     const body = html.slice(html.indexOf('<body>'))
-    expect(body).toContain('<h1 id="page-summary-title">About the Studio | AssetHive3D</h1>')
+    expect(body).toContain('<h1 id="page-summary-title">About the Studio</h1>')
+    // Search and filter addresses answer noindex, so the summary links only indexable pages.
+    expect(body).not.toContain('?search=')
     expect(body).toContain('About AssetHive3D: a marketplace')
     expect(body).toContain('<a href="/3d-models">3D models</a>')
     expect(body).toContain('<a href="/custom-projects">Custom 3D projects</a>')
@@ -135,6 +137,26 @@ describe('renderSeoHead', () => {
     expect(data.url).toBe('https://shop.example/products/desk-lamp')
     expect(data.name).toBe('Lamp </script><script>alert(1)</script>')
     expect(html).not.toContain('</script><script>alert')
+    // A url beside @graph belongs to no entity; each entity carries its own.
+    expect(JSON.parse(match![1])).not.toHaveProperty('url')
+  })
+
+  it('keeps the page url on structured data that is a single entity', () => {
+    const html = renderSeoHead(SHELL, { title: 'T', description: 'D', ogType: 'website', status: 200, structuredData: { '@type': 'BreadcrumbList', itemListElement: [] } }, {
+      origin: 'https://shop.example',
+      path: '/3d-models/lights',
+    })
+    const data = JSON.parse(html.match(/id="seo-structured-data" data-seo-ssr>([\s\S]*?)<\/script>/)![1])
+    expect(data.url).toBe('https://shop.example/3d-models/lights')
+  })
+
+  it('describes a product from its full description when it has no short one', () => {
+    const seo = getProductPageSeo(
+      { ...product, short_description: '', description: '<p>A brass desk lamp   with a linen shade.</p>' },
+      'https://shop.example',
+    )
+    expect(seo.description).toBe('A brass desk lamp with a linen shade.')
+    expect(seo.heading).toBe(product.name)
   })
 
   it('uses an absolute image URL for product thumbnails', () => {

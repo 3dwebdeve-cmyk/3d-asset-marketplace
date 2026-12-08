@@ -64,7 +64,9 @@ def build_sitemap_xml() -> str:
         if slug not in category_updated or item["updated_at"] > category_updated[slug]:
             category_updated[slug] = item["updated_at"]
 
-    entries = [_entry(base, path) for path in STATIC_PATHS]
+    # The plugin hub is listed, like a category, only once it has a plugin; the Worker marks it
+    # noindex while it is empty (frontend/worker/index.ts).
+    entries = [_entry(base, path) for path in STATIC_PATHS if path != "/plugins" or plugins]
     entries += [
         _entry(base, f"/3d-models/{_slug(slug)}", updated) for slug, updated in sorted(category_updated.items())
     ]

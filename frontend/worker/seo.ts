@@ -118,8 +118,10 @@ function absoluteUrl(value: string, siteOrigin: string): string | undefined {
 export function getProductPageSeo(product: PublicProductDetail, siteOrigin: string): PageSeo {
   const image = absoluteUrl(product.thumbnail || product.images?.[0]?.image_url || '', siteOrigin)
   return {
+    heading: product.name,
     title: buildProductPageTitle(product.name, product.category.name),
-    description: buildProductMetaDescription(product.name, product.short_description, {
+    // Most products have only the full description; it reads far better than the generic fallback.
+    description: buildProductMetaDescription(product.name, product.short_description || product.description || '', {
       categoryName: product.category.name,
       polygonCount: product.polygon_count,
       licenseType: product.license_type,
@@ -138,6 +140,7 @@ export function getProductPageSeo(product: PublicProductDetail, siteOrigin: stri
 export function getPluginPageSeo(plugin: PublicPluginDetail, siteOrigin: string): PageSeo {
   const image = absoluteUrl(plugin.thumbnail, siteOrigin)
   return {
+    heading: plugin.name,
     title: buildPluginPageTitle(plugin.name),
     description: buildPluginMetaDescription(plugin.name, plugin.short_description),
     keywords: [plugin.name, plugin.category.name, '3D plugin', 'download plugin'],
@@ -161,6 +164,12 @@ export function getNotFoundPageSeo(kind: 'Product' | 'Plugin' | 'Page'): PageSeo
   }
 }
 
+/** A page heading names the page, not the site: "Help & FAQ | AssetHive3D" becomes "Help & FAQ". */
+export function pageHeadingFromTitle(title: string): string {
+  const suffix = ` | ${SITE_NAME}`
+  return title.endsWith(suffix) ? title.slice(0, -suffix.length) : title
+}
+
 function metaTag(attribute: 'name' | 'property', key: string, content: string): string {
   return `<meta ${attribute}="${key}" content="${escapeHtml(content)}" />`
 }
@@ -169,9 +178,9 @@ function metaTag(attribute: 'name' | 'property', key: string, content: string): 
  * React replaces this summary when the application loads; no bot-specific content is served.
  */
 function renderPageSummary(html: string, seo: PageSeo, path: string, origin: string): string {
+  // Only indexable pages: search and filter addresses answer noindex, so they are not linked here.
   const links = [
     ['/', 'AssetHive3D home'], ['/3d-models', '3D models'], ['/categories', '3D model categories'],
-    ['/3d-models?search=robot', 'Robot 3D models'],
     ['/plugins', 'Plugins and tools'], ['/custom-projects', 'Custom 3D projects'],
     ['/about', 'About AssetHive3D'], ['/contact', 'Contact and enquiries'],
   ]
@@ -183,7 +192,8 @@ function renderPageSummary(html: string, seo: PageSeo, path: string, origin: str
     }).join('')}</ul></section>` : ''
   const models = renderModels(seo.models, seo.modelsHeading ?? '3D models')
   const pagination = seo.pagination ? `<nav aria-label="Catalog pagination">${seo.pagination.previous ? `<a href="${escapeHtml(seo.pagination.previous)}">Previous page</a>` : ''}${seo.pagination.next ? `<a href="${escapeHtml(seo.pagination.next)}">Next page</a>` : ''}</nav>` : ''
-  const content = `<main id="page-summary" class="site-page-summary" aria-labelledby="page-summary-title"><h1 id="page-summary-title">${escapeHtml(path === '/' ? HOME_HEADING : seo.heading ?? seo.title)}</h1><p>${escapeHtml(seo.description)}</p>${models}${pagination}<nav aria-label="Marketplace pages"><ul>${links.map(([path, label]) => `<li><a href="${path}">${label}</a></li>`).join('')}</ul></nav></main>`
+  const heading = path === '/' ? HOME_HEADING : seo.heading ?? pageHeadingFromTitle(seo.title)
+  const content = `<main id="page-summary" class="site-page-summary" aria-labelledby="page-summary-title"><h1 id="page-summary-title">${escapeHtml(heading)}</h1><p>${escapeHtml(seo.description)}</p>${models}${pagination}<nav aria-label="Marketplace pages"><ul>${links.map(([path, label]) => `<li><a href="${path}">${label}</a></li>`).join('')}</ul></nav></main>`
   // The static shell also contains the preloader. Replace only our summary slot,
   // so page content never depends on #root being otherwise empty.
   const summarySlot = /<main\b[^>]*\bid=["']page-summary["'][^>]*>[\s\S]*?<\/main>/i
@@ -239,9 +249,10 @@ export function renderSeoHead(
   ]
 
   if (seo.structuredData) {
+    // A @graph wraps several entities; a url beside it belongs to none of them, so it is left out.
     const json = JSON.stringify({
       '@context': 'https://schema.org',
-      url: canonical,
+      ...('@graph' in seo.structuredData ? {} : { url: canonical }),
       ...seo.structuredData,
     }).replace(/</g, '\\u003c')
     tags.push(
