@@ -356,8 +356,8 @@ export function PluginsBrowsePage() {
             </div>
           </div>
 
-          <fieldset className="plugins-filters__group plugins-filters__fieldset software-filters">
-            <legend className="plugins-filters__label">Software</legend>
+          <fieldset className="plugins-filters__fieldset software-filters">
+            <legend>Software</legend>
             {FORMAT_FILTERS.map((format) => (
               <label className="plugins-filters__option software-filter__row" key={format.id}>
                 <input
@@ -366,14 +366,14 @@ export function PluginsBrowsePage() {
                   onChange={() => toggleFormat(format.id)}
                 />
                 <SoftwareIcon icon={format.icon} color={format.color} badge={format.badge} />
-                <span className="plugins-filters__option-name">{format.label}</span>
+                <span>{format.label}</span>
                 <span className="plugins-filters__option-count">{formatCounts[format.id]}</span>
               </label>
             ))}
           </fieldset>
 
-          <fieldset className="plugins-filters__group plugins-filters__fieldset">
-            <legend className="plugins-filters__label">Price</legend>
+          <fieldset className="plugins-filters__fieldset">
+            <legend>Price</legend>
             <div className="plugins-filters__price-range">
               <div
                 className="plugins-filters__price-track"

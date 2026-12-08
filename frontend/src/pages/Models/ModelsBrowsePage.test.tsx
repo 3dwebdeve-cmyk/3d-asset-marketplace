@@ -165,8 +165,8 @@ beforeEach(() => {
 })
 
 describe('model pagination URLs', () => {
-  function mockMultipleModels() {
-    const results = Array.from({ length: 25 }, (_, index) => ({
+  function mockMultipleModels(count = 225) {
+    const results = Array.from({ length: count }, (_, index) => ({
       ...samplePublicProducts.results[0], id: `model-${index + 1}`,
       name: `Model ${index + 1}`, slug: `model-${index + 1}`,
     }))
@@ -177,31 +177,58 @@ describe('model pagination URLs', () => {
     mockMultipleModels()
     const user = userEvent.setup()
     renderModelsBrowsePage('/3d-models?page=2')
-    expect(await screen.findByText('Model 13')).toBeInTheDocument()
+    expect(await screen.findByText('Model 101')).toBeInTheDocument()
+    expect(screen.getByText('Model 125')).toBeInTheDocument()
+    expect(screen.queryByText('Model 126')).not.toBeInTheDocument()
     expect(screen.queryByText('Model 1')).not.toBeInTheDocument()
     expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute('href', expect.stringContaining('/3d-models?page=2'))
+    expect(screen.queryByLabelText('Page 3')).not.toBeInTheDocument()
+    for (const lastModel of [150, 175, 200]) {
+      await user.click(screen.getByRole('button', { name: 'Load more' }))
+      expect(screen.getByText(`Model ${lastModel}`)).toBeInTheDocument()
+      expect(screen.queryByText(`Model ${lastModel + 1}`)).not.toBeInTheDocument()
+    }
     await user.click(screen.getByLabelText('Page 3'))
-    expect(screen.getByText('Model 25')).toBeInTheDocument()
+    expect(screen.getByText('Model 225')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Page 2')).not.toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('/3d-models?page=3')
     await user.click(screen.getByText('Test back'))
-    expect(await screen.findByText('Model 13')).toBeInTheDocument()
+    expect(await screen.findByText('Model 125')).toBeInTheDocument()
+    expect(screen.queryByText('Model 126')).not.toBeInTheDocument()
     await user.click(screen.getByText('Test forward'))
-    expect(await screen.findByText('Model 25')).toBeInTheDocument()
-    await user.click(screen.getByLabelText('Page 1'))
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/3d-models$/)
+    expect(await screen.findByText('Model 225')).toBeInTheDocument()
   })
 
   it('resets the page when a filter changes and preserves the filter while paging', async () => {
     mockMultipleModels()
     const user = userEvent.setup()
     renderModelsBrowsePage('/3d-models?page=2')
-    await screen.findByText('Model 13')
+    await screen.findByText('Model 101')
+    await user.click(screen.getByRole('button', { name: 'Load more' }))
     await user.click(screen.getByRole('checkbox', { name: /blender/i }))
     expect(screen.getByTestId('location')).toHaveTextContent('/3d-models?formats=blend')
     expect(screen.getByText('Model 1')).toBeInTheDocument()
+    expect(screen.queryByText('Model 26')).not.toBeInTheDocument()
+    for (let batch = 0; batch < 3; batch += 1) {
+      await user.click(screen.getByRole('button', { name: 'Load more' }))
+    }
     await user.click(screen.getByLabelText('Page 2'))
     expect(screen.getByTestId('location')).toHaveTextContent('/3d-models?formats=blend&page=2')
-    expect(screen.getByText('Model 13')).toBeInTheDocument()
+    expect(screen.getByText('Model 101')).toBeInTheDocument()
+  })
+
+  it('loads the remaining models on a category page and hides the controls when exhausted', async () => {
+    mockMultipleModels(30)
+    const user = userEvent.setup()
+    renderModelsBrowsePage('/3d-models/furniture')
+    expect(await screen.findByText('Model 25')).toBeInTheDocument()
+    expect(screen.queryByText('Model 26')).not.toBeInTheDocument()
+    expect(productsApi.listPublicProducts).toHaveBeenCalledWith(expect.objectContaining({ category_id: categoryId }))
+    await user.click(screen.getByRole('button', { name: 'Load more' }))
+    expect(screen.getByText('Model 30')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Page 2')).not.toBeInTheDocument()
   })
 
   it('uses page one for invalid page values and displays not found for a page beyond the results', async () => {

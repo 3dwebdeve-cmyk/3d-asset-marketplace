@@ -1,6 +1,6 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { firstCategoriesPageQuery } from '../../hooks/useAllCategories'
 import { loadModelCatalog } from './modelCatalog'
 import { CatalogSort, CATALOG_SORT_OPTIONS } from '../../components/ui/CatalogSort'
@@ -24,7 +24,7 @@ import '../../styles/plugins-browse.css'
 import '../../styles/products-browse.css'
 import '../../styles/models-browse.css'
 
-const PAGE_SIZE = MODEL_PAGE_SIZE
+const LOAD_MORE_SIZE = 25
 const PRODUCTS_BANNER_CATEGORY_ID = 'eecb0550-9eeb-41ed-b48d-9da43948650c'
 
 const FORMAT_OPTIONS = MODEL_FORMAT_FILTERS
@@ -43,6 +43,12 @@ function readTraitFromUrl(searchParams: URLSearchParams, key: TraitKey): boolean
 
 export function ModelsBrowsePage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const { key: locationKey } = useLocation()
+  const [batch, setBatch] = useState({ locationKey, visibleCount: LOAD_MORE_SIZE })
+  if (batch.locationKey !== locationKey) {
+    setBatch({ locationKey, visibleCount: LOAD_MORE_SIZE })
+  }
+  const { visibleCount } = batch
   const navigate = useNavigate()
   const { categorySlug } = useParams()
   const slugFromPath = categorySlug?.trim().toLowerCase() ?? ''
@@ -223,7 +229,8 @@ export function ModelsBrowsePage() {
         game_ready: traits.game_ready || undefined,
       }),
     staleTime: 60 * 1000,
-    placeholderData: keepPreviousData,
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === selectedCategoryId ? previousData : undefined,
     // Not until the page's category matches the address, so no request ever asks for every model first.
     enabled: !categoryPending && !categoryNotFound && (!(slugFromPath || legacyCategory) || selectedCategoryId === categoryFromUrl),
   })
@@ -241,8 +248,11 @@ export function ModelsBrowsePage() {
     (licenses.length === 0 || licenses.includes(product.license_type)),
   )
   const totalCount = filteredProducts.length
-  const products = filteredProducts.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
-  const totalPages = Math.ceil(totalCount / PAGE_SIZE)
+  const pageStart = (currentPage - 1) * MODEL_PAGE_SIZE
+  const products = filteredProducts.slice(pageStart, pageStart + visibleCount)
+  const totalPages = Math.ceil(totalCount / MODEL_PAGE_SIZE)
+  const canLoadMore = visibleCount < MODEL_PAGE_SIZE && pageStart + visibleCount < totalCount
+  const showPagination = visibleCount === MODEL_PAGE_SIZE && currentPage < totalPages
   const pageOutOfRange = currentPage > Math.max(totalPages, 1) && productsData !== undefined &&
     !isFetching && !isPlaceholderData && !categoryPending && selectedCategoryId === categoryFromUrl &&
     searchInput.trim() === debouncedSearch && sortOrdering === sortFromUrl &&
@@ -446,26 +456,26 @@ export function ModelsBrowsePage() {
             </div>
           </div>
 
-          <fieldset className="model-filters__group software-filters">
+          <fieldset className="plugins-filters__fieldset software-filters">
             <legend>Software</legend>
             {FORMAT_OPTIONS.map(({ value, label, icon, color, badge }) => (
-              <label className="model-filters__option software-filter__row" key={value}>
+              <label className="plugins-filters__option software-filter__row" key={value}>
                 <input type="checkbox" checked={value.split(',').every((item) => formats.includes(item))} onChange={() => toggleFilter('formats', formats, value)} />
                 <SoftwareIcon icon={icon} color={color} badge={badge} />
-                <span>{label}</span><span className="model-filters__count">{isLoading ? '\u2014' : formatCounts[value]}</span>
+                <span>{label}</span><span className="plugins-filters__option-count">{isLoading ? '\u2014' : formatCounts[value]}</span>
               </label>
             ))}
           </fieldset>
-          <fieldset className="model-filters__group">
+          <fieldset className="plugins-filters__fieldset">
             <legend>Price</legend>
-            <div className="model-filters__range">
-              <div className="model-filters__track" style={{ background: `linear-gradient(to right, #ddd ${minPrice / 2}%, var(--action-color) ${minPrice / 2}%, var(--action-color) ${maxPrice / 2}%, #ddd ${maxPrice / 2}%)` }} />
+            <div className="plugins-filters__price-range">
+              <div className="plugins-filters__price-track" style={{ left: `${minPrice / 2}%`, right: `${100 - maxPrice / 2}%` }} />
               <input aria-label="Minimum price" type="range" min="0" max="200" value={minPrice} onChange={(e) => updateFilter('min_price', String(Math.min(Number(e.target.value), maxPrice)))} />
               <input aria-label="Maximum price" type="range" min="0" max="200" value={maxPrice} onChange={(e) => updateFilter('max_price', String(Math.max(Number(e.target.value), minPrice)))} />
             </div>
-            <div className="model-filters__prices"><span>${minPrice}</span><span>${maxPrice}{maxPrice === 200 ? '+' : ''}</span></div>
+            <div className="plugins-filters__price-labels"><span>${minPrice}</span><span>${maxPrice}{maxPrice === 200 ? '+' : ''}</span></div>
           </fieldset>
-          <button type="button" className="model-filters__clear" onClick={handleResetFilters}>
+          <button type="button" className="plugins-filters__clear" onClick={handleResetFilters}>
             <span aria-hidden="true">&#8635;</span> Clear Filters
           </button>
           </div>
@@ -481,7 +491,7 @@ export function ModelsBrowsePage() {
             </div>
           </div>
 
-          {isLoading ? (
+          {isLoading || categoryPending || selectedCategoryId !== categoryFromUrl ? (
             <div className="plugins-grid" aria-label="Loading 3D models">
               {Array.from({ length: 6 }).map((_, idx) => (
                 <div key={idx} className="product-card-skeleton">
@@ -526,16 +536,31 @@ export function ModelsBrowsePage() {
                 ))}
               </div>
 
-              <Pagination
-                page={currentPage}
-                totalPages={totalPages}
-                onPageChange={(page) => {
-                  const next = new URLSearchParams(searchParams)
-                  if (page === 1) next.delete('page')
-                  else next.set('page', String(page))
-                  setSearchParams(next)
-                }}
-              />
+              {canLoadMore && (
+                <div className="models-browse__load-more">
+                  <Button
+                    variant="secondary"
+                    onClick={() => setBatch(({ visibleCount }) => ({
+                      locationKey,
+                      visibleCount: Math.min(visibleCount + LOAD_MORE_SIZE, MODEL_PAGE_SIZE),
+                    }))}
+                  >
+                    Load more
+                  </Button>
+                </div>
+              )}
+              {showPagination && (
+                <Pagination
+                  page={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={(page) => {
+                    const next = new URLSearchParams(searchParams)
+                    if (page === 1) next.delete('page')
+                    else next.set('page', String(page))
+                    setSearchParams(next)
+                  }}
+                />
+              )}
             </>
           )}
         </section>
