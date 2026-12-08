@@ -38,8 +38,7 @@
 }
 
 .admin-pricing__navigation,
-.admin-pricing__tabs,
-.admin-pricing__kinds {
+.admin-pricing__tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -347,22 +346,41 @@
   font-size: 0.85rem;
 }
 
+/* The price boxes sit two to a row, so every row and column lines up. */
+.admin-layout .admin-pricing__live-fields {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 0.6rem 1rem;
+}
+
 .admin-layout .admin-pricing__live-field {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.admin-layout .admin-pricing__live-field .admin-pricing__number {
+  width: 5rem;
 }
 
 .admin-layout .admin-pricing__live-confirm p {
   margin: 0;
 }
 
+/* Save and Cancel (Confirm and Back): small buttons side by side. */
 .admin-layout .admin-pricing__live-actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.admin-layout .admin-pricing__live-actions .ui-button {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 5rem;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0.3rem 0.9rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
 }
 
 /* Live pricing workspace. */

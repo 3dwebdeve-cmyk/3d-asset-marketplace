@@ -6,10 +6,6 @@ import type { ModelSale } from './sales'
 
 export type PricingTab = 'waiting' | 'live'
 
-/** The two sections of the page: models with variations, and single-zip models (Whole File is
- * their only zip, priced by hours x one multiplier). */
-export type PricingKind = 'variations' | 'single_zip'
-
 export const MAX_MODELS_PER_ACTION = 200
 
 /** One package of a model with what a buyer pays for it now (price null: not sold yet). */
@@ -42,7 +38,7 @@ export interface PricingRow {
   /** The cheapest priced package's price: what the store shows as "From". */
   buyer_pays: string
   packages: PricingPackage[]
-  /** Its only zip is the Whole File zip: priced in the Single zip section. */
+  /** Its only zip is the Whole File zip: priced at the base price (hours x rate), no percent. */
   single_zip: boolean
   /** The scheduled or running sale the model is in, else null. */
   sale: ModelSale | null
@@ -64,20 +60,19 @@ export interface PricingListParams {
   search?: string
   import_batch_id?: string
   ordering?: string
-  /** One section: models with variations, or single-zip models. */
-  kind?: PricingKind
   page?: number
   page_size?: number
 }
 
-/** The selection, the rate per hour and the percent of the base price for every variation. A
- * single zip (kind 'single_zip') sends the rate only: its price is the base price. */
+/** The selection, the rate per hour and the percents of the base price. Each ticked model is
+ * priced by its own rule: a single zip at the base price; a variation at the base x its percent
+ * (all five variation percents are sent when a ticked model has variations); Whole File sold
+ * beside one variation at the base x the 'whole' percent. */
 export interface PricingInputBody {
   product_ids: string[]
   rate: string
-  kind?: PricingKind
-  percents?: Record<PricedKind, string>
-  /** All variations: percent off the packages' total, saved on each model (Variations only). */
+  percents?: Partial<Record<PricedKind | 'whole', string>>
+  /** All variations: percent off the packages' total, saved on each model with variations. */
   bundle_discount_percent?: string
 }
 

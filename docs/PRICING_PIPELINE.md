@@ -127,17 +127,25 @@ base price     = hours_spent x rate                          (per model; one rat
 package price  = round(base price x percent / 100)           (whole dollars, half up)
 ```
 
-- The admin types **one rate** and **one percent for each of the four single packages** (With
-  Light Rig, Without Light Rig, With Environment, GLB Only). They apply to every ticked model.
-  For a model with variations **Whole File has no percent and no price**: All variations sells it
-  (see "All variations"). A request with a Whole File percent, or without one of the four, is
-  refused (400). A model whose only zip is the Whole File zip is priced in the **Single zip**
-  section (below).
+- The admin types **one rate**, **one percent for each variation** and, when needed, **a Whole File
+  percent**. They apply to every ticked model, and one calculation prices any mix of models, each
+  by its own rule (changed 2026-12-08; there is no Variations / Single zip switch any more):
+  - a model with **two or more variations**: each variation = base x its percent. Its **Whole File
+    has no price**: All variations sells it (see "All variations");
+  - **Whole File beside one variation** (say 3ds Max + Whole File): the variation as above, and
+    Whole File = base x the **Whole File percent** (see below);
+  - a **single-zip model** (only the Whole File zip): its zip = the base price, no percent (see
+    "Single zip").
 - Each model's `hours_spent` comes from the uploader (`docs/batch-ingest-contract.md`) and can be
   edited on the page.
 - A model is priced only for the packages it **has**: a model with three packages gets three
   prices, the percents of the other two are not used for it.
-- Rate: above 0, at most 100,000. Percent: above 0, at most 200. All five percents (With Light Rig, Without Light Rig, GLB Only, 3ds Max, With Environment) are required; a model is priced only for the packages it has.
+- Rate: above 0, at most 100,000. Percent: above 0, at most 200. The five variation percents (With
+  Light Rig, Without Light Rig, GLB Only, 3ds Max, With Environment) come all together or not at all
+  (some of them is a 400); the page sends them when a ticked model has variations. The Whole File
+  percent is optional; the page asks for it, and sends it, only when a ticked model sells Whole File
+  beside one variation. A model whose percent was not sent is not priced: its row error names the
+  missing percent ("Enter the Whole File percent.").
 
 ### `GET pricing/?tab=waiting|live`
 
@@ -148,12 +156,13 @@ package price  = round(base price x percent / 100)           (whole dollars, hal
 - Each row: the stored `price`, `discount_price`, `discount_ends_at`, `discount_active`,
   `buyer_pays`, `hours_spent`, `polygon_count`, `category`, `packages` (each with its price and
   sale; with variations Whole File is never listed, a single-zip model lists its one zip) and
-  `single_zip` (true when Whole File is its only zip). `?kind=variations|single_zip` keeps one
-  section. `GET pricing/batches/?tab=` lists the upload batch IDs.
+  `single_zip` (true when Whole File is its only zip). `?kind=variations|single_zip` still filters
+  the list, but the page no longer uses it: both tabs list every kind of model. `GET pricing/batches/?tab=` lists the upload batch IDs.
 
 ### `POST pricing/calculate/`
 
-Body: `product_ids`, `rate`, `percents` (`{kind: percent}` for all five kinds). Changes nothing.
+Body: `product_ids`, `rate`, `percents` (`{kind: percent}`: the five variation kinds, or none, plus
+`whole` when needed), `bundle_discount_percent`. Changes nothing.
 Returns `rows` (`id`, `name`, `sku`, `hours_spent`, `error`, and `packages` with `kind`, `label`,
 `old_price`, `price`), `summary` (`models`, `priced`, `errors`) and `preview_token`.
 
@@ -254,15 +263,14 @@ A model whose **only** package is the Whole File zip (no variations) is a **sing
 (`products.packages.is_single_zip`). It is sold as that one package, at the price it was given, with
 no variations, no All variations and no 25% off.
 
-- **Pricing page**: a switch under the tabs, **Variations | Single zip**, keeps the two kinds of
-  model apart (`?kind=variations|single_zip` on the list). The Single zip box says only
-  **Base price = Hours x [a box]**: the admin types the number, and the price is
-  `round(hours x number)` in whole dollars (half up). There are no percents. QA is unchanged: every
-  model goes through it and is approved there, then lands in its section.
-- **API**: `POST pricing/calculate/` and `publish/` take `kind` (`variations` by default,
-  `single_zip`). A single-zip request carries **no `percents`** (sending them is a 400). A model
-  of the other kind in the selection is not priced and its row says which section to use. The
-  calculation token includes the kind, so a calculation from one section cannot publish the other.
+- **Pricing page**: it is listed and ticked with every other model (no separate section since
+  2026-12-08). Its price is the base price, `round(hours x rate)` in whole dollars (half up); the
+  percents do not apply to it, so ticking only single-zip models needs only the rate. QA is
+  unchanged: every model goes through it and is approved there.
+- **API**: a calculation with no `percents` prices single-zip models (a model with variations in it
+  gets a row error naming the missing percent). The calculation token includes the percents, so a
+  calculation without them cannot publish a body with them (409). Publishing leaves a single-zip
+  model's All variations discount as it was.
 - **Selling**: the product page lists the one zip at its price (no All variations). The cart,
   checkout and an admin order accept the Whole File kind **only** for a single-zip model (they
   refuse it for a model with variations). Publishing needs its price, like any package.
@@ -275,10 +283,11 @@ A model with **exactly one variation and the Whole File zip** has no All variati
 two packages), so its Whole File zip is sold as a package of its own, next to that variation
 (`products.packages.sells_whole`). Decided 2026-12-08.
 
-- **Pricing page**: the model is in the **Variations** section. Its variation is priced from its
-  percent as usual; its Whole File is **Base price - the "All variations = Total -" percent**, in
-  whole dollars (half up). Example: base 39, discount 25% -> Whole File 29 (3ds Max at 50% is 20).
-  A discount of 0 makes Whole File the base price.
+- **Pricing page**: its variation is priced from its percent as usual; its Whole File is **Base
+  price x the "Whole File = Base price x" percent**, in whole dollars (half up). Example: base 39,
+  3ds Max 50% -> 20, Whole File 75% -> 29. The box starts empty; Calculate asks for it only when a
+  ticked model sells Whole File beside one variation. The All variations discount plays no part in
+  it. (Changed 2026-12-08: the first rule was "base less the All variations discount".)
 - **Live models**: **Edit prices** shows both boxes. A model published before this rule has no
   Whole File price: its Whole File is not shown or sold until the admin types one there (the rate
   is not stored, so it cannot be worked out again). The publish check does not require that price
