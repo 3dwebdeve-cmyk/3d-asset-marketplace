@@ -600,7 +600,7 @@ export function AdminProductDetailPage() {
                               <td>
                                 {file.price !== null ? (
                                   `${product.currency} ${file.price}`
-                                ) : file.package_kind === 'whole' && product.files.some((other) => other.package_kind !== '' && other.package_kind !== 'whole') ? (
+                                ) : file.package_kind === 'whole' && new Set(product.files.filter((other) => !other.is_preview && other.package_kind !== '' && other.package_kind !== 'whole').map((other) => other.package_kind)).size >= 2 ? (
                                   <em>Sold in All variations</em>
                                 ) : (
                                   <em>Not set</em>

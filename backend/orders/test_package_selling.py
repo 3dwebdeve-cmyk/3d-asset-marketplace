@@ -747,3 +747,84 @@ class SingleZipSellingTests(PackageSellingTestBase):
     def test_an_owned_zip_cannot_be_bought_again(self, _resolve) -> None:
         self.buy(SINGLE_ZIP_KIND, product=self.lamp)
         self.assertEqual(self.add(SINGLE_ZIP_KIND, self.lamp).status_code, status.HTTP_400_BAD_REQUEST)
+
+
+@patch("downloads.services.resolve_private_download", return_value=SIGNED)
+class WholeFileBesideOneVariationTests(PackageSellingTestBase):
+    """A model with one variation and the Whole File zip (say 3ds Max + Whole File) has no All
+    variations line: both are packages a buyer picks, each at its own price."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.stool = Product.objects.create(
+            category=self.category, name="Max Stool", slug="max-stool", price=Decimal("0.00"),
+            status=Product.Status.PUBLISHED,
+        )
+        self.max_zip = sell_package(self.stool, "3ds_max", "20.00")
+        self.whole_zip = sell_package(self.stool, SINGLE_ZIP_KIND, "29.00")
+        sync_summary_price(self.stool)
+
+    def detail(self) -> dict:
+        self.client.force_authenticate(None)
+        data = self.client.get(reverse("products:product-detail", kwargs={"slug": "max-stool"})).data
+        self.client.force_authenticate(self.buyer)
+        return data
+
+    def test_the_product_page_lists_both_at_their_prices_and_no_bundle(self, _resolve) -> None:
+        data = self.detail()
+
+        self.assertEqual(
+            [(p["kind"], p["price"]) for p in data["packages"]],
+            [("3ds_max", "20.00"), ("whole", "29.00")],
+        )
+        self.assertFalse(data["bundle"]["eligible"])
+        self.assertEqual(data["price"], "20.00")
+
+    def test_an_unpriced_whole_file_is_not_shown_or_sold(self, _resolve) -> None:
+        ProductFile.objects.filter(pk=self.whole_zip.pk).update(price=None)
+
+        self.assertEqual([p["kind"] for p in self.detail()["packages"]], ["3ds_max"])
+        self.assertEqual(self.add(SINGLE_ZIP_KIND, self.stool).status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_whole_file_is_one_cart_line_at_its_price(self, _resolve) -> None:
+        self.assertEqual(self.add(SINGLE_ZIP_KIND, self.stool).status_code, status.HTTP_201_CREATED)
+
+        line = self.client.get(self.cart_url).data["items"][0]
+        self.assertEqual((line["package_kind"], line["unit_price"]), ("whole", "29.00"))
+        self.assertEqual(line["catalog"]["title"], "Max Stool - Whole File")
+        self.assertTrue(line["catalog"]["is_available"])
+
+    def test_whole_file_and_the_variation_replace_each_other_in_the_cart(self, _resolve) -> None:
+        self.add("3ds_max", self.stool)
+        self.add(SINGLE_ZIP_KIND, self.stool)
+        self.assertEqual(set(self.cart_lines()), {"whole"})
+
+        self.add("3ds_max", self.stool)
+        self.assertEqual(set(self.cart_lines()), {"3ds_max"})
+
+    def test_checkout_charges_the_whole_file_price(self, _resolve) -> None:
+        self.add(SINGLE_ZIP_KIND, self.stool)
+
+        order = OrderService.create_from_cart(self.buyer)
+
+        item = order.items.get()
+        self.assertEqual(
+            (item.package_kind, item.purchase_price, item.title),
+            ("whole", Decimal("29.00"), "Max Stool - Whole File"),
+        )
+
+    def test_whole_file_owns_the_variation_too(self, _resolve) -> None:
+        self.buy(SINGLE_ZIP_KIND, product=self.stool)
+
+        self.assertEqual(self.add("3ds_max", self.stool).status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self.download(self.whole_zip).status_code, status.HTTP_200_OK)
+
+    def test_a_buyer_of_the_variation_can_still_buy_whole_file(self, _resolve) -> None:
+        self.buy("3ds_max", product=self.stool)
+
+        self.assertEqual(self.add(SINGLE_ZIP_KIND, self.stool).status_code, status.HTTP_201_CREATED)
+
+    def download(self, file_row: ProductFile):
+        return self.client.get(
+            reverse("downloads:product-file-download", kwargs={"product_id": self.stool.pk, "file_id": file_row.pk})
+        )

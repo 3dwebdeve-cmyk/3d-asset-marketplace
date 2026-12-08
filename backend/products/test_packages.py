@@ -31,6 +31,7 @@ from products.packages import (
     SINGLE_KINDS,
     PackageKind,
     is_single_zip,
+    sells_whole,
     sold_package_rows,
     sync_summary_price,
 )
@@ -360,8 +361,9 @@ class PackagesMigrationTests(TransactionTestCase):
 
 
 class WholeFileIsSoldOnlyAsASingleZipTests(SimpleTestCase):
-    """Whole File is the zip All variations delivers. It is sold on its own only when it is a
-    model's one zip (a single-zip model). These tests state the rule, and fail early if a test
+    """Whole File is the zip All variations delivers. It is sold on its own only when a model has
+    no All variations line: it is the model's one zip (a single-zip model), or it sits beside one
+    variation (say 3ds Max + Whole File). These tests state the rule, and fail early if a test
     goes back to selling Whole File by hand."""
 
     @staticmethod
@@ -381,6 +383,21 @@ class WholeFileIsSoldOnlyAsASingleZipTests(SimpleTestCase):
         with_variations = sold_package_rows(self._files("whole", "glb_only", "with_light_rig"))
         self.assertEqual([row.package_kind for row in with_variations], ["with_light_rig", "glb_only"])
         self.assertEqual([row.package_kind for row in sold_package_rows(self._files("whole"))], ["whole"])
+
+    def test_whole_file_is_sold_alone_with_at_most_one_variation_beside_it(self) -> None:
+        self.assertTrue(sells_whole(self._files("whole")))
+        self.assertTrue(sells_whole(self._files("whole", "3ds_max")))
+        self.assertTrue(sells_whole(self._files("glb_only", "whole")))
+        self.assertFalse(sells_whole(self._files("whole", "3ds_max", "glb_only")))
+        self.assertFalse(sells_whole(self._files("3ds_max")))  # no Whole File zip to sell
+        self.assertFalse(sells_whole([]))
+        # A preview or a file without a kind is not a variation.
+        extras = self._files("glb_only", preview=True) + self._files("")
+        self.assertTrue(sells_whole(self._files("3ds_max", "whole") + extras))
+
+    def test_one_variation_and_whole_file_are_both_sold_in_package_order(self) -> None:
+        rows = sold_package_rows(self._files("whole", "3ds_max"))
+        self.assertEqual([row.package_kind for row in rows], ["3ds_max", "whole"])
 
     def test_whole_file_is_a_line_kind_but_a_cart_checks_it_is_a_single_zip(self) -> None:
         self.assertIn("whole", LINE_KINDS)

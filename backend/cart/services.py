@@ -31,8 +31,8 @@ from products.packages import (
     SINGLE_KINDS,
     PackageKind,
     bundle_quote,
-    is_single_zip,
     line_title,
+    sells_whole,
 )
 
 User = get_user_model()
@@ -256,15 +256,15 @@ class CartService:
     def _replace_overlapping_lines(
         cls, cart: Cart, product_type: str, product_id: UUID, package_kind: str
     ) -> None:
-        """All variations and a single package of one model are never in the cart together:
-        the buyer's latest pick wins."""
+        """A line that holds everything (All variations, or Whole File) and a single package of
+        one model are never in the cart together: the buyer's latest pick wins."""
         if product_type != CartItem.ProductType.PRODUCT:
             return
         same_model = cart.items.filter(product_type=product_type, product_id=product_id)
-        if package_kind == BUNDLE_KIND:
-            same_model.filter(package_kind__in=SINGLE_KINDS).delete()
+        if package_kind in (BUNDLE_KIND, PackageKind.WHOLE):
+            same_model.exclude(package_kind=package_kind).delete()
         elif package_kind in SINGLE_KINDS:
-            same_model.filter(package_kind=BUNDLE_KIND).delete()
+            same_model.filter(package_kind__in=(BUNDLE_KIND, PackageKind.WHOLE)).delete()
 
     @classmethod
     def _ensure_currency_consistency(cls, cart: Cart, currency: str) -> None:
@@ -330,7 +330,7 @@ class CartService:
                         field="package_kind",
                     )
                 return quote.price, product.currency
-            if package_kind == PackageKind.WHOLE and not is_single_zip(product.files.all()):
+            if package_kind == PackageKind.WHOLE and not sells_whole(product.files.all()):
                 raise CartError(
                     "This model is sold by its variations: choose a variation, or All variations.",
                     field="package_kind",
@@ -494,8 +494,8 @@ class CartService:
                 and product.category.is_active
                 and not product.is_free
                 and package.price is not None
-                # Whole File is sold on its own only by a single-zip model.
-                and (package.package_kind != PackageKind.WHOLE or is_single_zip(product.files.all()))
+                # Whole File is sold on its own only when sells_whole (one variation at most).
+                and (package.package_kind != PackageKind.WHOLE or sells_whole(product.files.all()))
             ),
         }
 

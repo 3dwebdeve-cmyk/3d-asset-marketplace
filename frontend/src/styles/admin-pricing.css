@@ -309,6 +309,12 @@
   font-size: 0.85rem;
 }
 
+.admin-layout .admin-pricing__hint {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
 .admin-layout .admin-pricing__percent {
   display: flex;
   align-items: center;

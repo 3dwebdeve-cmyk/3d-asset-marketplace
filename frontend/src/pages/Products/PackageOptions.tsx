@@ -24,6 +24,7 @@ interface PackageOptionsProps {
 }
 
 const ALL_VARIATIONS: LineKind = 'bundle'
+const WHOLE: PackageKind = 'whole'
 
 function DownloadsLeftNote({ file }: { file: DownloadFile | null }) {
   if (!file) return null
@@ -88,10 +89,18 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
     return <p className="package-options__empty">This model is not for sale yet.</p>
   }
 
+  // Whole File (sold beside one variation) already holds that variation: ticking one unticks the other.
   const toggle = (kind: PackageKind) =>
     setTicked((current) => {
+      if (current.has(kind)) {
+        const next = new Set(current)
+        next.delete(kind)
+        return next
+      }
+      if (kind === WHOLE) return new Set([kind])
       const next = new Set(current)
-      if (!next.delete(kind)) next.add(kind)
+      next.delete(WHOLE)
+      next.add(kind)
       return next
     })
 

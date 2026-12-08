@@ -32,7 +32,13 @@ from products.models import (
     ProductImage,
     ProductPriceChange,
 )
-from products.packages import PACKAGE_LABELS, PACKAGE_ORDER, sold_package_rows, sync_summary_price
+from products.packages import (
+    PACKAGE_LABELS,
+    PACKAGE_ORDER,
+    PackageKind,
+    sold_package_rows,
+    sync_summary_price,
+)
 from products.price_history import PriceState, record_price_change
 
 # A sale may take at most this share off a price (the Pricing page and the publish check).
@@ -699,9 +705,17 @@ class ProductService(ProductMediaService):
                 "Upload the model again."
             ]
         elif check_price:
-            # With variations, Whole File is not priced (All variations sells it at a discount of
-            # the others); a single-zip model's one zip is its package and must be priced.
-            price_errors = cls._package_price_errors(product, sold_package_rows(packages))
+            # With two or more variations, Whole File is not priced (All variations sells it at a
+            # discount of the others); a single-zip model's one zip is its package and must be
+            # priced. Beside one variation, Whole File is checked only once priced: a model
+            # published before it was sold keeps working until the admin prices it.
+            sold = sold_package_rows(packages)
+            if len(sold) > 1:
+                sold = [
+                    row for row in sold
+                    if row.package_kind != PackageKind.WHOLE or row.price is not None
+                ]
+            price_errors = cls._package_price_errors(product, sold)
             if price_errors:
                 errors["price"] = price_errors
 

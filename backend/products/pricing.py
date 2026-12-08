@@ -164,8 +164,9 @@ def _time_text(value: datetime | None) -> str | None:
 
 
 def package_rows(product: Product) -> list[ProductFile]:
-    """A model's priced packages in PACKAGE_ORDER: its variations (not Whole File), or for a
-    single-zip model its one zip. Reads ``product.files.all()`` (prefetched)."""
+    """A model's priced packages in PACKAGE_ORDER: its variations, plus Whole File when it has at
+    most one variation (for a single-zip model, that zip alone). Reads ``product.files.all()``
+    (prefetched)."""
     return sold_package_rows(product.files.all())
 
 
@@ -341,7 +342,14 @@ def calculate_row(product: Product, pricing_input: PricingInput) -> PricingRow:
         return row
     base = hours * pricing_input.rate
     for package in packages:
-        percent = SINGLE_ZIP_PERCENT if single_zip else pricing_input.percents[package.package_kind]
+        if single_zip:
+            percent = SINGLE_ZIP_PERCENT
+        elif package.package_kind == PackageKind.WHOLE:
+            # Whole File beside one variation (no All variations line): the base price less the
+            # All variations discount.
+            percent = Decimal("100") - pricing_input.bundle_discount
+        else:
+            percent = pricing_input.percents[package.package_kind]
         price = (base * percent / Decimal("100")).quantize(WHOLE_DOLLAR, rounding=ROUND_HALF_UP)
         if price < MINIMUM_PRICE:
             row.error = (
