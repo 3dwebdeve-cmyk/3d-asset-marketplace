@@ -201,11 +201,14 @@ export function PluginsBrowsePage() {
   }, [categoriesData?.results, selectedCategoryId])
 
   const heroTitle = selectedCategoryName ?? 'Blender & Unreal Plugins and Tools'
+  // Like an empty category, the plugin hub stays out of search until it has a plugin to show.
+  // Matches the Worker (worker/index.ts) and the sitemap (backend/config/sitemap.py).
+  const catalogEmpty = !isFiltered && !isError && pluginsData !== undefined && availablePlugins.length === 0
   useDocumentSeo({
     title: PLUGINS_SEO.title,
     description: PLUGINS_SEO.description,
     canonicalPath: '/plugins',
-    robots: searchFromUrl ? 'noindex, follow' : undefined,
+    robots: searchFromUrl || catalogEmpty ? 'noindex, follow' : undefined,
     jsonLd: buildBreadcrumbJsonLd([
       { name: 'Home', path: '/' },
       { name: 'Plugins', path: '/plugins' },
@@ -356,8 +359,8 @@ export function PluginsBrowsePage() {
             </div>
           </div>
 
-          <fieldset className="plugins-filters__group plugins-filters__fieldset software-filters">
-            <legend className="plugins-filters__label">Software</legend>
+          <fieldset className="plugins-filters__fieldset software-filters">
+            <legend>Software</legend>
             {FORMAT_FILTERS.map((format) => (
               <label className="plugins-filters__option software-filter__row" key={format.id}>
                 <input
@@ -366,14 +369,14 @@ export function PluginsBrowsePage() {
                   onChange={() => toggleFormat(format.id)}
                 />
                 <SoftwareIcon icon={format.icon} color={format.color} badge={format.badge} />
-                <span className="plugins-filters__option-name">{format.label}</span>
+                <span>{format.label}</span>
                 <span className="plugins-filters__option-count">{formatCounts[format.id]}</span>
               </label>
             ))}
           </fieldset>
 
-          <fieldset className="plugins-filters__group plugins-filters__fieldset">
-            <legend className="plugins-filters__label">Price</legend>
+          <fieldset className="plugins-filters__fieldset">
+            <legend>Price</legend>
             <div className="plugins-filters__price-range">
               <div
                 className="plugins-filters__price-track"

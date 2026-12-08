@@ -367,8 +367,21 @@ describe('ProductDetailsPage', () => {
       )
     })
 
-    it('builds the description only from real facts when no short description was written', async () => {
+    it('uses the full description when no short description was written', async () => {
       vi.mocked(productsApi.getPublicProduct).mockResolvedValue({ ...sampleDetail, short_description: '' })
+      renderProductDetails()
+      await screen.findByRole('heading', { level: 1, name: /cyberpunk drone 3d/i })
+
+      await waitFor(() => {
+        expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
+          'content',
+          'A detailed sci-fi drone for cinematic scenes.',
+        )
+      })
+    })
+
+    it('builds the description only from real facts when no description was written', async () => {
+      vi.mocked(productsApi.getPublicProduct).mockResolvedValue({ ...sampleDetail, short_description: '', description: '' })
       renderProductDetails()
       await screen.findByRole('heading', { level: 1, name: /cyberpunk drone 3d/i })
 

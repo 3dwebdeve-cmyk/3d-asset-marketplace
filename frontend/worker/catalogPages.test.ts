@@ -33,9 +33,9 @@ describe('crawlable model collections', () => {
       expect(doc.querySelector(`a[href="${path}?page=3"]`)?.textContent).toBe('Next page')
       expect(doc.querySelector(`a[href="${path}"]`)?.textContent).toBe('Previous page')
       const graph = JSON.parse(doc.querySelector('#seo-structured-data')!.textContent!)['@graph']
-      expect(graph.find((item: Record<string, unknown>) => item['@type'] === 'ItemList').itemListElement[0].position).toBe(13)
+      expect(graph.find((item: Record<string, unknown>) => item['@type'] === 'ItemList').itemListElement[0].position).toBe(101)
       const request = fetcher.mock.calls.map(([url]) => url).find((url) => url.pathname === '/api/v1/products/')!
-      expect(request.searchParams.get('page_size')).toBe('12')
+      expect(request.searchParams.get('page_size')).toBe('100')
       expect(request.searchParams.get('page')).toBe('2')
       expect(request.searchParams.has('is_free')).toBe(false)
       if (path.endsWith('/furniture')) expect(request.searchParams.get('category_id')).toBe('cat-1')
@@ -47,6 +47,40 @@ describe('crawlable model collections', () => {
     const response = await worker.fetch(new Request(`${origin}/3d-models?page=999`), env)
     expect(response.status).toBe(404)
     expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow')
+  })
+
+  it('keeps the plugin hub out of search while it has no plugin', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ count: 0, results: [] })))
+    const response = await worker.fetch(new Request(`${origin}/plugins`), env)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('X-Robots-Tag')).toBe('noindex, follow')
+    expect(await response.text()).toContain('name="robots" content="noindex, follow"')
+  })
+
+  it.each([
+    ['has a plugin', Response.json({ count: 1, results: [{}] })],
+    ['backend cannot answer', new Response('{}', { status: 503 })],
+  ])('leaves the plugin hub indexable when the catalog %s', async (_case, upstream) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(upstream))
+    const response = await worker.fetch(new Request(`${origin}/plugins`), env)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('X-Robots-Tag')).toBeNull()
+  })
+
+  it.each(['/llms.txt', '/sitemap.md', '/images/missing.webp'])(
+    'answers 404 for a missing file %s instead of serving the app shell', async (path) => {
+      vi.stubGlobal('fetch', vi.fn())
+      const response = await worker.fetch(new Request(`${origin}${path}`), env)
+      expect(response.status).toBe(404)
+      expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow')
+    },
+  )
+
+  it('still serves real .html files, such as a search console verification page', async () => {
+    vi.stubGlobal('fetch', vi.fn())
+    const response = await worker.fetch(new Request(`${origin}/google0123456789abcdef.html`), env)
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe(shell)
   })
 
   it('keeps filtered collections out of the index without describing unrelated models', async () => {

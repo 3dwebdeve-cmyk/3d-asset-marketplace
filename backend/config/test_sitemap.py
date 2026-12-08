@@ -88,6 +88,15 @@ class SitemapTests(TestCase):
         self.assertNotIn("https://assethive3d.com/3d-models/old", locs)  # inactive
         self.assertNotIn("https://assethive3d.com/3d-models/demo-assets", locs)  # placeholder
 
+    def test_lists_the_plugin_hub_only_once_it_has_a_plugin(self):
+        self.assertIn("https://assethive3d.com/plugins", _locs(self.client.get(URL)))
+        # Drafts and placeholder plugins do not count: the public hub would still show nothing.
+        Plugin.objects.filter(slug="uv-kit").update(status=Plugin.Status.DRAFT)
+        cache.clear()
+        locs = _locs(self.client.get(URL))
+        self.assertNotIn("https://assethive3d.com/plugins", locs)
+        self.assertIn("https://assethive3d.com/3d-models", locs)
+
     def test_shows_when_a_page_last_changed(self):
         root = _parse(self.client.get(URL).content)
         stamps = {

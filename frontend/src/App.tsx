@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -497,6 +497,12 @@ function AppRoutes() {
   )
 }
 
+/** The app-wide error boundary, cleared whenever the visitor goes to another page. */
+function PageErrorBoundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>
+}
+
 function App() {
   const isReady = useSessionBootstrap()
 
@@ -507,9 +513,9 @@ function App() {
   return (
     <BrowserRouter>
       <NotFoundChromeProvider>
-        <ErrorBoundary>
+        <PageErrorBoundary>
           <AppRoutes />
-        </ErrorBoundary>
+        </PageErrorBoundary>
       </NotFoundChromeProvider>
     </BrowserRouter>
   )

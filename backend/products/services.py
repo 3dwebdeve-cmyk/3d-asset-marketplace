@@ -5,7 +5,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Prefetch, Q, QuerySet
+from django.db.models import Count, Exists, OuterRef, Prefetch, Q, QuerySet
 from django.utils import timezone
 
 from categories.models import Category
@@ -259,6 +259,40 @@ class ProductService(ProductMediaService):
                 | Q(storage_path__contains=f"/{FREE_MODELS_PREFIX}")
             )
         )
+
+    @classmethod
+    def admin_counts(cls, *, archived: bool = False) -> dict:
+        """Every number the console's products page shows, in a few queries.
+
+        The page used to ask for each number with its own list request (one per category
+        folder too), about 26 requests a visit; that used up the admin read limit after a few
+        visits and the page showed "no products". The counts match ``list_admin``'s filters:
+        the folders count archived products on the Archived page and the others elsewhere.
+        """
+        by_status = {
+            row["status"]: row["n"]
+            for row in Product.objects.values("status").annotate(n=Count("pk")).order_by()
+        }
+        archived_count = by_status.get(Product.Status.ARCHIVED, 0)
+        folder_products = (
+            Product.objects.filter(status=Product.Status.ARCHIVED)
+            if archived
+            else Product.objects.exclude(status=Product.Status.ARCHIVED)
+        )
+        by_category = {
+            str(row["category_id"]): row["n"]
+            for row in folder_products.values("category_id").annotate(n=Count("pk")).order_by()
+        }
+        queue = Product.objects.filter(cls.awaiting_review_q())
+        qa_free = queue.filter(cls.free_upload_exists()).count()
+        return {
+            "total": sum(by_status.values()) - archived_count,
+            "published": by_status.get(Product.Status.PUBLISHED, 0),
+            "draft": by_status.get(Product.Status.DRAFT, 0),
+            "archived": archived_count,
+            "by_category": by_category,
+            "qa": {"free": qa_free, "paid": queue.count() - qa_free},
+        }
 
     @staticmethod
     def awaiting_review_q() -> Q:
