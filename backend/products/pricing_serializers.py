@@ -111,13 +111,13 @@ class PricingCalculateSerializer(serializers.Serializer):
         child=serializers.UUIDField(), allow_empty=False, max_length=MAX_MODELS_PER_ACTION
     )
     rate = serializers.DecimalField(min_value=Decimal("0.01"), **_MONEY)
-    # The percent of every variation; none for the Single zip section.
+    # The percent of every variation (all five, or none when only single zips are ticked), and
+    # the Whole File percent for Whole File sold beside one variation.
     percents = serializers.DictField(
         child=serializers.DecimalField(max_digits=6, decimal_places=2, min_value=Decimal("0.01")),
         required=False,
     )
-    kind = serializers.ChoiceField(choices=("variations", "single_zip"), default="variations")
-    # The All variations discount saved on every model (Variations section only); left out, 25.
+    # The All variations discount saved on every model with variations; left out, 25.
     bundle_discount_percent = serializers.DecimalField(
         max_digits=5, decimal_places=2, required=False, allow_null=True
     )
@@ -127,7 +127,6 @@ class PricingCalculateSerializer(serializers.Serializer):
         return PricingInput.clean(
             data["rate"],
             dict(data.get("percents") or {}),
-            data["kind"],
             data.get("bundle_discount_percent"),
         )
 

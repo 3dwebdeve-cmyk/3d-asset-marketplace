@@ -260,26 +260,36 @@ class PricingApiTests(APITestCase):
 
     # -- Whole File beside one variation ------------------------------------------------------
     # A model with one variation and the Whole File zip (say 3ds Max + Whole File) has no All
-    # variations line: its Whole File is sold on its own, at the base price less the discount.
+    # variations line: its Whole File is sold on its own, at the base x the Whole File percent.
 
-    def test_whole_file_beside_one_variation_is_the_base_less_the_discount(self, _exists) -> None:
+    def test_whole_file_beside_one_variation_is_the_base_times_its_percent(self, _exists) -> None:
         model = self._model("Max Chair", hours="10", kinds=("3ds_max", "whole"))  # base 10 x 20 = 200
 
-        default = self._calculate([model]).data["rows"][0]
-        self.assertEqual(default["error"], "")
+        row = self._calculate([model], percents={**PERCENTS, "whole": "75"}).data["rows"][0]
+        self.assertEqual(row["error"], "")
         self.assertEqual(
-            [(item["kind"], item["price"]) for item in default["packages"]],
-            [("3ds_max", "80.00"), ("whole", "150.00")],  # 200 x 40%; 200 - 25%
+            [(item["kind"], item["price"]) for item in row["packages"]],
+            [("3ds_max", "80.00"), ("whole", "150.00")],  # 200 x 40%; 200 x 75%
         )
-        ten = self._calculate([model], bundle_discount_percent="10").data["rows"][0]
-        self.assertEqual({item["kind"]: item["price"] for item in ten["packages"]}["whole"], "180.00")
-        none = self._calculate([model], bundle_discount_percent="0").data["rows"][0]
-        self.assertEqual({item["kind"]: item["price"] for item in none["packages"]}["whole"], "200.00")
+        # The All variations discount plays no part in it.
+        other = self._calculate([model], percents={**PERCENTS, "whole": "75"}, bundle_discount_percent="0")
+        self.assertEqual({item["kind"]: item["price"] for item in other.data["rows"][0]["packages"]}["whole"], "150.00")
+
+    def test_whole_file_beside_one_variation_needs_the_whole_file_percent(self, _exists) -> None:
+        model = self._model("Max Chair", hours="10", kinds=("3ds_max", "whole"))
+        full = self._model("Full Chair", hours="10", kinds=("with_light_rig", "glb_only", "whole"))
+
+        rows = {row["id"]: row for row in self._calculate([model, full]).data["rows"]}
+
+        self.assertEqual(rows[str(model.pk)]["error"], "Enter the Whole File percent.")
+        self.assertEqual(rows[str(model.pk)]["packages"], [])
+        # A model with two variations never prices its Whole File: All variations sells it.
+        self.assertEqual(rows[str(full.pk)]["error"], "")
 
     def test_publishing_whole_file_beside_one_variation_prices_both(self, _exists) -> None:
         model = self._model("Max Chair", hours="10", kinds=("3ds_max", "whole"))
 
-        response = self._publish([model], bundle_discount_percent="20")
+        response = self._publish([model], percents={**PERCENTS, "whole": "80"})
 
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertEqual(response.data["published"], 1, response.data)
@@ -375,8 +385,7 @@ class PricingApiTests(APITestCase):
             self._body([model], percents={**PERCENTS, "environment": "0"}),
             self._body([model], percents={**PERCENTS, "environment": "201"}),
             self._body([model], percents={key: value for key, value in PERCENTS.items() if key != "environment"}),
-            # Whole File has no percent: All variations sells it.
-            self._body([model], percents={**PERCENTS, "whole": "100"}),
+            self._body([model], percents={**PERCENTS, "whole": "0"}),
             self._body([model], percents={**PERCENTS, "bogus": "10"}),
             {**self._body([model]), "product_ids": []},
             {**self._body([model]), "product_ids": ["not-an-id"]},
@@ -603,15 +612,15 @@ class PricingApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["price"], "5.00")
 
-    # -- the Single zip section ---------------------------------------------------------------
-    # A model whose only zip is the Whole File zip is priced on its own: base price = hours x a
-    # multiplier the admin types, with no percents. Models with variations keep the percents.
+    # -- single-zip models ---------------------------------------------------------------------
+    # A model whose only zip is the Whole File zip is priced at the base price: hours x the rate,
+    # with no percent. It is priced in the same calculation as the models with variations.
 
     def _single_body(self, products, rate: str = "12.5", **extra) -> dict:
+        """Only the rate: what the page sends when every ticked model is a single zip."""
         return {
             "product_ids": [str(p.pk) for p in products],
             "rate": rate,
-            "kind": "single_zip",
             **extra,
         }
 
@@ -649,27 +658,41 @@ class PricingApiTests(APITestCase):
         self.assertEqual([(item["kind"], item["price"]) for item in row["packages"]], [("whole", "63.00")])
         self.assertEqual(self._prices(lone), {"whole": None})  # calculating saves nothing
 
-    def test_a_single_zip_takes_no_percents(self, _exists) -> None:
+    def test_a_single_zip_ignores_the_percents(self, _exists) -> None:
+        lone = self._model("Lone Lamp", hours="5", kinds=(SINGLE_ZIP_KIND,))  # 5 x 20 = 100
+        row = self._calculate([lone], percents={**PERCENTS, "whole": "50"}).data["rows"][0]
+        self.assertEqual(row["error"], "")
+        self.assertEqual([(item["kind"], item["price"]) for item in row["packages"]], [("whole", "100.00")])
+
+    def test_one_calculation_prices_every_kind_of_model(self, _exists) -> None:
+        lone = self._model("Lone Lamp", hours="5", kinds=(SINGLE_ZIP_KIND,))  # base 100
+        full = self._model("Full Chair", hours="5", kinds=("with_light_rig", "glb_only", SINGLE_ZIP_KIND))
+        max_chair = self._model("Max Chair", hours="5", kinds=("3ds_max", SINGLE_ZIP_KIND))
+
+        response = self._calculate([lone, full, max_chair], percents={**PERCENTS, "whole": "75"})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        prices = {
+            row["id"]: {item["kind"]: item["price"] for item in row["packages"]}
+            for row in response.data["rows"]
+        }
+        self.assertEqual(response.data["summary"]["errors"], 0, response.data)
+        self.assertEqual(prices[str(lone.pk)], {"whole": "100.00"})
+        self.assertEqual(prices[str(full.pk)], {"with_light_rig": "60.00", "glb_only": "25.00"})
+        self.assertEqual(prices[str(max_chair.pk)], {"3ds_max": "40.00", "whole": "75.00"})
+
+    def test_a_model_with_variations_needs_the_percents(self, _exists) -> None:
         lone = self._model("Lone Lamp", kinds=(SINGLE_ZIP_KIND,))
-        body = self._single_body([lone], percents=PERCENTS)
-        response = self.client.post(reverse("products_admin:admin-pricing-calculate"), body, format="json")
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        full = self._model("Full Chair", kinds=("with_light_rig", SINGLE_ZIP_KIND, "glb_only"))
 
-    def test_each_section_refuses_the_other_kind_of_model(self, _exists) -> None:
-        lone = self._model("Lone Lamp", kinds=(SINGLE_ZIP_KIND,))
-        full = self._model("Full Chair", kinds=("with_light_rig", SINGLE_ZIP_KIND))
+        rows = {r["id"]: r for r in self._calculate_single([lone, full]).data["rows"]}
 
-        single_rows = {r["id"]: r for r in self._calculate_single([lone, full]).data["rows"]}
-        self.assertEqual(single_rows[str(lone.pk)]["error"], "")
-        self.assertIn("variations", single_rows[str(full.pk)]["error"])
-
-        variation_rows = {r["id"]: r for r in self._calculate([lone, full]).data["rows"]}
-        self.assertEqual(variation_rows[str(full.pk)]["error"], "")
-        self.assertIn("single zip", variation_rows[str(lone.pk)]["error"])
+        self.assertEqual(rows[str(lone.pk)]["error"], "")
+        self.assertIn("percent", rows[str(full.pk)]["error"])
 
     def test_publishing_a_single_zip_prices_its_zip_and_the_model_goes_live(self, _exists) -> None:
         lone = self._model("Lone Lamp", hours="4", kinds=(SINGLE_ZIP_KIND,))  # 4 x 20 = 80
-        body = self._single_body([lone], rate="20")
+        body = self._single_body([lone], rate="20", bundle_discount_percent="10")
         token = self.client.post(reverse("products_admin:admin-pricing-calculate"), body, format="json").data["preview_token"]
 
         response = self.client.post(
@@ -688,10 +711,10 @@ class PricingApiTests(APITestCase):
         # A single zip has no All variations line: its discount is left as it was.
         self.assertEqual(lone.bundle_discount_percent, Decimal("25.00"))
 
-    def test_a_calculation_for_one_section_cannot_publish_the_other(self, _exists) -> None:
+    def test_a_calculation_without_percents_cannot_publish_with_them(self, _exists) -> None:
         lone = self._model("Lone Lamp", kinds=(SINGLE_ZIP_KIND,))
         token = self._calculate_single([lone]).data["preview_token"]
-        body = {**self._body([lone]), "preview_token": token, "confirm_count": 1}  # the Variations section
+        body = {**self._body([lone]), "preview_token": token, "confirm_count": 1}  # now with percents
         response = self.client.post(reverse("products_admin:admin-pricing-publish"), body, format="json")
         self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
 
@@ -869,22 +892,31 @@ class PricingApiTests(APITestCase):
         self.assertEqual(response.data["price"], "14.00")
 
 
-class PricingInputKindTests(SimpleTestCase):
-    """The section a calculation belongs to is part of its input and of its token."""
+class PricingInputTests(SimpleTestCase):
+    """The variation percents come all together or not at all; Whole File has its own."""
 
-    def test_the_input_keeps_the_section_it_was_asked_for(self) -> None:
-        variations = PricingInput.clean("20", PERCENTS)
-        self.assertEqual((variations.kind, set(variations.percents)), ("variations", set(SINGLE_KINDS)))
-        single = PricingInput.clean("20", {}, "single_zip")
-        self.assertEqual((single.kind, single.percents), ("single_zip", {}))
-        self.assertEqual(variations.canonical()["kind"], "variations")
-        self.assertNotEqual(variations.canonical(), single.canonical())
+    def test_the_percents_sent_are_the_percents_kept(self) -> None:
+        self.assertEqual(PricingInput.clean("20", {}).percents, {})
+        self.assertEqual(set(PricingInput.clean("20", PERCENTS).percents), set(SINGLE_KINDS))
+        self.assertEqual(
+            set(PricingInput.clean("20", {**PERCENTS, "whole": "75"}).percents), {*SINGLE_KINDS, "whole"}
+        )
+        self.assertEqual(PricingInput.clean("20", {"whole": "75"}).percents, {"whole": Decimal("75.00")})
 
-    def test_a_single_zip_takes_no_percents_and_an_unknown_kind_is_refused(self) -> None:
+    def test_the_whole_file_percent_is_part_of_the_token(self) -> None:
+        self.assertNotEqual(
+            PricingInput.clean("20", {**PERCENTS, "whole": "75"}).canonical(),
+            PricingInput.clean("20", {**PERCENTS, "whole": "80"}).canonical(),
+        )
+        self.assertNotEqual(PricingInput.clean("20", PERCENTS).canonical(), PricingInput.clean("20", {}).canonical())
+
+    def test_some_variation_percents_or_an_unknown_package_are_refused(self) -> None:
         with self.assertRaises(ProductError):
-            PricingInput.clean("20", PERCENTS, "single_zip")
+            PricingInput.clean("20", {"glb_only": "25"})
         with self.assertRaises(ProductError):
-            PricingInput.clean("20", PERCENTS, "bogus")
+            PricingInput.clean("20", {**PERCENTS, "bogus": "10"})
+        with self.assertRaises(ProductError):
+            PricingInput.clean("20", {**PERCENTS, "whole": "201"})
 
     def test_a_discount_that_is_not_a_number_is_refused_not_a_crash(self) -> None:
         for value in ("NaN", "-NaN", "sNaN", "Infinity", "-Infinity"):

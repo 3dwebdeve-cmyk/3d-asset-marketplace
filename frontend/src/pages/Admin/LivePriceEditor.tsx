@@ -135,24 +135,26 @@ export function LivePriceEditor({
 
   return (
     <form className="admin-pricing__live-form" onSubmit={onSave} noValidate>
-      {row.packages.map((item) => (
-        <label key={item.kind} className="admin-pricing__live-field">
-          <span>{item.label}</span>
-          <span className="admin-pricing__percent">
-            <span aria-hidden="true">$</span>
-            <Input
-              aria-label={`${item.label} price for ${row.name}`}
-              inputMode="numeric"
-              className="admin-pricing__number"
-              value={draft[item.kind] ?? ''}
-              onChange={(event) => {
-                setError(null)
-                setDraft((current) => ({ ...current, [item.kind]: event.target.value }))
-              }}
-            />
-          </span>
-        </label>
-      ))}
+      <div className="admin-pricing__live-fields">
+        {row.packages.map((item) => (
+          <label key={item.kind} className="admin-pricing__live-field">
+            <span>{item.label}</span>
+            <span className="admin-pricing__percent">
+              <span aria-hidden="true">$</span>
+              <Input
+                aria-label={`${item.label} price for ${row.name}`}
+                inputMode="numeric"
+                className="admin-pricing__number"
+                value={draft[item.kind] ?? ''}
+                onChange={(event) => {
+                  setError(null)
+                  setDraft((current) => ({ ...current, [item.kind]: event.target.value }))
+                }}
+              />
+            </span>
+          </label>
+        ))}
+      </div>
       {error ? <Alert variant="error" message={error} /> : null}
       <div className="admin-pricing__live-actions">
         <Button type="submit" disabled={changes.length === 0}>
