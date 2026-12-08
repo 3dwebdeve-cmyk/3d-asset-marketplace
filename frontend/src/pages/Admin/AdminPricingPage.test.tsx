@@ -347,63 +347,42 @@ describe('AdminPricingPage', () => {
     expect(screen.queryByLabelText(/hours for/i)).not.toBeInTheDocument()
   })
 
-  // ─── The Single zip section ───────────────────────────────────────────────
+  // ─── One list, one calculator for every kind of model ─────────────────────
 
-  function useSingleZipModels() {
-    const lone = row('20', 'Lone Lamp', { single_zip: true, hours_spent: '5.00', packages: [pkg('whole', 'Whole File')] })
+  const lone = row('20', 'Lone Lamp', { single_zip: true, hours_spent: '5.00', packages: [pkg('whole', 'Whole File')] })
+  const maxChair = row('21', 'Max Chair', { packages: [pkg('3ds_max', '3ds Max'), pkg('whole', 'Whole File')] })
+
+  function useMixedModels() {
     vi.mocked(pricingApi.listPricingModels).mockImplementation(async (params) => ({
-      count: params.page_size === 1 ? 1 : 1,
+      count: params.page_size === 1 ? 7 : rows.length + 2,
       next: null,
       previous: null,
-      results: params.kind === 'single_zip' ? [lone] : rows,
+      results: [...rows, lone, maxChair],
     }))
-    return lone
   }
 
-  it('asks for the Variations section by default and has a Single zip section', async () => {
+  it('has no Variations / Single zip switch and lists every kind of model together', async () => {
+    useMixedModels()
     renderPage()
-
-    expect(await screen.findByText('Oak Chair')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^variations/i })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: /^single zip/i })).toHaveAttribute('aria-pressed', 'false')
-    expect(pricingApi.listPricingModels).toHaveBeenCalledWith(expect.objectContaining({ tab: 'waiting', kind: 'variations' }))
-  })
-
-  it('lists only the single-zip models in the Single zip section', async () => {
-    const user = userEvent.setup()
-    useSingleZipModels()
-    renderPage()
-    await screen.findByText('Oak Chair')
-
-    await user.click(screen.getByRole('button', { name: /^single zip/i }))
 
     expect(await screen.findByText('Lone Lamp')).toBeInTheDocument()
-    expect(screen.queryByText('Oak Chair')).not.toBeInTheDocument()
-    expect(pricingApi.listPricingModels).toHaveBeenCalledWith(expect.objectContaining({ kind: 'single_zip' }))
-    expect(screen.getByRole('button', { name: /^single zip/i })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Oak Chair')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^variations/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^single zip/i })).not.toBeInTheDocument()
+    for (const call of vi.mocked(pricingApi.listPricingModels).mock.calls) {
+      expect(call[0]).not.toHaveProperty('kind')
+    }
   })
 
-  it('shows only "Base price = Hours x a box" for a single zip, with no percents', async () => {
-    const user = userEvent.setup()
-    useSingleZipModels()
+  it('has a Whole File percent box that starts empty', async () => {
     renderPage()
     await screen.findByText('Oak Chair')
-
-    await user.click(screen.getByRole('button', { name: /^single zip/i }))
-    await screen.findByText('Lone Lamp')
-
-    expect(screen.getByRole('heading', { name: 'Model Pricing' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Rate per hour (USD)')).toBeInTheDocument()
-    expect(screen.getByText('Base price = Hours ×')).toBeInTheDocument()
-    for (const label of ['With Light Rig', 'Without Light Rig', 'With Environment', 'GLB Only', '3ds Max', 'Whole File']) {
-      expect(screen.queryByLabelText(`${label} percent`)).not.toBeInTheDocument()
-    }
-    expect(screen.queryByLabelText('All variations discount percent')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Whole File percent')).toHaveValue('')
   })
 
-  it('sends only the multiplier and the section for a single zip, then shows the new price', async () => {
+  it('sends only the rate (and the discount) when every ticked model is a single zip', async () => {
     const user = userEvent.setup()
-    const lone = useSingleZipModels()
+    useMixedModels()
     vi.mocked(pricingApi.calculatePricing).mockResolvedValue(calculationOf({
       rows: [{
         id: lone.id, name: 'Lone Lamp', sku: 'MDL-20', hours_spent: '5.00', error: '',
@@ -412,34 +391,60 @@ describe('AdminPricingPage', () => {
       summary: { models: 1, priced: 1, errors: 0, currency: 'USD' },
     }))
     renderPage()
-    await screen.findByText('Oak Chair')
-    await user.click(screen.getByRole('button', { name: /^single zip/i }))
-    await screen.findByText('Lone Lamp')
 
     await tick(user, 'Lone Lamp')
     await user.type(screen.getByLabelText('Rate per hour (USD)'), '12.5')
     await user.click(screen.getByRole('button', { name: /calculate prices \(1\)/i }))
 
     await waitFor(() =>
-      expect(pricingApi.calculatePricing).toHaveBeenCalledWith({ product_ids: ['20'], rate: '12.5', kind: 'single_zip' }),
+      expect(pricingApi.calculatePricing).toHaveBeenCalledWith({
+        product_ids: ['20'], rate: '12.5', bundle_discount_percent: '25',
+      }),
     )
     const lamp = (await screen.findByText('Lone Lamp')).closest('tr')!
     await waitFor(() => expect(lamp).toHaveTextContent('Whole File: Not set → $63.00'))
   })
 
-  it('needs the multiplier before calculating a single zip', async () => {
+  it('asks for the Whole File percent when a ticked model sells Whole File beside one variation', async () => {
     const user = userEvent.setup()
-    useSingleZipModels()
+    useMixedModels()
+    vi.mocked(pricingApi.calculatePricing).mockResolvedValue(calculationOf())
     renderPage()
-    await screen.findByText('Oak Chair')
-    await user.click(screen.getByRole('button', { name: /^single zip/i }))
-    await screen.findByText('Lone Lamp')
 
-    await tick(user, 'Lone Lamp')
+    await tick(user, 'Max Chair', 'Lone Lamp')
+    await fillBox(user)
+    await user.click(screen.getByRole('button', { name: /calculate prices \(2\)/i }))
+    expect(await screen.findByText(/enter the whole file percent/i)).toBeInTheDocument()
+    expect(pricingApi.calculatePricing).not.toHaveBeenCalled()
+
+    await user.type(screen.getByLabelText('Whole File percent'), '75')
+    await user.click(screen.getByRole('button', { name: /calculate prices \(2\)/i }))
+
+    await waitFor(() =>
+      expect(pricingApi.calculatePricing).toHaveBeenCalledWith({
+        product_ids: ['21', '20'],
+        rate: '20',
+        percents: {
+          with_light_rig: '60', without_light_rig: '50', glb_only: '25', '3ds_max': '40', environment: '30',
+          whole: '75',
+        },
+        bundle_discount_percent: '25',
+      }),
+    )
+  })
+
+  it('does not send the Whole File percent when no ticked model needs it', async () => {
+    const user = userEvent.setup()
+    vi.mocked(pricingApi.calculatePricing).mockResolvedValue(calculationOf())
+    renderPage()
+
+    await tick(user, 'Oak Chair')
+    await fillBox(user)
+    await user.type(screen.getByLabelText('Whole File percent'), '75')
     await user.click(screen.getByRole('button', { name: /calculate prices \(1\)/i }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/number to multiply the hours by/i)
-    expect(pricingApi.calculatePricing).not.toHaveBeenCalled()
+    await waitFor(() => expect(pricingApi.calculatePricing).toHaveBeenCalled())
+    expect(vi.mocked(pricingApi.calculatePricing).mock.calls[0][0].percents).not.toHaveProperty('whole')
   })
 
   // ─── Live models: prices typed by hand ────────────────────────────────────

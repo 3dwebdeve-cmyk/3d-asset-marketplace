@@ -31,7 +31,6 @@ import type {
   PricingPackage,
   PricingPublishResult,
   PricingRow,
-  PricingKind,
   PricingTab,
 } from '../../types/pricing'
 import { LivePriceEditor } from './LivePriceEditor'
@@ -44,13 +43,15 @@ const MAX_PERCENT = 200
 const DEFAULT_BUNDLE_DISCOUNT = '25'
 const MAX_BUNDLE_DISCOUNT = 90
 
-type Percents = Record<PricedKind, string>
+type Percents = Record<PricedKind | 'whole', string>
 const EMPTY_PERCENTS: Percents = {
   with_light_rig: '',
   without_light_rig: '',
   glb_only: '',
   '3ds_max': '',
   environment: '',
+  // Whole File sold beside one variation (say 3ds Max + Whole File): base x this percent.
+  whole: '',
 }
 
 function money(value: string | null | undefined): string {
@@ -117,8 +118,6 @@ export function AdminPricingPage() {
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const tab: PricingTab = searchParams.get('tab') === 'live' ? 'live' : 'waiting'
-  // The section: models with variations, or single-zip models (Whole File is their only zip).
-  const kind: PricingKind = searchParams.get('kind') === 'single_zip' ? 'single_zip' : 'variations'
 
   // Filters
   const [categoryId, setCategoryId] = useState('')
@@ -155,7 +154,6 @@ export function AdminPricingPage() {
 
   const listParams = {
     tab,
-    kind,
     category_id: categoryId || undefined,
     subcategory_id: subcategoryId || undefined,
     search: search || undefined,
@@ -176,14 +174,6 @@ export function AdminPricingPage() {
   const liveCount = useQuery({
     queryKey: ['admin', 'pricing', 'count', 'live'],
     queryFn: () => listPricingModels({ tab: 'live', page_size: 1 }),
-  })
-  const variationsCount = useQuery({
-    queryKey: ['admin', 'pricing', 'count', tab, 'variations'],
-    queryFn: () => listPricingModels({ tab, kind: 'variations', page_size: 1 }),
-  })
-  const singleZipCount = useQuery({
-    queryKey: ['admin', 'pricing', 'count', tab, 'single_zip'],
-    queryFn: () => listPricingModels({ tab, kind: 'single_zip', page_size: 1 }),
   })
   const batchesQuery = useQuery({
     queryKey: ['admin', 'pricing', 'batches', tab],
@@ -221,22 +211,11 @@ export function AdminPricingPage() {
   const switchTab = (next: PricingTab) => {
     const params = new URLSearchParams(searchParams)
     params.set('tab', next)
+    params.delete('kind') // the old Variations / Single zip switch
     setSearchParams(params)
     setSelected(new Map())
     setHoursDraft({})
     setBatch('')
-    setPage(1)
-    setPublishResult(null)
-    setEditingId(null)
-    resetCalculation()
-  }
-
-  const switchKind = (next: PricingKind) => {
-    const params = new URLSearchParams(searchParams)
-    params.set('kind', next)
-    setSearchParams(params)
-    setSelected(new Map())
-    setHoursDraft({})
     setPage(1)
     setPublishResult(null)
     setEditingId(null)
@@ -322,17 +301,26 @@ export function AdminPricingPage() {
   const buildBody = (): PricingInputBody | string => {
     if (selectedIds.length === 0) return 'Tick at least one model.'
     if (Object.keys(hoursDraft).length > 0) return 'Finish typing the hours first (click outside the box to save).'
-    if (!isPositive(rate, MAX_RATE)) {
-      return kind === 'single_zip'
-        ? 'Enter the number to multiply the hours by, for example 20 or 12.50.'
-        : 'Enter the rate per hour, for example 20 or 12.50.'
-    }
-    // A single zip is priced by hours x the number: no percents.
-    if (kind === 'single_zip') return { product_ids: selectedIds, rate: rate.trim(), kind }
-    for (const priced of PRICED_KINDS) {
-      if (!isPositive(percents[priced], MAX_PERCENT)) {
-        return `Enter the ${PACKAGE_LABELS[priced]} percent (above 0, at most ${MAX_PERCENT}).`
+    if (!isPositive(rate, MAX_RATE)) return 'Enter the rate per hour, for example 20 or 12.50.'
+    // Each ticked model is priced by its own rule. A single zip needs only the rate (its price is
+    // the base price); a model with variations needs the variation percents; Whole File sold
+    // beside one variation needs the Whole File percent.
+    const withVariations = selectedRows.filter((row) => !row.single_zip)
+    const needsWhole = withVariations.some((row) => row.packages.some((item) => item.kind === 'whole'))
+    const sent: Partial<Percents> = {}
+    if (withVariations.length > 0) {
+      for (const priced of PRICED_KINDS) {
+        if (!isPositive(percents[priced], MAX_PERCENT)) {
+          return `Enter the ${PACKAGE_LABELS[priced]} percent (above 0, at most ${MAX_PERCENT}).`
+        }
+        sent[priced] = percents[priced].trim()
       }
+    }
+    if (needsWhole) {
+      if (!isPositive(percents.whole, MAX_PERCENT)) {
+        return `Enter the Whole File percent (above 0, at most ${MAX_PERCENT}): a ticked model sells Whole File beside one variation.`
+      }
+      sent.whole = percents.whole.trim()
     }
     const discount = bundleDiscount.trim()
     if (!NUMBER_PATTERN.test(discount) || Number(discount) > MAX_BUNDLE_DISCOUNT) {
@@ -341,7 +329,7 @@ export function AdminPricingPage() {
     return {
       product_ids: selectedIds,
       rate: rate.trim(),
-      percents: Object.fromEntries(PRICED_KINDS.map((priced) => [priced, percents[priced].trim()])) as Percents,
+      ...(Object.keys(sent).length > 0 ? { percents: sent } : {}),
       bundle_discount_percent: discount,
     }
   }
@@ -408,9 +396,8 @@ export function AdminPricingPage() {
           <div>
             <h1 id="admin-pricing-title">Pricing</h1>
             <p className="home-page__subtitle">
-              {kind === 'single_zip'
-                ? 'Models with only one zip: tick them, type the number to multiply the hours by, calculate, then publish.'
-                : 'Tick the models, type the rate and the percents, calculate, then publish. Each model is priced only for the variations it has.'}
+              Tick the models, type the rate and the percents, calculate, then publish. Each model is priced only for
+              the variations it has; a model with only a Whole File zip is priced at the base price.
             </p>
           </div>
         </header>
@@ -430,25 +417,6 @@ export function AdminPricingPage() {
                 aria-selected={tab === value}
                 className={`admin-pricing__tab${tab === value ? ' admin-pricing__tab--active' : ''}`}
                 onClick={() => switchTab(value)}
-              >
-                {label} <span className="products-count">{count ?? '—'}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="admin-pricing__kinds" role="group" aria-label="Model type">
-            {(
-              [
-                ['variations', 'Variations', variationsCount.data?.count],
-                ['single_zip', 'Single zip', singleZipCount.data?.count],
-              ] as const
-            ).map(([value, label, count]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={kind === value}
-                className={`admin-pricing__tab${kind === value ? ' admin-pricing__tab--active' : ''}`}
-                onClick={() => switchKind(value)}
               >
                 {label} <span className="products-count">{count ?? '—'}</span>
               </button>
@@ -535,7 +503,7 @@ export function AdminPricingPage() {
                     onChange={(event) => { setRate(event.target.value); resetCalculation() }}
                   />
                 </div>
-                {kind === 'single_zip' ? null : PRICED_KINDS.map((priced) => (
+                {PRICED_KINDS.map((priced) => (
                   <div className="admin-pricing__formula" key={priced}>
                     <label htmlFor={`pricing-percent-${priced}`}>{PACKAGE_LABELS[priced]} = Base price ×</label>
                     <span className="admin-pricing__percent">
@@ -553,27 +521,39 @@ export function AdminPricingPage() {
                     </span>
                   </div>
                 ))}
-                {kind === 'single_zip' ? null : (
-                  <div className="admin-pricing__formula">
-                    <label htmlFor="pricing-bundle-discount">All variations = Total −</label>
-                    <span className="admin-pricing__percent">
-                      <Input
-                        id="pricing-bundle-discount"
-                        inputMode="decimal"
-                        aria-label="All variations discount percent"
-                        value={bundleDiscount}
-                        onChange={(event) => { setBundleDiscount(event.target.value); resetCalculation() }}
-                      />
-                      <span aria-hidden="true">%</span>
-                    </span>
-                  </div>
-                )}
-                {kind === 'single_zip' ? null : (
-                  <p className="home-page__subtitle admin-pricing__hint">
-                    A model with one variation and the Whole File (say 3ds Max + Whole File) has no All variations:
-                    its Whole File = Base price − this %.
-                  </p>
-                )}
+                <div className="admin-pricing__formula">
+                  <label htmlFor="pricing-percent-whole">Whole File = Base price ×</label>
+                  <span className="admin-pricing__percent">
+                    <Input
+                      id="pricing-percent-whole"
+                      inputMode="decimal"
+                      aria-label="Whole File percent"
+                      value={percents.whole}
+                      onChange={(event) => {
+                        setPercents((current) => ({ ...current, whole: event.target.value }))
+                        resetCalculation()
+                      }}
+                    />
+                    <span aria-hidden="true">%</span>
+                  </span>
+                </div>
+                <p className="home-page__subtitle admin-pricing__hint">
+                  Whole File % is for a model with one variation and the Whole File (say 3ds Max + Whole File). A
+                  model with only a Whole File zip is priced at the base price.
+                </p>
+                <div className="admin-pricing__formula">
+                  <label htmlFor="pricing-bundle-discount">All variations = Total −</label>
+                  <span className="admin-pricing__percent">
+                    <Input
+                      id="pricing-bundle-discount"
+                      inputMode="decimal"
+                      aria-label="All variations discount percent"
+                      value={bundleDiscount}
+                      onChange={(event) => { setBundleDiscount(event.target.value); resetCalculation() }}
+                    />
+                    <span aria-hidden="true">%</span>
+                  </span>
+                </div>
                 {formError ? <Alert variant="error" message={formError} /> : null}
                 <Button type="submit" variant="secondary" isLoading={calculateMutation.isPending} disabled={busy || selected.size === 0}>
                   <AdminIcon name="calculator" size={17} /> Calculate prices ({selected.size})
