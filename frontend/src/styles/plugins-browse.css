@@ -395,27 +395,15 @@
   justify-content: center;
 }
 
-.plugins-browse:not(.models-browse) .plugins-browse-toolbar__count {
-  margin-left: max(0px, calc((100% - 1248.8px) / 2));
-}
-
 @media (max-width: 1100px) {
   .plugins-browse:not(.models-browse) .plugins-grid {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 404px));
-  }
-
-  .plugins-browse:not(.models-browse) .plugins-browse-toolbar__count {
-    margin-left: max(0px, calc((100% - 826.4px) / 2));
   }
 }
 
 @media (max-width: 640px) {
   .plugins-browse:not(.models-browse) .plugins-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .plugins-browse:not(.models-browse) .plugins-browse-toolbar__count {
-    margin-left: 0;
   }
 }
 
