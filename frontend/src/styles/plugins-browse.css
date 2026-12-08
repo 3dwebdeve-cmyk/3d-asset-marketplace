@@ -422,7 +422,8 @@
 }
 
 .plugins-browse .product-card__wishlist,
-.models-browse .product-card__wishlist {
+.models-browse .product-card__wishlist,
+.models-browse .product-card__wishlist:hover {
   background: color-mix(in srgb, var(--text-main) 35%, transparent);
   border-color: rgba(255, 255, 255, 0.55);
   color: #fff;
