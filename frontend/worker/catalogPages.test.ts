@@ -33,9 +33,9 @@ describe('crawlable model collections', () => {
       expect(doc.querySelector(`a[href="${path}?page=3"]`)?.textContent).toBe('Next page')
       expect(doc.querySelector(`a[href="${path}"]`)?.textContent).toBe('Previous page')
       const graph = JSON.parse(doc.querySelector('#seo-structured-data')!.textContent!)['@graph']
-      expect(graph.find((item: Record<string, unknown>) => item['@type'] === 'ItemList').itemListElement[0].position).toBe(13)
+      expect(graph.find((item: Record<string, unknown>) => item['@type'] === 'ItemList').itemListElement[0].position).toBe(101)
       const request = fetcher.mock.calls.map(([url]) => url).find((url) => url.pathname === '/api/v1/products/')!
-      expect(request.searchParams.get('page_size')).toBe('12')
+      expect(request.searchParams.get('page_size')).toBe('100')
       expect(request.searchParams.get('page')).toBe('2')
       expect(request.searchParams.has('is_free')).toBe(false)
       if (path.endsWith('/furniture')) expect(request.searchParams.get('category_id')).toBe('cat-1')

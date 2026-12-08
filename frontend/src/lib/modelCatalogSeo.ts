@@ -1,4 +1,4 @@
-export const MODEL_PAGE_SIZE = 12
+export const MODEL_PAGE_SIZE = 100
 
 export function readCatalogPage(params: URLSearchParams): number {
   const value = params.get('page') ?? '1'
