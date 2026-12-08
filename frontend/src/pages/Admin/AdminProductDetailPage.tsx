@@ -1,6 +1,6 @@
 import { AdminIcon } from '../../components/admin/AdminIcon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
@@ -58,6 +58,25 @@ export function AdminProductDetailPage() {
   const markImageFailed = useCallback((imageId: string) => {
     setFailedImageIds((current) => (current.has(imageId) ? current : new Set(current).add(imageId)))
   }, [])
+
+  // The description box grows and shrinks with its text, so the whole description shows
+  // without an inner scrollbar. It refits when the text changes or the window width changes.
+  const descriptionRef = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const textarea = descriptionRef.current
+    if (!textarea) {
+      return
+    }
+    const fit = () => {
+      textarea.style.height = 'auto'
+      // scrollHeight leaves out the borders; add them back for border-box sizing.
+      const borders = textarea.offsetHeight - textarea.clientHeight
+      textarea.style.height = `${textarea.scrollHeight + borders}px`
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [form.description])
 
   const productQuery = useQuery({
     queryKey: ['admin', 'products', productId],
@@ -557,6 +576,7 @@ export function AdminProductDetailPage() {
                   <FormField id="detail-description" label="Description" className="admin-product-form__full">
                     <textarea
                       id="detail-description"
+                      ref={descriptionRef}
                       className="ui-input admin-product-form__textarea"
                       rows={6}
                       value={form.description ?? ''}
