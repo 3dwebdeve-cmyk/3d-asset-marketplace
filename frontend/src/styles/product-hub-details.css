@@ -45,6 +45,8 @@
 }
 
 .product-hub-detail__header-text {
+  align-self: stretch;
+  flex: 1;
   min-width: 0;
 }
 
