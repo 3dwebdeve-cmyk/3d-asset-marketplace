@@ -6,6 +6,10 @@
   min-width: 0;
 }
 
+.models-browse .product-card--marketplace .product-card__title-link:hover {
+  color: inherit;
+}
+
 .models-browse__load-more {
   display: flex;
   justify-content: center;
