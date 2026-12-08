@@ -1,7 +1,8 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { AxiosError, AxiosHeaders } from 'axios'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import * as categoriesApi from '../../api/categoriesApi'
@@ -83,20 +84,27 @@ const sampleProduct: AdminProduct = {
   updated_at: '2024-01-01T00:00:00Z',
 }
 
-function renderProductDetailPage() {
+/** `from` is the list the products page passes when Manage is clicked. */
+function renderProductDetailPage(from?: string) {
   const queryClient = createTestQueryClient()
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[`/console/products/${productId}`]}>
+      <MemoryRouter initialEntries={[{ pathname: `/console/products/${productId}`, state: from ? { from } : null }]}>
         <Routes>
           <Route path="/console/products/:productId" element={<AdminProductDetailPage />} />
-          <Route path="/console/products" element={<div>Products list</div>} />
+          <Route path="/console/products" element={<ListLocation />} />
           <Route path="/console/archived" element={<div>Archived products list</div>} />
           <Route path="/console" element={<div>Admin Dashboard</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   )
+}
+
+/** Shows which list (with its filters) the page went back to. */
+function ListLocation() {
+  const location = useLocation()
+  return <div>Products list {location.search}</div>
 }
 
 beforeEach(() => {
@@ -318,9 +326,40 @@ describe('AdminProductDetailPage', () => {
         expect.objectContaining({ status: 'rejected' }),
       )
     })
+    // Back to the products list, not the dashboard.
     await waitFor(() => {
-      expect(screen.getByText('Admin Dashboard')).toBeInTheDocument()
+      expect(screen.getByText(/^Products list/)).toBeInTheDocument()
     })
+  })
+
+  it('returns to the exact list it was opened from after saving', async () => {
+    const user = userEvent.setup()
+    vi.mocked(productsApi.updateAdminProduct).mockResolvedValue(sampleProduct)
+    renderProductDetailPage('/console/products?status=pending_review&kind=paid')
+    await screen.findByDisplayValue('Oak Chair')
+    expect(screen.getByRole('link', { name: /back to products/i })).toHaveAttribute(
+      'href',
+      '/console/products?status=pending_review&kind=paid',
+    )
+
+    await user.click(screen.getByRole('button', { name: /save changes/i }))
+    expect(await screen.findByText('Products list ?status=pending_review&kind=paid')).toBeInTheDocument()
+  })
+
+  it('never follows a return address outside the console products lists', async () => {
+    renderProductDetailPage('https://evil.example/console/products')
+    await screen.findByDisplayValue('Oak Chair')
+    expect(screen.getByRole('link', { name: /back to products/i })).toHaveAttribute('href', '/console/products')
+  })
+
+  it('says to wait instead of "not found" when the rate limit refused the product', async () => {
+    const response = { status: 429, statusText: 'Too Many Requests', headers: {}, config: { headers: new AxiosHeaders() }, data: {} }
+    vi.mocked(productsApi.getAdminProduct).mockRejectedValue(
+      new AxiosError('Too Many Requests', 'ERR_BAD_REQUEST', undefined, undefined, response),
+    )
+    renderProductDetailPage()
+    expect(await screen.findByText(/too many requests in the last minute/i)).toBeInTheDocument()
+    expect(screen.queryByText('Product not found')).not.toBeInTheDocument()
   })
 
   it('shows the paid QA section: label, one send-to-Pricing button, no price input', async () => {

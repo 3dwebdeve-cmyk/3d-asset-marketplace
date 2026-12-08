@@ -75,4 +75,44 @@ describe('ErrorBoundary', () => {
 
     expect(screen.getByText('Recovered')).toBeInTheDocument()
   })
+
+  it('clears the error when the visitor goes to another page', () => {
+    let shouldThrow = true
+    function SometimesBoom() {
+      if (shouldThrow) throw new Error('Boom')
+      return <div>Other page</div>
+    }
+
+    const { rerender } = render(
+      <ErrorBoundary resetKey="/products/lamp">
+        <SometimesBoom />
+      </ErrorBoundary>,
+    )
+    expect(screen.getByText('An unexpected error occurred while loading this page.')).toBeInTheDocument()
+
+    shouldThrow = false
+    rerender(
+      <ErrorBoundary resetKey="/">
+        <SometimesBoom />
+      </ErrorBoundary>,
+    )
+    expect(screen.getByText('Other page')).toBeInTheDocument()
+  })
+
+  it('reloads the page on Try again when a page file failed to load', () => {
+    const reloadPage = vi.fn()
+    function MissingFile(): never {
+      throw new TypeError('Failed to fetch dynamically imported module: https://example.com/assets/Page-abc.js')
+    }
+
+    render(
+      <ErrorBoundary reloadPage={reloadPage}>
+        <MissingFile />
+      </ErrorBoundary>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    // Re-rendering would only throw the same remembered failure; a reload fetches the file again.
+    expect(reloadPage).toHaveBeenCalledTimes(1)
+  })
 })

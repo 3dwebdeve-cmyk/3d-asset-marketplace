@@ -2,7 +2,7 @@ import { AdminIcon } from '../../components/admin/AdminIcon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import { listAdminCategories } from '../../api/categoriesApi'
 import {
@@ -20,7 +20,7 @@ import { ErrorState } from '../../components/ui/ErrorState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
-import { getApiErrorMessage, isHttpNotFound } from '../../lib/apiError'
+import { getApiErrorMessage, isHttpNotFound, isHttpTooManyRequests, TOO_MANY_REQUESTS_MESSAGE } from '../../lib/apiError'
 import { toast } from '../../lib/toast'
 import { sortedPackages } from '../../lib/packages'
 import { PRODUCT_ARCHIVE_CONFIRMATION, PRODUCT_ARCHIVE_SUCCESS } from '../../lib/productArchive'
@@ -40,6 +40,13 @@ import '../../styles/admin-product-detail.css'
 export function AdminProductDetailPage() {
   const { productId = '' } = useParams()
   const navigate = useNavigate()
+  // The list this page was opened from (AdminProductsPage passes it), with its tab and filters.
+  // Only a console products address is accepted, so the state cannot send anyone elsewhere.
+  const location = useLocation()
+  const cameFrom = (location.state as { from?: unknown } | null)?.from
+  const returnTo = typeof cameFrom === 'string' && /^\/console\/(products|archived)(\?|$)/.test(cameFrom)
+    ? cameFrom
+    : undefined
   const queryClient = useQueryClient()
   const [form, setForm] = useState<AdminProductUpdatePayload>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -115,7 +122,8 @@ export function AdminProductDetailPage() {
       toast.success('Product updated')
       setFormError(null)
       await invalidateProduct()
-      navigate('/console', { replace: true })
+      // Back to the list the administrator came from, not the dashboard.
+      navigate(returnTo ?? '/console/products', { replace: true })
     },
     onError: (error) => {
       setFormError(getApiErrorMessage(error, 'Could not update product.'))
@@ -297,7 +305,7 @@ export function AdminProductDetailPage() {
         </header>
 
         <div className="dashboard-card__actions admin-product-detail__toolbar">
-          <Link className="home-page__cta home-page__cta--secondary" to={product?.status === 'archived' ? '/console/archived' : '/console/products'}>
+          <Link className="home-page__cta home-page__cta--secondary" to={returnTo ?? (product?.status === 'archived' ? '/console/archived' : '/console/products')}>
             <span aria-hidden="true">{'\u2190'}</span>
             {product?.status === 'archived' ? 'Back to archived products' : 'Back to products'}
           </Link>
@@ -314,8 +322,8 @@ export function AdminProductDetailPage() {
           <Spinner label="Loading product..." />
         ) : productQuery.isError ? (
           <ErrorState
-            title="Product not found"
-            description="This product could not be loaded."
+            title={isHttpTooManyRequests(productQuery.error) ? 'Please wait a moment' : 'Product not found'}
+            description={isHttpTooManyRequests(productQuery.error) ? TOO_MANY_REQUESTS_MESSAGE : 'This product could not be loaded.'}
             action={
               <Button variant="secondary" onClick={() => productQuery.refetch()}>
                 Retry
