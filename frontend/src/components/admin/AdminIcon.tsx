@@ -1,4 +1,7 @@
 export type AdminIconName =
+  | 'arrow-left'
+  | 'document'
+  | 'info'
   | 'tag'
   | 'percent'
   | 'plus-circle'
@@ -45,6 +48,9 @@ export type AdminIconName =
   | 'check-circle'
 
 const PATHS: Record<AdminIconName, string[]> = {
+  'arrow-left': ['M20 12H4m7-7-7 7 7 7'],
+  document: ['M6 3h8l4 4v14H6z', 'M14 3v5h4M9 12h6m-6 4h6'],
+  info: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'M12 11v5m0-8h.01'],
   'plus-circle': ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'M12 8v8', 'M8 12h8'],
   plus: ['M12 5v14M5 12h14'],
   ban: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'm6 6 12 12'],
