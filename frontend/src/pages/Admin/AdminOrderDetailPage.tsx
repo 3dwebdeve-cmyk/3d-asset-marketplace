@@ -7,6 +7,7 @@ import {
   getAdminOrder,
   updateAdminOrderStatus,
 } from '../../api/ordersApi'
+import { AdminIcon, type AdminIconName } from '../../components/admin/AdminIcon'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
@@ -25,6 +26,7 @@ import {
 } from '../../types/order'
 import { formatMoneyPlain, formatLocaleDateTime } from '../../lib/format'
 import { NotFoundPage } from '../NotFound/NotFoundPage'
+import '../../styles/admin-order-detail.css'
 
 function statusActionLabel(
   field: 'order_status' | 'payment_status',
@@ -119,77 +121,112 @@ export function AdminOrderDetailPage() {
     order.order_status === 'paid' && order.payment_status === 'paid'
   const isUpdating = statusMutation.isPending
 
+  const orderStatus = ORDER_STATUS_LABELS[order.order_status]
+  const paymentStatus = ORDER_PAYMENT_STATUS_LABELS[order.payment_status]
+  const totalAmount = formatMoneyPlain(order.total_amount, order.currency)
+  const summary: { label: string; value: string | number; icon: AdminIconName; tone?: string }[] = [
+    { label: 'Total items', value: order.items.reduce((total, item) => total + item.quantity, 0), icon: 'box' },
+    { label: 'Order status', value: orderStatus, icon: order.order_status === 'paid' ? 'check' : 'clock', tone: order.order_status === 'paid' ? 'green' : undefined },
+    { label: 'Payment status', value: paymentStatus, icon: order.payment_status === 'paid' ? 'check' : 'card', tone: order.payment_status === 'paid' ? 'green' : undefined },
+    { label: 'Total amount', value: totalAmount, icon: 'tag', tone: 'amber' },
+  ]
+
   return (
-    <main className="dashboard-page">
-      <section className="dashboard-card dashboard-card--wide" aria-labelledby="order-detail-title">
-        <p className="admin-page__eyebrow">Administrator</p>
-        <h1 id="order-detail-title">{order.invoice_number}</h1>
-        <div className="dashboard-card__actions">
-          <Link className="home-page__cta home-page__cta--secondary" to="/console/orders">
-            Back to orders
-          </Link>
-          {canDownloadInvoice ? (
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={isDownloadingInvoice}
-              onClick={() => void onDownloadInvoice()}
-            >
-              {isDownloadingInvoice ? 'Downloading…' : 'Download invoice'}
+    <main className="admin-order-detail">
+      <header className="admin-order-detail__header">
+        <Link className="admin-order-detail__back" to="/console/orders">
+          <AdminIcon name="arrow-left" size={16} />
+          Back to orders
+        </Link>
+        <h1 id="order-detail-title">
+          <span className="admin-order-detail__icon"><AdminIcon name="document" size={32} /></span>
+          {order.invoice_number}
+        </h1>
+      </header>
+
+      <dl className="admin-order-detail__summary">
+        {summary.map(({ label, value, icon, tone }) => (
+          <div key={label} className={`admin-order-detail__stat${tone ? ` admin-order-detail__stat--${tone}` : ''}`}>
+            <span className="admin-order-detail__icon"><AdminIcon name={icon} size={28} /></span>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className={canDownloadInvoice ? 'admin-order-detail__overview admin-order-detail__overview--invoice' : 'admin-order-detail__overview'}>
+        <section className="admin-order-detail__panel" aria-labelledby="order-details-heading">
+          <h2 id="order-details-heading" className="admin-order-detail__panel-heading">
+            <span className="admin-order-detail__icon"><AdminIcon name="info" /></span>
+            Order details
+          </h2>
+          <ul className="admin-order-detail__facts">
+            <li><span className="admin-order-detail__icon"><AdminIcon name="user" size={18} /></span><span>Customer: {order.customer.full_name} ({order.customer.email})</span></li>
+            <li>
+              <span className="admin-order-detail__icon"><AdminIcon name="card" size={18} /></span>
+              <span>Order: {orderStatus} ? Payment: {paymentStatus} ? Total: {totalAmount} ? Items total: {formatMoneyPlain(order.items_total, order.currency)}</span>
+            </li>
+            <li>
+              <span className="admin-order-detail__icon"><AdminIcon name="calendar" size={18} /></span>
+              <span>Created {formatLocaleDateTime(order.created_at)} ? Updated {formatLocaleDateTime(order.updated_at)}</span>
+            </li>
+          </ul>
+        </section>
+        {canDownloadInvoice && (
+          <section className="admin-order-detail__panel admin-order-detail__invoice" aria-labelledby="order-invoice-heading">
+            <span className="admin-order-detail__icon"><AdminIcon name="document" size={34} /></span>
+            <h2 id="order-invoice-heading">Invoice</h2>
+            <p>Download a PDF copy of this invoice.</p>
+            <Button disabled={isDownloadingInvoice} onClick={() => void onDownloadInvoice()}>
+              <AdminIcon name="download" size={18} />
+              {isDownloadingInvoice ? 'Downloading?' : 'Download invoice'}
             </Button>
-          ) : null}
-        </div>
-        {invoiceError ? <Alert variant="error" message={invoiceError} /> : null}
-        <p className="home-page__subtitle">
-          Customer: {order.customer.full_name} ({order.customer.email})
-        </p>
-        <p className="home-page__subtitle">
-          Order: {ORDER_STATUS_LABELS[order.order_status]} · Payment:{' '}
-          {ORDER_PAYMENT_STATUS_LABELS[order.payment_status]} · Total:{' '}
-          {formatMoneyPlain(order.total_amount, order.currency)} · Items total:{' '}
-          {formatMoneyPlain(order.items_total, order.currency)}
-        </p>
-        <p className="home-page__subtitle">
-          Created {formatLocaleDateTime(order.created_at)} · Updated {formatLocaleDateTime(order.updated_at)}
-        </p>
-
-        {orderTransitions.length > 0 || paymentTransitions.length > 0 ? (
-          <section
-            className="admin-media-section"
-            aria-labelledby="order-status-actions-title"
-          >
-            <h2 id="order-status-actions-title">Status transitions</h2>
-            <p className="home-page__subtitle">
-              Only transitions allowed by the order service are shown.
-            </p>
-            <div className="dashboard-card__actions">
-              {orderTransitions.map((next) => (
-                <Button
-                  key={`order-${next}`}
-                  variant="secondary"
-                  disabled={isUpdating}
-                  onClick={() => statusMutation.mutate({ order_status: next })}
-                >
-                  {statusActionLabel('order_status', next)}
-                </Button>
-              ))}
-              {paymentTransitions.map((next) => (
-                <Button
-                  key={`payment-${next}`}
-                  variant="secondary"
-                  disabled={isUpdating}
-                  onClick={() => statusMutation.mutate({ payment_status: next })}
-                >
-                  {statusActionLabel('payment_status', next)}
-                </Button>
-              ))}
-            </div>
+            {invoiceError && <Alert variant="error" message={invoiceError} />}
           </section>
-        ) : null}
+        )}
+      </div>
 
-        <section className="admin-media-section" aria-labelledby="order-items-title">
-          <h2 id="order-items-title">Line items</h2>
-          <div className="admin-table-wrap">
+      {orderTransitions.length > 0 || paymentTransitions.length > 0 ? (
+        <section
+          className="admin-order-detail__panel admin-order-detail__transitions"
+          aria-labelledby="order-status-actions-title"
+        >
+          <h2 id="order-status-actions-title">Status transitions</h2>
+          <p className="home-page__subtitle">
+            Only transitions allowed by the order service are shown.
+          </p>
+          <div className="dashboard-card__actions">
+            {orderTransitions.map((next) => (
+              <Button
+                key={`order-${next}`}
+                variant="secondary"
+                disabled={isUpdating}
+                onClick={() => statusMutation.mutate({ order_status: next })}
+              >
+                {statusActionLabel('order_status', next)}
+              </Button>
+            ))}
+            {paymentTransitions.map((next) => (
+              <Button
+                key={`payment-${next}`}
+                variant="secondary"
+                disabled={isUpdating}
+                onClick={() => statusMutation.mutate({ payment_status: next })}
+              >
+                {statusActionLabel('payment_status', next)}
+              </Button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <section className="admin-order-detail__panel" aria-labelledby="order-items-title">
+        <h2 id="order-items-title" className="admin-order-detail__panel-heading">
+          <span className="admin-order-detail__icon"><AdminIcon name="layers" /></span>
+          Line items
+        </h2>
+        <div className="admin-order-detail__items">
+          <div className="admin-table-wrap" tabIndex={0} role="region" aria-label="Order line items">
             <table className="admin-table">
               <thead>
                 <tr>
@@ -210,7 +247,7 @@ export function AdminOrderDetailPage() {
                     <td>{item.product_type}</td>
                     <td>{item.title ?? '—'}</td>
                     <td>{item.package_label || '—'}</td>
-                    <td>{item.slug ?? '—'}</td>
+                    <td>{item.slug ? <span className="admin-order-detail__slug">{item.slug}</span> : '—'}</td>
                     <td>{item.product_id}</td>
                     <td>{item.quantity}</td>
                     <td>{formatMoneyPlain(item.purchase_price, order.currency)}</td>
@@ -220,11 +257,11 @@ export function AdminOrderDetailPage() {
                 ))}
               </tbody>
             </table>
-            {order.items.length === 0 ? (
-              <p className="home-page__subtitle">This order has no line items.</p>
-            ) : null}
           </div>
-        </section>
+          {order.items.length === 0 ? (
+            <p className="home-page__subtitle">This order has no line items.</p>
+          ) : null}
+        </div>
       </section>
     </main>
   )
