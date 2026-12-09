@@ -151,6 +151,28 @@
   margin-top: 1rem;
 }
 
+/* Similar products that do not fit in the sidebar beside the comments continue under them:
+   4 per row on a wide screen, 2 on a tablet or phone (where the sidebar stacks and every
+   similar product lands here), 1 on a very narrow phone. */
+.product-hub-detail__suggestions-below {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+@media (min-width: 960px) {
+  .product-hub-detail__suggestions-below {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .product-hub-detail__suggestions-below {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .product-hub-detail__aside > .product-hub-detail__lower-grid {
   display: block;
   width: 100%;
