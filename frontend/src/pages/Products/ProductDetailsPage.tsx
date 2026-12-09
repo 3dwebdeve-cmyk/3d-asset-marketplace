@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { getPublicProduct, listPublicProducts } from '../../api/productsApi'
@@ -34,7 +34,84 @@ import '../../styles/product-details.css'
 import '../../styles/product-hub-details.css'
 import '../../styles/products-browse.css'
 
-const RELATED_PAGE_SIZE = 5
+// One extra, because the current product can come back in its own category's list.
+const RELATED_PAGE_SIZE = 13
+const MAX_RELATED = 12
+// Matches the two-column layout in product-hub-details.css; below it the sidebar stacks.
+const TWO_COLUMN_QUERY = '(min-width: 960px)'
+
+/**
+ * How many similar-product cards fit in the sidebar beside the gallery, description and
+ * comments. The rest go in a full-width grid under the comments, so a short comment section
+ * leaves no empty space. Measured from the page, and again whenever the left column or the
+ * window changes size. Where the page cannot be measured (no matchMedia or ResizeObserver)
+ * every card stays in the sidebar.
+ */
+function useSidebarCardCount(
+  total: number,
+  mainColumnRef: RefObject<HTMLElement | null>,
+  sidebarListRef: RefObject<HTMLElement | null>,
+) {
+  // null: not measured (yet), so every card stays in the sidebar.
+  const [count, setCount] = useState<number | null>(null)
+  const cardSize = useRef<{ width: number; height: number } | null>(null)
+
+  const measure = useCallback(() => {
+    const main = mainColumnRef.current
+    const list = sidebarListRef.current
+    if (
+      !main ||
+      !list ||
+      typeof window.matchMedia !== 'function' ||
+      typeof ResizeObserver === 'undefined'
+    ) {
+      setCount(null)
+      return
+    }
+    if (!window.matchMedia(TWO_COLUMN_QUERY).matches) {
+      setCount(0)
+      return
+    }
+    const width = list.clientWidth
+    const firstCard = list.firstElementChild
+    if (firstCard) {
+      cardSize.current = { width, height: firstCard.getBoundingClientRect().height }
+    }
+    const size = cardSize.current
+    if (!size || size.width !== width) {
+      // No card in the sidebar to measure at this width: put one there, then measure again.
+      setCount(Math.min(total, 1))
+      return
+    }
+    if (size.height <= 0) {
+      setCount(null)
+      return
+    }
+    const gap = parseFloat(getComputedStyle(list).rowGap) || 0
+    const room = main.getBoundingClientRect().bottom - list.getBoundingClientRect().top
+    const fit = Math.floor((room + gap) / (size.height + gap))
+    setCount(Math.max(0, Math.min(total, fit)))
+  }, [total, mainColumnRef, sidebarListRef])
+
+  // After every render that changes the split, measure again before the browser paints.
+  useLayoutEffect(measure, [measure, count])
+
+  useEffect(() => {
+    const main = mainColumnRef.current
+    if (!main || typeof ResizeObserver === 'undefined') {
+      return
+    }
+    const observer = new ResizeObserver(() => measure())
+    observer.observe(main)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [measure, mainColumnRef])
+
+  return count === null ? total : Math.min(count, total)
+}
 const PC_CASE_VIEWER_PRESENTATION: ModelViewerProps['presentation'] = {
   cameraPosition: [1, 0.5, 1],
 }
@@ -144,7 +221,12 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
   })
 
   const relatedProducts =
-    relatedQuery.data?.results.filter((item) => item.id !== product.id).slice(0, 4) ?? []
+    relatedQuery.data?.results.filter((item) => item.id !== product.id).slice(0, MAX_RELATED) ?? []
+  const mainColumnRef = useRef<HTMLDivElement>(null)
+  const sidebarListRef = useRef<HTMLElement>(null)
+  const sidebarCount = useSidebarCardCount(relatedProducts.length, mainColumnRef, sidebarListRef)
+  const sidebarProducts = relatedProducts.slice(0, sidebarCount)
+  const belowProducts = relatedProducts.slice(sidebarCount)
 
   // The price sits on the page for every visitor; a paid model's packages open in a dialog below it.
   const purchasePanel = (
@@ -210,8 +292,9 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
   )
 
   return (
+    <>
     <div className="product-detail-layout product-hub-detail__layout">
-      <div className="product-detail-layout__media">
+      <div className="product-detail-layout__media" ref={mainColumnRef}>
           <ProductImageGallery
             productName={product.name}
             thumbnail={product.thumbnail}
@@ -282,16 +365,31 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
           {purchasePanel}
 
           {/* Similar products are an extra: shown only once there are some, with no heading.
-              While loading, on an error, or with none, nothing is shown here. */}
+              While loading, on an error, or with none, nothing is shown here. The list stays
+              in the page even when every card has moved below, so it can be measured; with
+              no cards it has no name and is not announced as a region. */}
           {relatedProducts.length > 0 ? (
-            <section className="product-hub-detail__suggestions" aria-label="Similar products">
-              {relatedProducts.map((item) => (
+            <section
+              ref={sidebarListRef}
+              className="product-hub-detail__suggestions"
+              aria-label={sidebarProducts.length > 0 ? 'Similar products' : undefined}
+            >
+              {sidebarProducts.map((item) => (
                 <ProductCard key={item.id} product={item} />
               ))}
             </section>
           ) : null}
         </aside>
     </div>
+    {/* The similar products that do not fit beside the comments continue here, 4 per row. */}
+    {belowProducts.length > 0 ? (
+      <section className="product-hub-detail__suggestions-below" aria-label="More similar products">
+        {belowProducts.map((item) => (
+          <ProductCard key={item.id} product={item} />
+        ))}
+      </section>
+    ) : null}
+    </>
   )
 }
 
