@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { AxiosError } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import * as productsApi from '../../api/productsApi'
 import * as cartApi from '../../api/cartApi'
@@ -764,6 +764,80 @@ describe('ProductDetailsPage', () => {
     // The cards show on their own, with no "Similar products" title above them.
     expect(screen.getByRole('region', { name: 'Similar products' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /similar products/i })).not.toBeInTheDocument()
+  })
+
+  describe('similar products beside and below the comments', () => {
+    const moreRelated = {
+      ...relatedList,
+      count: 4,
+      results: [
+        ...relatedList.results,
+        { ...relatedList.results[1], id: 'rel-2', name: 'Orbital Crate', slug: 'orbital-crate' },
+        { ...relatedList.results[1], id: 'rel-3', name: 'Plasma Lantern', slug: 'plasma-lantern' },
+      ],
+    }
+
+    function stubLayout({ wide }: { wide: boolean }) {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: wide,
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }))
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+        },
+      )
+      // The left column ends 200px below where the sidebar list starts; a card is 150px tall,
+      // so one card fits beside the comments.
+      const box = (top: number, height: number) =>
+        ({ top, bottom: top + height, height, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) }) as DOMRect
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        if (this.classList.contains('product-detail-layout__media')) return box(0, 500)
+        if (this.classList.contains('product-hub-detail__suggestions')) return box(300, 0)
+        if (this.parentElement?.classList.contains('product-hub-detail__suggestions')) return box(0, 150)
+        return box(0, 0)
+      })
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    })
+
+    it('keeps the cards that fit beside the comments in the sidebar and puts the rest below', async () => {
+      stubLayout({ wide: true })
+      vi.mocked(productsApi.listPublicProducts).mockResolvedValue(moreRelated)
+      renderProductDetails()
+
+      const sidebar = await screen.findByRole('region', { name: 'Similar products' })
+      const below = await screen.findByRole('region', { name: 'More similar products' })
+      expect(within(sidebar).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+        'Neon Hoverbike',
+      ])
+      expect(within(below).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+        'Orbital Crate',
+        'Plasma Lantern',
+      ])
+    })
+
+    it('puts every similar product below the comments on a narrow screen', async () => {
+      stubLayout({ wide: false })
+      vi.mocked(productsApi.listPublicProducts).mockResolvedValue(moreRelated)
+      renderProductDetails()
+
+      const below = await screen.findByRole('region', { name: 'More similar products' })
+      expect(within(below).getAllByRole('heading', { level: 3 })).toHaveLength(3)
+      expect(screen.queryByRole('region', { name: 'Similar products' })).not.toBeInTheDocument()
+    })
   })
 
   it('shows nothing at all when the category has no other products', async () => {
