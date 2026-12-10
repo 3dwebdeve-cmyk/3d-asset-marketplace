@@ -8,6 +8,9 @@ export interface ContactFormPayload {
   /** Honeypot — leave empty. */
   attachments?: File[]
   website?: string
+  /** A customise enquiry: the one model or plugin it is about. The server looks it up. */
+  customise_type?: 'model' | 'plugin'
+  customise_slug?: string
 }
 
 export async function submitContactForm(
@@ -16,7 +19,7 @@ export async function submitContactForm(
   let body: ContactFormPayload | FormData = payload
   if (payload.attachments?.length) {
     const form = new FormData()
-    for (const key of ['name', 'email', 'subject', 'message', 'website'] as const) {
+    for (const key of ['name', 'email', 'subject', 'message', 'website', 'customise_type', 'customise_slug'] as const) {
       if (payload[key] !== undefined) form.append(key, payload[key]!)
     }
     payload.attachments.forEach(file => form.append('attachments', file))

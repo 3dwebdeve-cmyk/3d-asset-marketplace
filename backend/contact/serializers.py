@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from accounts.email_checks import email_problem
 from contact.attachment_checks import ALLOWED_EXTENSIONS, attachment_problem
+from contact.customise import CUSTOMISE_TYPES, CustomiseItemUnavailable, customise_item
 
 
 class ContactSubmissionSerializer(serializers.Serializer):
@@ -14,6 +15,27 @@ class ContactSubmissionSerializer(serializers.Serializer):
     attachments = serializers.ListField(
         child=serializers.FileField(), required=False, max_length=10,
     )
+    # A "Customise this model / plugin" enquiry: which one item it is about.
+    customise_type = serializers.ChoiceField(choices=CUSTOMISE_TYPES, required=False)
+    customise_slug = serializers.SlugField(max_length=255, required=False)
+
+    def validate(self, attrs):
+        item_type = attrs.pop("customise_type", None)
+        slug = attrs.pop("customise_slug", None)
+        if item_type is None and slug is None:
+            return attrs
+        if not (item_type and slug):
+            raise serializers.ValidationError("Choose the model or plugin to customise.")
+        try:
+            item = customise_item(item_type, slug)
+        except CustomiseItemUnavailable:
+            raise serializers.ValidationError(
+                f"This {item_type} is no longer available to customise."
+            ) from None
+        attrs["customise_item"] = item
+        # The subject names the real item, whatever the visitor's page sent.
+        attrs["subject"] = f"Customise {item_type}: {item['name']}"[:200]
+        return attrs
 
     def validate_email(self, value: str) -> str:
         problem = email_problem(value)

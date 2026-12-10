@@ -315,6 +315,7 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
             spinImages={product.spin_images}
             showPreviewModeThumbs
             showStageChrome
+            customise={{ href: `/products/${product.slug}/customise`, itemLabel: 'model' }}
             heading={
               <header className="product-hub-detail__header">
                 <div className="product-hub-detail__header-text">

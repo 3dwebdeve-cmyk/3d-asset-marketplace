@@ -50,6 +50,7 @@ class ContactSubmissionView(APIView):
                     "content": base64.b64encode(file.read()).decode("ascii"),
                     "type": mimetypes.guess_type(file.name)[0] or "application/octet-stream",
                 } for file in validated.get("attachments", [])],
+                customise_item=validated.get("customise_item"),
             ),
             honeypot_triggered=honeypot_triggered,
         )
