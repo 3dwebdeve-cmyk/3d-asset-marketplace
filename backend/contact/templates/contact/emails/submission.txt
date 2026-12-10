@@ -2,7 +2,10 @@ A visitor submitted the public contact form.
 
 From: {{ sender_name }} <{{ sender_email }}>
 Subject: {{ subject }}
-
+{% if item %}
+{{ item.type|capfirst }} to customise: {{ item.name }}
+{{ item.url }}
+{% endif %}
 Message:
 {{ message }}
 

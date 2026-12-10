@@ -45,16 +45,9 @@ BATCH = "journey-run-01"
 
 LAMP_PRICE = "24.00"
 LAMP_SALE = "17.99"
-# The Pricing page's boxes: one rate, one percent per package. The Lamp has 1.2 hours, so its
-# GLB Only package costs 1.2 x 20 x 100% = 24.00; the Chair has 2 hours, so 40.00.
+# The Pricing page's one box, the multiplier. The Lamp has 1.2 hours, so its GLB Only package
+# costs 1.2 x 20 = 24.00; the Chair has 2 hours, so 40.00.
 RATE = "20"
-PERCENTS = {
-    "with_light_rig": "60",
-    "without_light_rig": "50",
-    "glb_only": "100",
-    "3ds_max": "40",
-    "environment": "30",
-}
 LAMP_HOURS = Decimal("1.2")
 CHAIR_HOURS = Decimal("2")
 
@@ -168,7 +161,7 @@ class PricingJourneyE2ETests(CatalogImportTestBase):
         return {row["sku"]: row for row in response.data["results"]}
 
     def _body(self, products: list[Product], **extra) -> dict:
-        return {"product_ids": [str(p.pk) for p in products], "rate": RATE, "percents": PERCENTS, **extra}
+        return {"product_ids": [str(p.pk) for p in products], "rate": RATE, **extra}
 
     def _calculate(self, products: list[Product], **extra):
         return self.client.post(

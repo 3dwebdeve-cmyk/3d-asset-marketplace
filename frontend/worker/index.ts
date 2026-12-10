@@ -459,8 +459,11 @@ async function resolvePageSeo(
 
 const PRIVATE_PAGE = /^\/(?:cart|checkout|dashboard|profile|login|register|forgot-password|reset-password|verify-email|account|console|admin)(?:\/|$)/i
 
+// "Customise this model / plugin": one near-copy page per item, so none belongs in search results.
+const CUSTOMISE_PAGE = /^\/(?:products|plugins)\/[^/]+\/customise$/i
+
 function isPrivatePagePath(path: string): boolean {
-  return PRIVATE_PAGE.test(path)
+  return PRIVATE_PAGE.test(path) || CUSTOMISE_PAGE.test(path)
 }
 
 function isHtmlResponse(response: Response): boolean {

@@ -78,14 +78,9 @@ function pricingRow(page: Page, sku: string): Locator {
     .filter({ has: page.getByText(sku, { exact: true }) })
 }
 
-/** Type the rate and the five percents into the Model Pricing box: GLB Only = hours x 20. */
+/** Type the multiplier into the Model Pricing box: every package = hours x 20. */
 async function fillPricingBox(page: Page) {
-  await page.getByLabel('Rate per hour (USD)').fill('20')
-  await page.getByLabel('With Light Rig percent').fill('60')
-  await page.getByLabel('Without Light Rig percent').fill('50')
-  await page.getByLabel('With Environment percent').fill('30')
-  await page.getByLabel('GLB Only percent').fill('100')
-  await page.getByLabel('3ds Max percent').fill('40')
+  await page.getByLabel('Multiplier').fill('20')
 }
 
 async function openPricing(page: Page, tab: 'waiting' | 'live' = 'waiting') {
@@ -264,7 +259,7 @@ test.describe('admin pricing pipeline', () => {
     await fillPricingBox(page)
     await page.getByRole('button', { name: 'Calculate prices (4)' }).click()
 
-    // The new price shows right beside the model's variation (hours 8 / 4 / 6, rate $20, GLB Only 100%).
+    // The new price shows right beside the model's variation (hours 8 / 4 / 6, multiplier 20).
     await expect(pricingRow(page, PAID_QA.sku)).toContainText('GLB Only: $25.00 → $160.00')
     await expect(pricingRow(page, WAIT_LOW.sku)).toContainText('GLB Only: Not set → $80.00')
     await expect(pricingRow(page, WAIT_MID.sku)).toContainText('GLB Only: $30.00 → $120.00')
@@ -272,11 +267,11 @@ test.describe('admin pricing pipeline', () => {
     await expect(pricingRow(page, WAIT_HIGH.sku)).toContainText('Enter the hours spent first.')
     await expect(page.locator('.admin-pricing__calc-summary')).toContainText('3 of 4 models priced')
 
-    // Changing a box clears the calculation.
-    await page.getByLabel('GLB Only percent').fill('90')
+    // Changing the multiplier clears the calculation.
+    await page.getByLabel('Multiplier').fill('18')
     await expect(pricingRow(page, PAID_QA.sku)).not.toContainText('→')
     await expect(page.getByRole('button', { name: 'Publish selected (4)' })).toBeDisabled()
-    await page.getByLabel('GLB Only percent').fill('100')
+    await page.getByLabel('Multiplier').fill('20')
     await page.getByRole('button', { name: 'Calculate prices (4)' }).click()
     await expect(pricingRow(page, PAID_QA.sku)).toContainText('→ $160.00')
 

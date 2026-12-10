@@ -67,6 +67,17 @@ describe('crawlable model collections', () => {
     expect(response.headers.get('X-Robots-Tag')).toBeNull()
   })
 
+  it.each(['/products/oak-chair/customise', '/plugins/uv-toolkit/customise', '/Products/oak-chair/customise/'])(
+    'serves the customise page %s and keeps it out of search', async (path) => {
+      const fetcher = vi.fn()
+      vi.stubGlobal('fetch', fetcher)
+      const response = await worker.fetch(new Request(`${origin}${path}`), env)
+      expect(response.status).toBe(200)
+      expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow')
+      expect(fetcher).not.toHaveBeenCalled()
+    },
+  )
+
   it.each(['/llms.txt', '/sitemap.md', '/images/missing.webp'])(
     'answers 404 for a missing file %s instead of serving the app shell', async (path) => {
       vi.stubGlobal('fetch', vi.fn())

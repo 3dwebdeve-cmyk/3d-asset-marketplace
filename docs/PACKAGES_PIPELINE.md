@@ -805,7 +805,8 @@ D7 (extra files) was answered on 2026-11-16; see Decisions above.
 > A buyer picks single packages or **All variations** (25% off every package they do not own,
 > delivered as the Whole File zip). A model whose only zip is the Whole File zip is a **single-zip
 > model**: that zip is its one package, priced on the Pricing page at the base price and sold at
-> that price. A model with one variation beside its Whole File zip sells both (Whole File at the
-> base price x the Whole File percent). The rules are in `docs/PRICING_PIPELINE.md`,
+> that price. A model with one variation beside its Whole File zip sells both. Since 2026-12-10
+> every package costs the same base price (hours x the multiplier) and publishing turns All
+> variations off (discount 0). The rules are in `docs/PRICING_PIPELINE.md`, "The formula",
 > "Single zip", "Whole File beside one variation" and "All variations". Where the phases above say
 > Whole File is bought or priced, read those sections instead.

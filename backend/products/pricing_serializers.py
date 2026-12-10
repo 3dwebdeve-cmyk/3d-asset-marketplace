@@ -101,34 +101,17 @@ class PricingListQuerySerializer(serializers.Serializer):
 
 
 class PricingCalculateSerializer(serializers.Serializer):
-    """The selection, the rate per hour and the percent of every package.
-
-    A missing package or an out-of-range value is refused by ``PricingInput.clean``, which
-    names the field.
-    """
+    """The selection and the multiplier (base price = hours x rate; every package costs the base
+    price). An out-of-range multiplier is refused by ``PricingInput.clean``, which names the
+    field."""
 
     product_ids = serializers.ListField(
         child=serializers.UUIDField(), allow_empty=False, max_length=MAX_MODELS_PER_ACTION
     )
     rate = serializers.DecimalField(min_value=Decimal("0.01"), **_MONEY)
-    # The percent of every variation (all five, or none when only single zips are ticked), and
-    # the Whole File percent for Whole File sold beside one variation.
-    percents = serializers.DictField(
-        child=serializers.DecimalField(max_digits=6, decimal_places=2, min_value=Decimal("0.01")),
-        required=False,
-    )
-    # The All variations discount saved on every model with variations; left out, 25.
-    bundle_discount_percent = serializers.DecimalField(
-        max_digits=5, decimal_places=2, required=False, allow_null=True
-    )
 
     def pricing_input(self) -> PricingInput:
-        data = self.validated_data
-        return PricingInput.clean(
-            data["rate"],
-            dict(data.get("percents") or {}),
-            data.get("bundle_discount_percent"),
-        )
+        return PricingInput.clean(self.validated_data["rate"])
 
 
 class PricingPublishSerializer(PricingCalculateSerializer):

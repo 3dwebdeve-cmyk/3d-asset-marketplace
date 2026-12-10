@@ -40,6 +40,7 @@ def project_detail_rows(message: str) -> list[dict[str, str]]:
         "Services", "Project", "Specifications", "Links", "Budget", "Delivery",
         "Company", "Purposes", "Output formats", "Delivery date",
         "NDA requested", "30% payment acknowledged", "Attached reference files",
+        "Changes wanted", "Change details", "Needed by",
     )
     canonical = {label.lower(): label for label in labels}
     pattern = r"^(" + "|".join(re.escape(label) for label in labels) + r"): *"
@@ -98,6 +99,8 @@ class ContactSubmissionData:
     subject: str
     message: str
     attachments: list[dict[str, str]] = field(default_factory=list)
+    # A "Customise this model / plugin" enquiry: the item's type, name, page link and picture.
+    customise_item: dict[str, str] | None = None
 
 
 class ContactService:
@@ -179,6 +182,7 @@ class ContactService:
             data.subject,
             data.message,
             data.attachments,
+            data.customise_item,
         )
         return cls.SUCCESS_DETAIL
 
@@ -206,6 +210,7 @@ class ContactService:
                 "subject": safe_subject,
                 "message": data.message.strip(),
                 "attachments": data.attachments,
+                "item": data.customise_item,
             },
         )
         subject = enquiry_subject(safe_subject, safe_name, data.message)
@@ -224,6 +229,7 @@ class ContactService:
                 "subject": safe_subject, "message": data.message.strip(),
                 "detail_rows": project_detail_rows(data.message),
                 "attachments": data.attachments,
+                "item": data.customise_item,
             }),
             reply_to=[safe_email],
             attachments=reference_zip(data.attachments),

@@ -25,13 +25,6 @@ ADMIN_PASSWORD = "E2eAdminPass123!"
 SKU = "PRC-WAIT-LOW"
 PRICE = "80.00"
 RATE = "20"
-PERCENTS = {
-    "with_light_rig": "60",
-    "without_light_rig": "50",
-    "glb_only": "100",
-    "3ds_max": "40",
-    "environment": "30",
-}
 ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
 
 
@@ -115,7 +108,7 @@ def run(base: str) -> None:
     check(code == 404, "it is not on the public store yet", code)
 
     print("4. calculate")
-    inputs = {"product_ids": [product_id], "rate": RATE, "percents": PERCENTS}
+    inputs = {"product_ids": [product_id], "rate": RATE}
     code, body, _ = client.call("POST", "/api/v1/admin/products/pricing/calculate/", inputs)
     check(code == 200, "calculate answers 200", body)
     calc_row = body["rows"][0]

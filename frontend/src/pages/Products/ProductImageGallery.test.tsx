@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ProductImageGallery } from './ProductImageGallery'
@@ -321,5 +322,80 @@ describe('product gallery navigation', () => {
       fireEvent.keyDown(screen.getByRole('button', { name: 'Rotate left' }), { key: 'ArrowRight' })
       expect(counter()).toHaveTextContent('2 / 4')
     })
+  })
+})
+
+describe('customise card', () => {
+  const customise = { href: '/products/chair/customise', itemLabel: 'model' as const }
+  const renderWithCard = (props = {}) => render(
+    <MemoryRouter initialEntries={['/products/chair']}>
+      <Routes>
+        <Route path="/products/chair" element={<ProductImageGallery {...defaults} customise={customise} {...props} />} />
+        <Route path="/products/chair/customise" element={<p>Customise form</p>} />
+      </Routes>
+    </MemoryRouter>,
+  )
+  const card = () => document.querySelector('.product-detail-stage__customise')
+
+  it('is the last gallery item and its thumbnail is last in the strip', async () => {
+    renderWithCard()
+    expect(thumbnailLabels().at(-1)).toBe('Show how to customise this model')
+    expect(counter()).toHaveTextContent('1 / 4')
+    await userEvent.click(previous())
+    expect(counter()).toHaveTextContent('4 / 4')
+    expect(screen.getByText('Want this model customised?')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Customise this model' })).toHaveAttribute('href', '/products/chair/customise')
+    await userEvent.click(next())
+    expect(counter()).toHaveTextContent('1 / 4')
+    expect(card()).toBeNull()
+  })
+
+  it('shows the first render blurred behind the card', async () => {
+    renderWithCard()
+    await userEvent.click(screen.getByRole('button', { name: 'Show how to customise this model' }))
+    const backdrop = card()!.querySelector('img')!
+    expect(backdrop).toHaveAttribute('src', 'https://example.com/render-1.webp')
+    expect(backdrop).toHaveAttribute('alt', '')
+    expect(backdrop).toHaveClass('product-detail-stage__customise-backdrop')
+  })
+
+  it('opens the customise page from the button', async () => {
+    renderWithCard()
+    await userEvent.click(screen.getByRole('button', { name: 'Show how to customise this model' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Customise this model' }))
+    expect(screen.getByText('Customise form')).toBeInTheDocument()
+  })
+
+  it('says plugin on plugin pages', async () => {
+    renderWithCard({ customise: { href: '/plugins/uv/customise', itemLabel: 'plugin' }, previewModelUrl: '' })
+    await userEvent.click(screen.getByRole('button', { name: 'Show how to customise this plugin' }))
+    expect(screen.getByText('Want this plugin customised?')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Customise this plugin' })).toHaveAttribute('href', '/plugins/uv/customise')
+  })
+
+  it('swipes from the card to the neighbouring items', async () => {
+    renderWithCard()
+    await userEvent.click(screen.getByRole('button', { name: 'Show how to customise this model' }))
+    fireEvent.touchStart(card()!, { touches: [{ clientX: 100, clientY: 100 }] })
+    fireEvent.touchEnd(card()!, { touches: [], changedTouches: [{ clientX: 300, clientY: 105 }] })
+    expect(counter()).toHaveTextContent('3 / 4')
+    await userEvent.click(next())
+    fireEvent.touchStart(card()!, { touches: [{ clientX: 300, clientY: 100 }] })
+    fireEvent.touchEnd(card()!, { touches: [], changedTouches: [{ clientX: 100, clientY: 105 }] })
+    expect(counter()).toHaveTextContent('1 / 4')
+    expect(screen.queryByText('Customise form')).not.toBeInTheDocument()
+  })
+
+  it('still works with no render at all', async () => {
+    renderWithCard({ images: [], previewModelUrl: 'https://example.com/preview.glb' })
+    await userEvent.click(screen.getByRole('button', { name: 'Show how to customise this model' }))
+    expect(card()!.querySelector('img')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Customise this model' })).toBeInTheDocument()
+  })
+
+  it('is absent when the page does not ask for it', () => {
+    render(<ProductImageGallery {...defaults} />)
+    expect(thumbnailLabels()).not.toContain('Show how to customise this model')
+    expect(counter()).toHaveTextContent('1 / 3')
   })
 })

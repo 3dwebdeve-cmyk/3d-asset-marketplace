@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from 'react'
+import { Link } from 'react-router-dom'
 
 import { LazyModelViewer } from '../../components/viewer/LazyModelViewer'
 import type { ModelViewerProps } from '../../components/viewer/ModelViewer'
@@ -10,10 +11,16 @@ import { hasSpin } from '../../lib/spin'
 import { ProductSpinViewer } from './ProductSpinViewer'
 import { ZoomableImage } from './ZoomableImage'
 
-type StageViewMode = 'model' | 'image' | 'spin'
+type StageViewMode = 'model' | 'image' | 'spin' | 'customise'
 
 /** One item of the stage, in gallery order: see buildStageItems. */
-type StageItem = { mode: 'model' } | { mode: 'spin' } | { mode: 'image'; index: number }
+type StageItem = { mode: 'model' } | { mode: 'spin' } | { mode: 'customise' } | { mode: 'image'; index: number }
+
+/** The last gallery item: a link to ask for this one model or plugin to be customised. */
+export interface GalleryCustomiseCard {
+  href: string
+  itemLabel: 'model' | 'plugin'
+}
 
 interface ProductImageGalleryProps {
   productName: string
@@ -29,6 +36,7 @@ interface ProductImageGalleryProps {
   heading?: ReactNode
   description?: ReactNode
   preferImagePreview?: boolean
+  customise?: GalleryCustomiseCard
 }
 
 
@@ -70,14 +78,18 @@ function useStageRatio(src: string | undefined): number {
 /**
  * The 3D preview (when there is one), then the images, with the 360° always second:
  * after the 3D preview, or after the first image when there is no 3D preview.
+ * The customise card, when there is one, is always last.
  */
-function buildStageItems(hasModel: boolean, hasSpinView: boolean, imageCount: number): StageItem[] {
+function buildStageItems(hasModel: boolean, hasSpinView: boolean, imageCount: number, hasCustomise = false): StageItem[] {
   const items: StageItem[] = [
     ...(hasModel ? [{ mode: 'model' as const }] : []),
     ...Array.from({ length: imageCount }, (_, index) => ({ mode: 'image' as const, index })),
   ]
   if (hasSpinView) {
     items.splice(Math.min(1, items.length), 0, { mode: 'spin' })
+  }
+  if (hasCustomise) {
+    items.push({ mode: 'customise' })
   }
   return items
 }
@@ -95,6 +107,7 @@ export function ProductImageGallery({
   heading,
   description,
   preferImagePreview = false,
+  customise,
 }: ProductImageGalleryProps) {
   const stageRef = useRef<HTMLDivElement>(null)
   const thumbnailRailRef = useRef<HTMLElement>(null)
@@ -151,8 +164,12 @@ export function ProductImageGallery({
   const activeFailed = activeImage ? imgErrorIds.has(activeImage.id) : true
   const showModelStage = hasSafePreviewModel && viewMode === 'model'
   const showSpinStage = hasSpinView && viewMode === 'spin'
-  const showImageStage = !showModelStage && !showSpinStage
-  const stageRatio = useStageRatio(galleryImages.find((image) => !imgErrorIds.has(image.id))?.src)
+  const hasCustomise = Boolean(customise)
+  const showCustomiseStage = hasCustomise && viewMode === 'customise'
+  const showImageStage = !showModelStage && !showSpinStage && !showCustomiseStage
+  // The first render that loads: behind the 360° thumbnail and the customise card.
+  const firstWorkingImage = galleryImages.find((image) => !imgErrorIds.has(image.id))
+  const stageRatio = useStageRatio(firstWorkingImage?.src)
 
   const markFailed = useCallback((id: string) => {
     setImgErrorIds((current) => {
@@ -178,12 +195,14 @@ export function ProductImageGallery({
 
   // Previous / Next and the thumbnails walk one list that loops (see buildStageItems).
   const stageItems = useMemo(
-    () => buildStageItems(hasSafePreviewModel, hasSpinView, galleryImages.length),
-    [hasSafePreviewModel, hasSpinView, galleryImages.length],
+    () => buildStageItems(hasSafePreviewModel, hasSpinView, galleryImages.length, hasCustomise),
+    [hasSafePreviewModel, hasSpinView, galleryImages.length, hasCustomise],
   )
 
   const totalCount = stageItems.length || 1
-  const currentMode: StageViewMode = showModelStage ? 'model' : showSpinStage ? 'spin' : 'image'
+  const currentMode: StageViewMode = showModelStage
+    ? 'model'
+    : showSpinStage ? 'spin' : showCustomiseStage ? 'customise' : 'image'
   const stageIndex = stageItems.findIndex((item) =>
     item.mode === 'image' ? currentMode === 'image' && item.index === safeIndex : item.mode === currentMode,
   )
@@ -217,8 +236,33 @@ export function ProductImageGallery({
 
   const stagePosition = Math.max(0, stageIndex) + 1
 
-  const hasThumbnails = galleryImages.length > 0 ||
+  const hasThumbnails = galleryImages.length > 0 || hasCustomise ||
     (showPreviewModeThumbs && (hasSafePreviewModel || hasSpinView))
+
+  // Swipe left or right on a render or the customise card to move through the gallery.
+  const swipeHandlers = {
+    onTouchStart: (event: TouchEvent) => {
+      swiped.current = false
+      const touch = event.touches.length === 1 ? event.touches[0] : null
+      touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null
+    },
+    onTouchMove: (event: TouchEvent) => {
+      if (event.touches.length !== 1) touchStart.current = null
+    },
+    onTouchCancel: () => { touchStart.current = null },
+    onTouchEnd: (event: TouchEvent) => {
+      const start = touchStart.current
+      touchStart.current = null
+      const touch = event.changedTouches[0]
+      if (!start || !touch || event.touches.length > 0 || totalCount <= 1) return
+      const dx = touch.clientX - start.x
+      const dy = touch.clientY - start.y
+      if (Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy) * 1.5) return
+      swiped.current = true
+      if (dx < 0) showNext()
+      else showPrevious()
+    },
+  }
 
   useEffect(() => {
     const rail = thumbnailRailRef.current
@@ -384,6 +428,34 @@ export function ProductImageGallery({
           <div className="product-detail-stage__spin">
             <ProductSpinViewer key={spinImages[0]} images={spinImages} productName={productName} />
           </div>
+        ) : showCustomiseStage && customise ? (
+          <div className="product-detail-stage__customise" {...swipeHandlers}>
+            {firstWorkingImage ? (
+              <img
+                className="product-detail-stage__customise-backdrop"
+                src={firstWorkingImage.src}
+                alt=""
+                aria-hidden="true"
+                onError={() => markFailed(firstWorkingImage.id)}
+              />
+            ) : null}
+            <div className="product-detail-stage__customise-body">
+              <p className="product-detail-stage__customise-title">Want this {customise.itemLabel} customised?</p>
+              <Link
+                to={customise.href}
+                className="product-detail-stage__customise-button"
+                onClick={(event) => {
+                  // A swipe that ends on the button moves the gallery; it does not open the form.
+                  if (swiped.current) {
+                    swiped.current = false
+                    event.preventDefault()
+                  }
+                }}
+              >
+                Customise this {customise.itemLabel}
+              </Link>
+            </div>
+          </div>
         ) : !activeImage || activeFailed ? (
           <div
             className="product-detail-stage__empty"
@@ -408,27 +480,7 @@ export function ProductImageGallery({
               if (swiped.current) { swiped.current = false; return }
               openLightbox()
             }}
-            onTouchStart={(event) => {
-              swiped.current = false
-              const touch = event.touches.length === 1 ? event.touches[0] : null
-              touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null
-            }}
-            onTouchMove={(event) => {
-              if (event.touches.length !== 1) touchStart.current = null
-            }}
-            onTouchCancel={() => { touchStart.current = null }}
-            onTouchEnd={(event) => {
-              const start = touchStart.current
-              touchStart.current = null
-              const touch = event.changedTouches[0]
-              if (!start || !touch || event.touches.length > 0 || totalCount <= 1) return
-              const dx = touch.clientX - start.x
-              const dy = touch.clientY - start.y
-              if (Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy) * 1.5) return
-              swiped.current = true
-              if (dx < 0) showNext()
-              else showPrevious()
-            }}
+            {...swipeHandlers}
             aria-label={`View larger image of ${productName}`}
             aria-controls={`${galleryId}-lightbox`}
             aria-expanded={lightboxOpen}
@@ -496,8 +548,40 @@ export function ProductImageGallery({
               ) : null
             }
 
+            if (item.mode === 'customise') {
+              return customise ? (
+                <li key="customise">
+                  <button
+                    type="button"
+                    className={`product-detail-gallery__thumb product-detail-gallery__thumb--customise${
+                      showCustomiseStage ? ' product-detail-gallery__thumb--active' : ''
+                    }`}
+                    onClick={() => setViewMode('customise')}
+                    aria-label={`Show how to customise this ${customise.itemLabel}`}
+                    aria-current={showCustomiseStage ? 'true' : undefined}
+                  >
+                    {firstWorkingImage ? (
+                      <img
+                        src={firstWorkingImage.src}
+                        alt=""
+                        className="product-detail-gallery__thumb-image"
+                        onError={() => markFailed(firstWorkingImage.id)}
+                      />
+                    ) : null}
+                    <span className="product-detail-gallery__thumb-3d">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
+                        <path d="m13.5 6.5 4 4" />
+                      </svg>
+                      <span>Custom</span>
+                    </span>
+                  </button>
+                </li>
+              ) : null
+            }
+
             if (item.mode === 'spin') {
-              const backgroundImage = galleryImages.find((image) => !imgErrorIds.has(image.id))
+              const backgroundImage = firstWorkingImage
               return showPreviewModeThumbs ? (
                 <li key="spin">
                   <button

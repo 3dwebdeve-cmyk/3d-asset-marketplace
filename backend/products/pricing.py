@@ -1,17 +1,16 @@
 """Pricing page service (docs/PRICING_PIPELINE.md).
 
-The admin works in one of two sections. Variations: a model with variations is priced with one
-rate and one percent per single package (Whole File is not priced there: All variations sells it
-at a discount of its packages). Single zip: a model whose only zip is the Whole File zip is priced
-with one box, the multiplier, and no percents. Every price is calculated by the server:
+The admin types one number, the multiplier (a decimal such as 1.5), and every price is
+calculated by the server:
 
-    base price    = hours spent x rate (the multiplier, for a single zip)
-    package price = round(base price x percent / 100)     (whole dollars, half up; 100% for a
-                                                           single zip, so its price is the base)
+    base price    = round(hours spent x multiplier)        (whole dollars, half up)
+    package price = base price, for every package the model sells
 
-A model gets a price only for the packages it has. ``calculate`` shows the result and changes
-nothing. ``publish`` recalculates, saves each model's package prices and puts the model on the
-store, one model at a time: a model that fails stays waiting and its reason is returned.
+A model gets a price only for the packages it has. All variations is not offered from this page:
+publishing sets the model's All variations discount to 0, which turns that offer off.
+``calculate`` shows the result and changes nothing. ``publish`` recalculates, saves each model's
+package prices and puts the model on the store, one model at a time: a model that fails stays
+waiting and its reason is returned.
 ``edit_live_prices`` sets prices typed by hand (whole dollars) on one live model's packages.
 """
 
@@ -35,14 +34,9 @@ from config.currency import MINIMUM_CHECKOUT_AMOUNTS
 from products.errors import ProductError
 from products.models import Product, ProductFile, ProductPriceChange
 from products.packages import (
-    BUNDLE_DISCOUNT_PERCENT,
-    MAX_BUNDLE_DISCOUNT_PERCENT,
-    PACKAGE_KINDS,
     PACKAGE_LABELS,
-    PACKAGE_ORDER,
     SINGLE_KINDS,
     PackageKind,
-    is_single_zip,
     sold_package_rows,
     sync_summary_price,
 )
@@ -57,7 +51,6 @@ TABS = frozenset({TAB_WAITING, TAB_LIVE})
 KIND_VARIATIONS = "variations"
 KIND_SINGLE_ZIP = "single_zip"
 KINDS = frozenset({KIND_VARIATIONS, KIND_SINGLE_ZIP})
-SINGLE_ZIP_PERCENT = Decimal("100")
 
 MAX_MODELS_PER_ACTION = 200
 CURRENCY = "USD"
@@ -65,7 +58,8 @@ MINIMUM_PRICE = MINIMUM_CHECKOUT_AMOUNTS[CURRENCY]
 CENT = Decimal("0.01")
 WHOLE_DOLLAR = Decimal("1")
 MAX_RATE = Decimal("100000")
-MAX_PERCENT = Decimal("200")
+# Publishing sets this All variations discount on every model: 0 means no All variations offer.
+NO_BUNDLE_DISCOUNT = Decimal("0")
 MAX_HOURS = Decimal("99999.99")
 # The highest price typed by hand on a live model.
 MAX_LIVE_PRICE = Decimal("100000")
@@ -192,82 +186,30 @@ def package_summaries(product: Product, now: datetime) -> list[dict[str, Any]]:
     return summaries
 
 
-# ─── The rate and the percents ──────────────────────────────────────────────
+# ─── The multiplier ─────────────────────────────────────────────────────────
 
 
 @dataclass(frozen=True)
 class PricingInput:
-    """The rate per hour and the percents of the base price, plus the All variations discount
-    saved on each model. One input prices any mix of models, each by its own rule:
-
-    - a single-zip model (Whole File is its only zip): the base price (100%), no percents;
-    - a model with variations: each variation is the base x its percent (the five variation
-      percents come together, or not at all);
-    - Whole File beside one variation: the base x the Whole File percent.
-
-    A model whose percent was not sent cannot be priced: its row says which percent is missing.
-    """
+    """The multiplier: base price = hours x rate, and every package a model sells costs the
+    base price."""
 
     rate: Decimal
-    percents: dict[str, Decimal]
-    bundle_discount: Decimal = BUNDLE_DISCOUNT_PERCENT
 
     @classmethod
-    def clean(cls, rate: Any, percents: Any, bundle_discount: Any = None) -> PricingInput:
+    def clean(cls, rate: Any) -> PricingInput:
         try:
             clean_rate = Decimal(str(rate)).quantize(CENT, rounding=ROUND_HALF_UP)
         except ArithmeticError:
-            raise ProductError("Enter the rate per hour.", field="rate") from None
+            raise ProductError("Enter the multiplier.", field="rate") from None
         if not clean_rate.is_finite() or not Decimal("0") < clean_rate <= MAX_RATE:
             raise ProductError(
-                f"The rate must be above 0 and at most {MAX_RATE:.0f}.", field="rate"
+                f"The multiplier must be above 0 and at most {MAX_RATE:.0f}.", field="rate"
             )
-        percents = percents or {}
-        if not isinstance(percents, dict) or not set(percents) <= set(PACKAGE_KINDS):
-            raise ProductError("Unknown package in the percents.", field="percents")
-        variation_kinds = set(percents) & set(SINGLE_KINDS)
-        if variation_kinds and variation_kinds != set(SINGLE_KINDS):
-            raise ProductError("Enter a percent for every variation.", field="percents")
-        clean_percents: dict[str, Decimal] = {}
-        for package_kind in PACKAGE_ORDER:
-            if package_kind not in percents:
-                continue
-            try:
-                value = Decimal(str(percents[package_kind])).quantize(CENT, rounding=ROUND_HALF_UP)
-            except ArithmeticError:
-                raise ProductError(
-                    f"Enter the {PACKAGE_LABELS[package_kind]} percent.", field="percents"
-                ) from None
-            if not value.is_finite() or not Decimal("0") < value <= MAX_PERCENT:
-                raise ProductError(
-                    f"A percent must be above 0 and at most {MAX_PERCENT:.0f}.", field="percents"
-                )
-            clean_percents[package_kind] = value
-        return cls(clean_rate, clean_percents, cls._clean_bundle_discount(bundle_discount))
-
-    @staticmethod
-    def _clean_bundle_discount(value: Any) -> Decimal:
-        """The All variations discount; left out, a model gets the default (25%)."""
-        if value is None:
-            return BUNDLE_DISCOUNT_PERCENT
-        message = (
-            f"The All variations discount must be from 0 to {MAX_BUNDLE_DISCOUNT_PERCENT:.0f} percent."
-        )
-        try:
-            clean = Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP)
-        except ArithmeticError:
-            raise ProductError(message, field="bundle_discount_percent") from None
-        # NaN passes quantize, and comparing it raises, so refuse it before the range check.
-        if not clean.is_finite() or not Decimal("0") <= clean <= MAX_BUNDLE_DISCOUNT_PERCENT:
-            raise ProductError(message, field="bundle_discount_percent")
-        return clean
+        return cls(clean_rate)
 
     def canonical(self) -> dict[str, Any]:
-        return {
-            "rate": _text(self.rate),
-            "percents": {kind: _text(value) for kind, value in self.percents.items()},
-            "bundle_discount": _text(self.bundle_discount),
-        }
+        return {"rate": _text(self.rate)}
 
 
 # ─── Calculation ────────────────────────────────────────────────────────────
@@ -330,31 +272,16 @@ def calculate_row(product: Product, pricing_input: PricingInput) -> PricingRow:
     if hours is None or hours <= 0:
         row.error = "Enter the hours spent first."
         return row
-    single_zip = is_single_zip(product.files.all())
     packages = package_rows(product)
     if not packages:
         row.error = "This model has no packages."
         return row
-    if not single_zip:
-        # The percent each package needs: a model priced without it gets no price at all.
-        for package in packages:
-            if package.package_kind not in pricing_input.percents:
-                row.error = f"Enter the {PACKAGE_LABELS[package.package_kind]} percent."
-                return row
-    base = hours * pricing_input.rate
-    for package in packages:
-        # A single zip sells its one zip at the base price; any other package is the base x
-        # its percent (Whole File too, when it is sold beside one variation).
-        percent = SINGLE_ZIP_PERCENT if single_zip else pricing_input.percents[package.package_kind]
-        price = (base * percent / Decimal("100")).quantize(WHOLE_DOLLAR, rounding=ROUND_HALF_UP)
-        if price < MINIMUM_PRICE:
-            row.error = (
-                f"{PACKAGE_LABELS[package.package_kind]} would cost {price:.2f}; "
-                f"the lowest allowed is {MINIMUM_PRICE}."
-            )
-            row.packages = []
-            return row
-        row.packages.append(PricedPackage(package, package.price, price))
+    # Every package the model sells costs the base price.
+    price = (hours * pricing_input.rate).quantize(WHOLE_DOLLAR, rounding=ROUND_HALF_UP)
+    if price < MINIMUM_PRICE:
+        row.error = f"The price would be {price:.2f}; the lowest allowed is {MINIMUM_PRICE}."
+        return row
+    row.packages = [PricedPackage(package, package.price, price) for package in packages]
     return row
 
 
@@ -652,12 +579,11 @@ def _publish_one(
                 raise _NotPublished(publish_error)
             product.status = Product.Status.PUBLISHED
             product.pending_update = False
-            update_fields = ["status", "pending_update", "updated_at"]
-            # A single zip has no All variations line, so it keeps its discount as it is.
-            if not is_single_zip(product.files.all()):
-                product.bundle_discount_percent = pricing_input.bundle_discount
-                update_fields.append("bundle_discount_percent")
-            product.save(update_fields=update_fields)
+            # All variations is not offered from this page: a discount of 0 turns it off.
+            product.bundle_discount_percent = NO_BUNDLE_DISCOUNT
+            product.save(
+                update_fields=["status", "pending_update", "bundle_discount_percent", "updated_at"]
+            )
     except _NotPublished as exc:
         reason = str(exc)
     return _result(product_id, product, reason)

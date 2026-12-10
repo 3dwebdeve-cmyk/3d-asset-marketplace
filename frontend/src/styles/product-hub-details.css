@@ -2715,6 +2715,7 @@ body:has(.product-purchase-dialog[open]) {
 .product-hub-detail .product-detail-gallery .product-detail-stage > .product-detail-stage__viewer,
 .product-hub-detail .product-detail-gallery .product-detail-stage > .product-detail-stage__spin,
 .product-hub-detail .product-detail-gallery .product-detail-stage > .product-detail-stage__empty,
+.product-hub-detail .product-detail-gallery .product-detail-stage > .product-detail-stage__customise,
 .product-hub-detail .product-detail-gallery .product-detail-stage > .product-detail-stage__main {
   position: absolute;
   inset: 0;

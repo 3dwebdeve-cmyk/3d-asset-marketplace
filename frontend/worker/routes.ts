@@ -25,6 +25,7 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/Products',
   '/products/:slug',
   '/Products/:slug',
+  '/products/:slug/customise',
   '/3d-models',
   '/free-3d-models', // Legacy route redirects to the unified catalog.
   '/3d-models/:categorySlug',
@@ -33,6 +34,7 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/Plugins',
   '/plugins/:slug',
   '/Plugins/:slug',
+  '/plugins/:slug/customise',
   '/register',
   '/login',
   '/admin/*',
