@@ -58,13 +58,12 @@
   box-shadow: 0 4px 20px rgb(16 35 70 / 6%);
 }
 
+/* The picture keeps its own shape: a wide render gets a wide frame, with no empty bands. */
 .customise-enquiry__image {
   display: block;
   width: 100%;
-  aspect-ratio: 1;
-  object-fit: contain;
+  height: auto;
   border-radius: 12px;
-  background: #e9ebef;
 }
 
 .customise-enquiry__name {
