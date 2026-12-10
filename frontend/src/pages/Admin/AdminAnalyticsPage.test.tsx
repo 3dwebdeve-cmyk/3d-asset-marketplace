@@ -174,7 +174,7 @@ describe('AdminAnalyticsPage', () => {
       expect(screen.getByText(/could not load analytics/i)).toBeInTheDocument()
     })
 
-    await user.click(screen.getByRole('button', { name: /retry/i }))
+    await user.click(screen.getByRole('button', { name: /try again/i }))
 
     await waitFor(() => {
       expect(screen.getByText('From 2 paid orders')).toBeInTheDocument()

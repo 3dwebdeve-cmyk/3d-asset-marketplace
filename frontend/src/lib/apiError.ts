@@ -1,6 +1,7 @@
 import { isAxiosError } from 'axios'
 
 import type { ApiErrorResponse } from '../types/auth'
+import { explainError } from './explainError'
 
 export function isHttpNotFound(error: unknown): boolean {
   return isAxiosError(error) && error.response?.status === 404
@@ -41,8 +42,21 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
     return fallback
   }
 
-  const status = error.response?.status
-  const data = error.response?.data as unknown
+  // No answer at all: say why (offline, server unreachable, too slow), not the caller's guess.
+  if (!error.response) {
+    return explainError(error).message
+  }
+
+  const status = error.response.status
+  const data = error.response.data as unknown
+
+  // A failed server answer brings the code the error was filed under: give it to the visitor.
+  const { reference } = explainError(error)
+  if (status >= 500 && reference) {
+    const detail = data && typeof data === 'object' ? (data as ApiErrorResponse).detail : undefined
+    const message = typeof detail === 'string' && detail.trim() ? detail.trim() : fallback
+    return `${message} Reference: ${reference}.`
+  }
 
   if (!data) {
     if (status === 429) {
@@ -53,12 +67,7 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
 
   // Django DEBUG HTML (or other non-JSON bodies) must not be treated as field maps.
   if (typeof data === 'string') {
-    if (status === 404) {
-      return 'Service endpoint not found. Please restart the backend and try again.'
-    }
-    if (status === 500) {
-      return fallback
-    }
+    // Technical text for developers ("restart the backend") never reaches a visitor.
     return fallback
   }
 

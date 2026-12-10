@@ -298,7 +298,22 @@ button.home-page__cta--secondary {
 }
 
 .ui-state__action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-top: 0.75rem;
+}
+
+.ui-state__reference {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-body);
+}
+
+.ui-state__reference code {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  user-select: all;
 }
 
 .ui-state-page {

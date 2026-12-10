@@ -20,7 +20,7 @@ import { ErrorState } from '../../components/ui/ErrorState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
-import { getApiErrorMessage, isHttpNotFound, isHttpTooManyRequests, TOO_MANY_REQUESTS_MESSAGE } from '../../lib/apiError'
+import { getApiErrorMessage, isHttpNotFound } from '../../lib/apiError'
 import { toast } from '../../lib/toast'
 import { sortedPackages } from '../../lib/packages'
 import { PRODUCT_ARCHIVE_CONFIRMATION, PRODUCT_ARCHIVE_SUCCESS } from '../../lib/productArchive'
@@ -341,13 +341,9 @@ export function AdminProductDetailPage() {
           <Spinner label="Loading product..." />
         ) : productQuery.isError ? (
           <ErrorState
-            title={isHttpTooManyRequests(productQuery.error) ? 'Please wait a moment' : 'Product not found'}
-            description={isHttpTooManyRequests(productQuery.error) ? TOO_MANY_REQUESTS_MESSAGE : 'This product could not be loaded.'}
-            action={
-              <Button variant="secondary" onClick={() => productQuery.refetch()}>
-                Retry
-              </Button>
-            }
+            title="Could not load this product"
+            error={productQuery.error}
+            onRetry={() => void productQuery.refetch()}
           />
         ) : product ? (
           <>

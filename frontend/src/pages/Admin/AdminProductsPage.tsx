@@ -20,7 +20,7 @@ import { ErrorState } from '../../components/ui/ErrorState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
-import { getApiErrorMessage, isHttpTooManyRequests, TOO_MANY_REQUESTS_MESSAGE } from '../../lib/apiError'
+import { getApiErrorMessage } from '../../lib/apiError'
 import { toast } from '../../lib/toast'
 import {
   PRODUCT_ARCHIVE_CONFIRMATION,
@@ -511,14 +511,8 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
         ) : productsQuery.isError ? (
           <ErrorState
             title="Could not load products"
-            description={isHttpTooManyRequests(productsQuery.error)
-              ? TOO_MANY_REQUESTS_MESSAGE
-              : 'Administrator product list could not be loaded.'}
-            action={
-              <Button variant="secondary" onClick={() => productsQuery.refetch()}>
-                Retry
-              </Button>
-            }
+            error={productsQuery.error}
+            onRetry={() => void productsQuery.refetch()}
           />
         ) : (
           <div className="admin-table-wrap products-table-panel">

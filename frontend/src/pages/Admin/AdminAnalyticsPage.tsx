@@ -9,7 +9,6 @@ import '../../styles/admin-analytics.css'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Input } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
-import { getApiErrorMessage } from '../../lib/apiError'
 import type { AdminAnalyticsFunnelStep, AdminAnalyticsTopItem } from '../../types/analytics'
 import { formatMoney } from '../../lib/format'
 
@@ -186,15 +185,8 @@ export function AdminAnalyticsPage() {
         ) : analyticsQuery.isError ? (
           <ErrorState
             title="Could not load analytics"
-            description={getApiErrorMessage(
-              analyticsQuery.error,
-              'Administrator analytics could not be loaded.',
-            )}
-            action={
-              <Button variant="secondary" onClick={() => analyticsQuery.refetch()}>
-                Retry
-              </Button>
-            }
+            error={analyticsQuery.error}
+            onRetry={() => void analyticsQuery.refetch()}
           />
         ) : data ? (
           <>

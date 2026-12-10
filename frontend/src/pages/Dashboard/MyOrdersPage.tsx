@@ -104,7 +104,7 @@ export function MyOrdersPage() {
         <section className="dash-list-page__card">
           <ErrorState
             title="Could not load your orders"
-            description="Your orders could not be loaded. Please try again."
+            error={ordersQuery.error}
             action={
               <Button
                 variant="secondary"

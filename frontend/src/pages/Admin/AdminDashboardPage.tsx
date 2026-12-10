@@ -85,7 +85,7 @@ export function AdminDashboardPage() {
       ) : statsQuery.isError ? (
         <ErrorState
           title="Could not load dashboard stats"
-          description="The server did not return marketplace overview data."
+          error={statsQuery.error}
           action={
             <Button
               variant="secondary"

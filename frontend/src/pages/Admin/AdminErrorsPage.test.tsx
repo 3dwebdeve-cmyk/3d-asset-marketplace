@@ -11,6 +11,7 @@ vi.mock('../../api/monitoringApi', () => ({
   listSiteErrors: vi.fn(),
   getSiteError: vi.fn(),
   setSiteErrorStatus: vi.fn(),
+  findSiteErrorsByReference: vi.fn(),
 }))
 
 const error = {
@@ -66,11 +67,32 @@ describe('AdminErrorsPage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText("KeyError: 'price'")
+    vi.mocked(monitoringApi.listSiteErrors).mockResolvedValue([{ ...error, resolved_at: '2026-11-30T12:00:00Z' }])
 
     await user.selectOptions(screen.getByLabelText('Show errors'), 'fixed')
 
     expect(monitoringApi.listSiteErrors).toHaveBeenLastCalledWith('fixed')
     await user.click(await screen.findByRole('button', { name: 'Reopen' }))
     expect(monitoringApi.setSiteErrorStatus).toHaveBeenCalledWith(7, 'reopen')
+  })
+
+  it('finds the errors behind a reference code a visitor sent', async () => {
+    const user = userEvent.setup()
+    vi.mocked(monitoringApi.findSiteErrorsByReference).mockResolvedValue([
+      { ...error, id: 9, title: 'TypeError: x is undefined', source: 'browser', resolved_at: '2026-11-30T12:00:00Z' },
+    ])
+    renderPage()
+    await screen.findByText("KeyError: 'price'")
+
+    await user.type(screen.getByLabelText('Find by reference'), ' e-7k3qa9 ')
+    await user.click(screen.getByRole('button', { name: 'Find by reference' }))
+
+    expect(await screen.findByText('TypeError: x is undefined')).toBeInTheDocument()
+    expect(monitoringApi.findSiteErrorsByReference).toHaveBeenCalledWith('E-7K3QA9')
+    expect(screen.getByText(/Errors filed under E-7K3QA9/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reopen' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Show all' }))
+    expect(await screen.findByText("KeyError: 'price'")).toBeInTheDocument()
   })
 })

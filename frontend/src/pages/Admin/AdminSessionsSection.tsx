@@ -77,12 +77,8 @@ export function AdminSessionsSection() {
       {sessionsQuery.isError ? (
         <ErrorState
           title="Could not load signed-in browsers"
-          description={getApiErrorMessage(sessionsQuery.error, 'Please try again.')}
-          action={
-            <Button variant="secondary" onClick={() => void sessionsQuery.refetch()}>
-              Try again
-            </Button>
-          }
+          error={sessionsQuery.error}
+          onRetry={() => void sessionsQuery.refetch()}
         />
       ) : null}
 

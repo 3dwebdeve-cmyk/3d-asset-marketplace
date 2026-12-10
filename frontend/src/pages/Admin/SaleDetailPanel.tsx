@@ -225,7 +225,7 @@ export function SaleDetailPanel({
     return (
       <ErrorState
         title="Could not load the sale"
-        description="It may have been removed."
+        error={saleQuery.error}
         action={<Button variant="secondary" onClick={onClose}>Back to sales</Button>}
       />
     )

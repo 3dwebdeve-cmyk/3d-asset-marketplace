@@ -347,7 +347,7 @@ describe('PluginDetailsPage', () => {
     renderPluginDetails()
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /failed to load plugin/i })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: /could not load this plugin/i })).toBeInTheDocument()
     })
 
     vi.mocked(pluginsApi.getPublicPlugin).mockResolvedValue(sampleDetail)

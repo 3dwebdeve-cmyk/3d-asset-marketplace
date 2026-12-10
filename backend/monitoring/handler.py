@@ -41,6 +41,7 @@ class ErrorTrackingHandler(logging.Handler):
         _busy.active = True
         try:
             from monitoring.capture import capture
+            from monitoring.reference import current_reference, mark_reference_recorded
 
             message = record.getMessage()
             details = message
@@ -53,7 +54,11 @@ class ErrorTrackingHandler(logging.Handler):
                         alert=False)
                 return
             location = _code_location(record)
-            capture("backend", message, location=location, details=details, group_by=location)
+            # During a request, the code its failed answer will show (monitoring/reference.py).
+            reference = current_reference()
+            if capture("backend", message, location=location, details=details, group_by=location,
+                       reference=reference) and reference:
+                mark_reference_recorded()
         except Exception:  # noqa: BLE001 - logging must never raise
             pass
         finally:

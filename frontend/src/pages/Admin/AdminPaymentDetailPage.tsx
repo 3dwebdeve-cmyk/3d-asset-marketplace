@@ -5,7 +5,7 @@ import { getAdminPayment } from '../../api/paymentsApi'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Spinner } from '../../components/ui/Spinner'
-import { getApiErrorMessage, isHttpNotFound } from '../../lib/apiError'
+import { isHttpNotFound } from '../../lib/apiError'
 import {
   PAYMENT_STATUS_LABELS,
   type PaymentStatus,
@@ -39,10 +39,7 @@ export function AdminPaymentDetailPage() {
       <main className="dashboard-page">
         <ErrorState
           title="Could not load payment"
-          description={getApiErrorMessage(
-            paymentQuery.error,
-            'This payment could not be loaded or does not exist.',
-          )}
+          error={paymentQuery.error}
           action={
             <div className="dashboard-card__actions">
               <Button variant="secondary" onClick={() => paymentQuery.refetch()}>

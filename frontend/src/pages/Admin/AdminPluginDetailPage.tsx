@@ -161,11 +161,8 @@ export function AdminPluginDetailPage() {
         {pluginQuery.isLoading ? <Spinner label="Loading plugin..." /> : pluginQuery.isError ? (
           <ErrorState
             title="Could not load plugin"
-            description={getApiErrorMessage(
-              pluginQuery.error,
-              'This plugin could not be loaded.',
-            )}
-            action={<Button variant="secondary" onClick={() => pluginQuery.refetch()}>Retry</Button>}
+            error={pluginQuery.error}
+            onRetry={() => void pluginQuery.refetch()}
           />
         ) : plugin && formReady ? (
           <>

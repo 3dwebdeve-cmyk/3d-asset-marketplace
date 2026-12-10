@@ -1,7 +1,6 @@
 import { CATEGORIES_SEO } from '../../lib/seoPages'
 import { useMemo } from 'react'
 import { CategoryTile } from '../../components/CategoryTile'
-import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Spinner } from '../../components/ui/Spinner'
 import { useAllCategories } from '../../hooks/useAllCategories'
@@ -64,8 +63,8 @@ export function AllCategoriesPage() {
       ) : categoriesQuery.isError ? (
         <ErrorState
           title="Could not load categories"
-          description="Please try loading the categories again."
-          action={<Button onClick={() => categoriesQuery.refetch()}>Try again</Button>}
+          error={categoriesQuery.error}
+          onRetry={() => void categoriesQuery.refetch()}
         />
       ) : categories.length === 0 ? (
         <p className="all-categories-page__empty" role="status">

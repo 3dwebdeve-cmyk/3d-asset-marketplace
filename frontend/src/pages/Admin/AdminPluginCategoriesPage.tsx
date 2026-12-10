@@ -157,8 +157,8 @@ export function AdminPluginCategoriesPage() {
           categoriesQuery.isError ? (
             <ErrorState
               title="Could not load plugin categories"
-              description="Administrator plugin category list could not be loaded."
-              action={<Button variant="secondary" onClick={() => categoriesQuery.refetch()}>Retry</Button>}
+              error={categoriesQuery.error}
+              onRetry={() => void categoriesQuery.refetch()}
             />
           ) : (
             <>

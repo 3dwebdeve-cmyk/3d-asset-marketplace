@@ -42,7 +42,9 @@ describe('ErrorBoundary', () => {
     )
 
     expect(screen.getByRole('alert')).toBeInTheDocument()
-    expect(screen.getByText('Something went wrong')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'This page hit a problem' })).toBeInTheDocument()
+    expect(screen.getByText("This page hit a problem on our side. We've been told about it.")).toBeInTheDocument()
+    expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
     expect(captureReactException).toHaveBeenCalled()
   })
@@ -88,7 +90,7 @@ describe('ErrorBoundary', () => {
         <SometimesBoom />
       </ErrorBoundary>,
     )
-    expect(screen.getByText('An unexpected error occurred while loading this page.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'This page hit a problem' })).toBeInTheDocument()
 
     shouldThrow = false
     rerender(
@@ -99,7 +101,7 @@ describe('ErrorBoundary', () => {
     expect(screen.getByText('Other page')).toBeInTheDocument()
   })
 
-  it('reloads the page on Try again when a page file failed to load', () => {
+  it('asks for a reload when a page file failed to load after a deploy', () => {
     const reloadPage = vi.fn()
     function MissingFile(): never {
       throw new TypeError('Failed to fetch dynamically imported module: https://example.com/assets/Page-abc.js')
@@ -110,7 +112,8 @@ describe('ErrorBoundary', () => {
         <MissingFile />
       </ErrorBoundary>,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(screen.getByText('The site was updated. Reload to continue.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
 
     // Re-rendering would only throw the same remembered failure; a reload fetches the file again.
     expect(reloadPage).toHaveBeenCalledTimes(1)

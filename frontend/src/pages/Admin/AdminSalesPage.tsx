@@ -75,8 +75,8 @@ export function AdminSalesPage() {
               {salesQuery.isLoading ? <Spinner label="Loading sales..." /> : salesQuery.isError ? (
                 <ErrorState
                   title="Could not load the sales"
-                  description="Try again."
-                  action={<Button variant="secondary" onClick={() => salesQuery.refetch()}>Retry</Button>}
+                  error={salesQuery.error}
+                  onRetry={() => void salesQuery.refetch()}
                 />
               ) : sales.length === 0 ? (
                 <p className="home-page__subtitle">No sales yet. Use New sale to make the first one.</p>

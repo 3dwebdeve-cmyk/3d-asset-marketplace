@@ -51,12 +51,8 @@ export function AdminSecurityPage() {
         {statusQuery.isError ? (
           <ErrorState
             title="Could not load security status"
-            description={getApiErrorMessage(statusQuery.error, 'Please try again.')}
-            action={
-              <Button variant="secondary" onClick={() => void statusQuery.refetch()}>
-                Try again
-              </Button>
-            }
+            error={statusQuery.error}
+            onRetry={() => void statusQuery.refetch()}
           />
         ) : null}
 

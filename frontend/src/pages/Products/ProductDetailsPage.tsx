@@ -5,7 +5,6 @@ import { Link, useParams } from 'react-router-dom'
 import { getPublicProduct, listPublicProducts } from '../../api/productsApi'
 import { RatingDisplay } from '../../components/reviews/RatingDisplay'
 import { ReviewsSection } from '../../components/reviews/ReviewsSection'
-import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { WishlistToggle } from '../../components/wishlist/WishlistToggle'
 import type { ModelViewerProps } from '../../components/viewer/ModelViewer'
@@ -17,7 +16,7 @@ import {
 import { initialDataTime, initialProduct, initialRelated } from '../../lib/initialData'
 import { licenseLabel, productBreadcrumbs, productPriceSummary } from '../../lib/productPage'
 import { productFormats } from '../../lib/productSpecifications'
-import { getApiErrorMessage, isHttpNotFound } from '../../lib/apiError'
+import { isHttpNotFound } from '../../lib/apiError'
 import { formatMoney } from '../../lib/format'
 import { LICENSE_PATH } from '../../lib/legalDocuments'
 import { discountPercent, formatSaleEnd } from '../../lib/pricing'
@@ -468,16 +467,9 @@ export function ProductDetailsPage() {
         <ProductDetailSkeleton />
       ) : productQuery.isError || !productQuery.data ? (
         <ErrorState
-          title="Failed to load product"
-          description={getApiErrorMessage(
-            productQuery.error,
-            'We could not load this product. Please try again.',
-          )}
-          action={
-            <Button variant="secondary" onClick={() => productQuery.refetch()}>
-              Try again
-            </Button>
-          }
+          title="Could not load this model"
+          error={productQuery.error}
+          onRetry={() => void productQuery.refetch()}
         />
       ) : (
         <ProductDetailContent product={productQuery.data} />

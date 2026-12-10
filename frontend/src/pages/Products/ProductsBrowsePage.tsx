@@ -7,6 +7,7 @@ import { listPublicPlugins } from '../../api/pluginsApi'
 import { listPublicProducts } from '../../api/productsApi'
 import { CategoryTile } from '../../components/CategoryTile'
 import { MarketplaceHero } from '../../components/MarketplaceHero'
+import { ErrorState } from '../../components/ui/ErrorState'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '../../lib/seo'
 import { HOME_SEO } from '../../lib/seoPages'
@@ -370,6 +371,9 @@ export function ProductsBrowsePage() {
   const {
     data: productsData,
     isLoading,
+    isError,
+    error: productsError,
+    refetch: refetchProducts,
   } = useQuery({
     queryKey: ['public-products-browse', 'hub'],
     queryFn: () =>
@@ -385,6 +389,9 @@ export function ProductsBrowsePage() {
   const {
     data: pluginsData,
     isLoading: pluginsLoading,
+    isError: pluginsIsError,
+    error: pluginsError,
+    refetch: refetchPlugins,
   } = useQuery({
     queryKey: ['public-plugins-hub-preview'],
     queryFn: () =>
@@ -484,6 +491,12 @@ export function ProductsBrowsePage() {
                 </div>
               ))}
             </div>
+          ) : isError ? (
+            <ErrorState
+              title="Could not load 3D models"
+              error={productsError}
+              onRetry={() => void refetchProducts()}
+            />
           ) : (
             <div
               className="browse-rail browse-rail--cards browse-rail--auto"
@@ -525,6 +538,12 @@ export function ProductsBrowsePage() {
                 </div>
               ))}
             </div>
+          ) : pluginsIsError ? (
+            <ErrorState
+              title="Could not load plugins"
+              error={pluginsError}
+              onRetry={() => void refetchPlugins()}
+            />
           ) : (
             <div
               className="browse-rail browse-rail--cards browse-rail--auto"

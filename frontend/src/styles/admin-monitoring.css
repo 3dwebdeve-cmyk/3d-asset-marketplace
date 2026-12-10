@@ -40,7 +40,29 @@
 }
 
 .admin-layout .admin-errors-page .admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
   margin: 0 0 1.2rem;
+}
+
+.admin-layout .admin-errors-page .admin-filters > select.ui-input {
+  width: min(100%, 14rem);
+}
+
+/* Find the errors behind a reference code a visitor sent from an error message. */
+.admin-errors__find {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.admin-layout .admin-errors-page .admin-errors__find .ui-input {
+  width: 11rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .admin-layout .admin-errors-page .admin-filters .ui-input {

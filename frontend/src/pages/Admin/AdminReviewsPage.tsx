@@ -144,12 +144,8 @@ export function AdminReviewsPage() {
         ) : reviewsQuery.isError ? (
           <ErrorState
             title="Could not load reviews"
-            description="Something went wrong while loading reviews."
-            action={
-              <Button variant="secondary" onClick={() => reviewsQuery.refetch()}>
-                Retry
-              </Button>
-            }
+            error={reviewsQuery.error}
+            onRetry={() => void reviewsQuery.refetch()}
           />
         ) : results.length === 0 ? (
           <p className="home-page__subtitle">No reviews match these filters.</p>
