@@ -1,4 +1,6 @@
 import type { PublicProductDetail } from '../types/product'
+import { formatMoney } from './format'
+import { productGalleryImages, productPriceSummary } from './productPage'
 
 /** One spelling of the brand everywhere search engines read it. */
 export const SITE_NAME = 'AssetHive3D'
@@ -32,13 +34,18 @@ export function absoluteUrl(pathOrUrl: string, origin = getSiteUrl()): string {
   return `${origin}${value.startsWith('/') ? value : `/${value}`}`
 }
 
-/** Collapse whitespace and cut at a word boundary so a snippet never ends mid-word. */
+/**
+ * Collapse whitespace and cut at a word boundary so a snippet never ends mid-word. No "…" is
+ * added: search results add their own when they shorten a snippet.
+ */
 export function truncateText(text: string, limit: number): string {
   const clean = text.replace(/\s+/g, ' ').trim()
   if (clean.length <= limit) return clean
-  const cut = clean.slice(0, limit - 1)
+  // One character more, so a word that ends exactly at the limit is kept whole.
+  const cut = clean.slice(0, limit + 1)
   const lastSpace = cut.lastIndexOf(' ')
-  return `${(lastSpace > limit * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.-]+$/, '')}…`
+  const kept = lastSpace > limit * 0.6 ? cut.slice(0, lastSpace) : clean.slice(0, limit)
+  return kept.replace(/[\s,;:(–-]+$/, '')
 }
 
 /** Remove markup a description might carry, so structured data stays plain text. */
@@ -51,43 +58,76 @@ export function buildPageTitle(pageTitle: string): string {
   return `${truncateText(pageTitle, TITLE_LIMIT + 6 - suffix.length)}${suffix}`
 }
 
-export function buildProductTitle(name: string, categoryName?: string): string {
-  const withCategory = categoryName ? `${name} – ${categoryName} 3D Model | ${SITE_NAME}` : ''
-  if (withCategory && withCategory.length <= TITLE_LIMIT + 6) return withCategory
-  return `${truncateText(name, TITLE_LIMIT - SITE_NAME.length - 12)} 3D Model | ${SITE_NAME}`
+// A long title may run past the visible length; results then cut the brand at the end, never the
+// product. Longer than this, the formats are left out, then the category.
+const PRODUCT_TITLE_LIMIT = 80
+
+/** "{Name} – {Category} 3D Model ({Formats}) | AssetHive3D", shortened step by step to fit.
+ * The product's name is always kept whole. */
+export function buildProductTitle(name: string, categoryName?: string, formats: readonly string[] = []): string {
+  const withCategory = categoryName ? `${name} – ${categoryName} 3D Model` : ''
+  const candidates = [
+    withCategory && formats.length ? `${withCategory} (${formats.join(', ')}) | ${SITE_NAME}` : '',
+    withCategory ? `${withCategory} | ${SITE_NAME}` : '',
+  ]
+  return candidates.find((title) => title && title.length <= PRODUCT_TITLE_LIMIT) ?? `${name} 3D Model | ${SITE_NAME}`
 }
 
-export interface ProductDescriptionExtras {
-  isFree?: boolean
-  categoryName?: string
-  polygonCount?: number | null
-  licenseType?: string
+/** The product facts a meta description is built from. */
+export interface ProductDescriptionInput {
+  name: string
+  short_description?: string
+  description?: string
+  software_used?: string
+  formats: readonly string[]
+  pbr_ready?: boolean
+  polygon_count?: number | null
+  license_type?: string
+  isFree: boolean
+  /** The headline price ("1.00"); with isFrom it is the cheapest package. */
+  price: string
+  currency: string
+  isFrom: boolean
 }
 
 /**
- * Meta description for a product. A hand-written short description wins; otherwise one is
- * assembled only from facts the product actually has, never from guesses.
+ * Meta description for a product, 160 characters at most and cut at a word, never with "…":
+ * "{Name} 3D model for {Software}. Formats: {Formats}. PBR materials, N polygons. Standard
+ * license, from $X." followed by as much of the written description as fits. Every part comes
+ * from the product's own data; a fact it lacks is left out, never guessed.
  */
-export function buildProductDescription(
-  name: string,
-  shortDescription: string,
-  extras: ProductDescriptionExtras = {},
-): string {
-  const written = plainText(shortDescription)
-  if (written) return truncateText(written, DESCRIPTION_LIMIT)
-  const facts = [
-    extras.categoryName ? `${extras.categoryName} 3D model` : '3D model',
-    extras.polygonCount ? `${extras.polygonCount.toLocaleString('en-US')} polygons` : '',
+export function buildProductDescription(input: ProductDescriptionInput): string {
+  const software = input.software_used?.trim()
+  const traits = [
+    input.pbr_ready ? 'PBR materials' : '',
+    typeof input.polygon_count === 'number' && input.polygon_count > 0
+      ? `${input.polygon_count.toLocaleString('en-US')} polygons`
+      : '',
   ].filter(Boolean)
-  const license = extras.licenseType ? ` ${capitalize(extras.licenseType)} license.` : ''
-  return truncateText(
-    `${name}: ${facts.join(', ')}. ${extras.isFree ? 'Preview in 3D and download for free.' : 'Preview in 3D, secure checkout and instant download.'}${license}`,
-    DESCRIPTION_LIMIT,
-  )
+  const license = `${licenseName(input.license_type)} license`
+  const price = input.isFree
+    ? `${license}, free download.`
+    : `${license}, ${input.isFrom ? 'from ' : ''}${formatMoney(input.price, input.currency)}.`
+  // "Drone 3D 3D model" reads badly: a name that already says 3D keeps its own wording.
+  const subject = /\b3d(\s+models?)?$/i.test(input.name.trim()) ? input.name.trim() : `${input.name} 3D model`
+  const facts = [
+    `${subject}${software ? ` for ${software}` : ''}.`,
+    input.formats.length ? `Formats: ${input.formats.join(', ')}.` : '',
+    traits.length ? `${traits.join(', ')}.` : '',
+    price,
+  ].filter(Boolean).join(' ')
+  const written = plainText(input.short_description || input.description || '')
+  if (written) {
+    return truncateText(`${facts} ${written}`, DESCRIPTION_LIMIT)
+  }
+  // Nothing written by hand: close with what every purchase gets, so the snippet is not cut short.
+  const closed = `${facts} Secure checkout and instant download.`
+  return truncateText(!input.isFree && closed.length <= DESCRIPTION_LIMIT ? closed : facts, DESCRIPTION_LIMIT)
 }
 
-function capitalize(value: string): string {
-  return value.charAt(0).toUpperCase() + value.slice(1)
+function licenseName(value: string | undefined): string {
+  const license = value?.trim() || 'standard'
+  return license.charAt(0).toUpperCase() + license.slice(1)
 }
 
 export interface BreadcrumbItem {
@@ -95,7 +135,7 @@ export interface BreadcrumbItem {
   path: string
 }
 
-export function buildBreadcrumbJsonLd(items: readonly BreadcrumbItem[]): Record<string, unknown> {
+export function buildBreadcrumbJsonLd(items: readonly BreadcrumbItem[], origin = getSiteUrl()): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -103,7 +143,7 @@ export function buildBreadcrumbJsonLd(items: readonly BreadcrumbItem[]): Record<
       '@type': 'ListItem',
       position: index + 1,
       name: item.name,
-      item: absoluteUrl(item.path),
+      item: absoluteUrl(item.path, origin),
     })),
   }
 }
@@ -132,6 +172,8 @@ export function buildWebSiteJsonLd(origin = getSiteUrl()): Record<string, unknow
 export function buildItemListJsonLd(
   name: string,
   items: readonly { name: string; path: string }[],
+  origin = getSiteUrl(),
+  firstPosition = 1,
 ): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
@@ -139,42 +181,84 @@ export function buildItemListJsonLd(
     name,
     itemListElement: items.map((item, index) => ({
       '@type': 'ListItem',
-      position: index + 1,
-      url: absoluteUrl(item.path),
+      position: firstPosition + index,
+      url: absoluteUrl(item.path, origin),
       name: item.name,
     })),
   }
 }
 
+/** schema.org CollectionPage for a catalog, category or category index page. */
+export function buildCollectionPageJsonLd(
+  name: string,
+  description: string,
+  path: string,
+  origin = getSiteUrl(),
+): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name,
+    description,
+    url: absoluteUrl(path, origin),
+    isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: origin },
+  }
+}
+
+// The whole description, as the page shows it; only a runaway text is shortened.
+const JSON_LD_DESCRIPTION_LIMIT = 5000
+
 /**
- * schema.org Product with an Offer, so a result can show the price. Only real values go in:
- * ratings appear only when there are reviews, and nothing is added that the page does not show.
+ * schema.org Product with its offer, so a result can show the price. Only real values go in, all
+ * of them visible on the page: the price block (one Offer, or an AggregateOffer from the
+ * cheapest to the dearest package), the gallery images, the full description and the Model ID.
+ * Ratings appear only when there are reviews.
  */
 export function buildProductJsonLd(product: PublicProductDetail, path: string, origin = getSiteUrl()): Record<string, unknown> {
   const url = absoluteUrl(path, origin)
-  const images = [product.thumbnail, ...(product.images ?? []).map((image) => image.image_url)]
+  const images = [
+    ...productGalleryImages(product.name, product.thumbnail, product.images ?? []).map((image) => image.src),
+    product.thumbnail,
+  ]
     .filter(Boolean)
     .map((image) => absoluteUrl(image, origin))
-  const price = Number(product.discount_price ?? product.price)
+  const prices = productPriceSummary(product)
   const rating = Number(product.average_rating)
   const data: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    description: truncateText(plainText(product.short_description || product.description || product.name), 500),
+    description: truncateText(plainText(product.description || product.short_description || product.name), JSON_LD_DESCRIPTION_LIMIT),
     url,
+    sku: product.sku || product.id,
+    productID: product.id,
     category: product.category.name,
     brand: { '@type': 'Brand', name: SITE_NAME },
   }
   if (images.length > 0) data.image = [...new Set(images)]
-  if (Number.isFinite(price) && price >= 0) {
-    data.offers = {
-      '@type': 'Offer',
-      url,
-      priceCurrency: product.currency,
-      price: price.toFixed(2),
-      availability: 'https://schema.org/InStock',
-    }
+  const low = Number(prices.current)
+  const high = Number(prices.highest)
+  const seller = { '@type': 'Organization', name: SITE_NAME, url: origin }
+  if (Number.isFinite(low) && low >= 0) {
+    data.offers = prices.isFrom && high > low
+      ? {
+        '@type': 'AggregateOffer',
+        url,
+        priceCurrency: product.currency,
+        lowPrice: low.toFixed(2),
+        highPrice: high.toFixed(2),
+        offerCount: product.packages.length,
+        availability: 'https://schema.org/InStock',
+        seller,
+      }
+      : {
+        '@type': 'Offer',
+        url,
+        priceCurrency: product.currency,
+        price: low.toFixed(2),
+        availability: 'https://schema.org/InStock',
+        seller,
+      }
   }
   if (product.review_count > 0 && Number.isFinite(rating) && rating > 0) {
     data.aggregateRating = {

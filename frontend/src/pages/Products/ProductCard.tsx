@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { WishlistToggle } from '../../components/wishlist/WishlistToggle'
 import { discountPercent } from '../../lib/pricing'
+import { productCardImageAlt, productCardPrice } from '../../lib/productPage'
 import { isFreeProduct } from '../../types/product'
 import type { PublicProduct } from '../../types/product'
 
@@ -25,10 +26,8 @@ export function ProductCard({ product }: ProductCardProps) {
   const salePercent =
     hasDiscount && product.discount_price ? discountPercent(product.price, product.discount_price) : null
 
-  const displayPrice = hasDiscount
-    ? Number(product.discount_price)
-    : Number(product.price)
-  const formattedPrice = isFree ? 'Free' : formatCardPrice(displayPrice)
+  // The same text the first HTML response shows (worker/catalogSeo.ts).
+  const formattedPrice = productCardPrice(product)
   const formattedOriginal = formatCardPrice(Number(product.price))
   const detailPath = `/products/${product.slug}`
 
@@ -39,7 +38,7 @@ export function ProductCard({ product }: ProductCardProps) {
           {product.thumbnail && !imgError ? (
             <img
               src={product.thumbnail}
-              alt={`${product.name} 3D model preview`}
+              alt={productCardImageAlt(product.name)}
               width={640}
               height={400}
               className="product-card__image"

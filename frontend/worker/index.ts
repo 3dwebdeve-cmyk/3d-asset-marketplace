@@ -6,14 +6,19 @@ import {
   getStaticPageSeo,
   isLikelyAssetPath,
   normalizePath,
+  pageHeadingFromTitle,
   renderSeoHead,
   escapeHtml,
   SLUG_PATTERN,
   type PageSeo,
 } from './seo'
-import type { PublicPluginDetail } from '../src/types/plugin'
-import type { PublicProductDetail } from '../src/types/product'
-import { buildCategoryTitle, categoryPath, getCategorySeo } from '../src/lib/categorySeo'
+import type { PublicPlugin, PublicPluginDetail } from '../src/types/plugin'
+import type { PaginatedPublicProducts, PublicProductDetail } from '../src/types/product'
+import type { CategoryPublic } from '../src/types/category'
+import { NOINDEX_CATEGORY_SLUGS, buildCategoryTitle, categoryPath, getCategorySeo } from '../src/lib/categorySeo'
+import { buildBreadcrumbJsonLd, buildCollectionPageJsonLd, buildItemListJsonLd } from '../src/lib/seo'
+import { productCardPrice } from '../src/lib/productPage'
+import { publicImageUrl } from './productPage'
 import { heroPreloadLink } from '../src/lib/heroBanners'
 import {
   conditionalResponse,
@@ -54,6 +59,29 @@ export interface WorkerContext {
 const DETAIL_ROUTE = /^\/(products|plugins)\/([^/]+)$/i
 const DETAIL_TIMEOUT_MS = 4000
 const CATALOG_CACHE_TTL_SECONDS = 300
+// The similar models a product page asks for (ProductDetailsPage RELATED_PAGE_SIZE).
+const RELATED_PAGE_SIZE = 13
+const PLUGIN_HUB_SIZE = 24
+
+/** One schema.org entity, wrapped as a @graph so more can be added beside it. */
+function graphEntity(entity: Record<string, unknown>): Record<string, unknown> {
+  return { '@graph': [withoutContext(entity)] }
+}
+
+function withoutContext(entity: Record<string, unknown>): Record<string, unknown> {
+  const { '@context': _context, ...rest } = entity
+  return rest
+}
+
+/** Plugins as crawlable links: picture, name and price. */
+function pluginLinksHtml(plugins: readonly PublicPlugin[], origin: string): string {
+  return `<section aria-label="Plugins"><h2>Plugins</h2><ul class="site-page-summary__cards">${plugins.map((plugin) => {
+    const image = publicImageUrl(plugin.thumbnail, origin)
+    const picture = image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(`${plugin.name} plugin`)}" loading="lazy" decoding="async" />` : ''
+    const price = typeof plugin.price === 'string' ? `<p>${escapeHtml(productCardPrice(plugin))}</p>` : ''
+    return `<li><a href="/plugins/${encodeURIComponent(plugin.slug)}">${picture}${escapeHtml(plugin.name)}</a>${price}</li>`
+  }).join('')}</ul></section>`
+}
 
 // Same security headers nginx sends for the SPA (frontend/nginx.conf). The Worker
 // serves static assets directly, so without these the Cloudflare deploy has no CSP.
@@ -177,6 +205,7 @@ function optionalBackendOrigin(value: string | undefined): URL | undefined {
 type CatalogFetchResult =
   | { kind: 'ok'; body: unknown }
   | { kind: 'missing' }
+  | { kind: 'moved'; slug: string }
   | { kind: 'unavailable' }
 
 /** Reads a public catalog endpoint. Failures are reported, never thrown, so pages still render. */
@@ -191,6 +220,9 @@ async function fetchCatalogJson(url: URL, env: WorkerEnv): Promise<CatalogFetchR
     response = await fetch(url, {
       headers,
       signal: AbortSignal.timeout(DETAIL_TIMEOUT_MS),
+      // An old product address answers 301 (backend ProductDetailView); the page itself must
+      // redirect, so the move is read here instead of followed.
+      redirect: 'manual',
       cf: { cacheTtl: CATALOG_CACHE_TTL_SECONDS, cacheEverything: true },
     } as RequestInit)
   } catch {
@@ -200,6 +232,14 @@ async function fetchCatalogJson(url: URL, env: WorkerEnv): Promise<CatalogFetchR
   if (!response) return { kind: 'unavailable' }
   if (response.status === 404) {
     return { kind: 'missing' }
+  }
+  if (response.status === 301 || response.status === 308) {
+    // Only a slug is taken from the answer, and only one a product can have.
+    const target = /^\/api\/v1\/(?:products|plugins)\/([^/]+)\/$/.exec(
+      new URL(response.headers.get('Location') ?? '', url).pathname,
+    )?.[1]
+    const slug = target ? decodeURIComponent(target) : ''
+    return SLUG_PATTERN.test(slug) ? { kind: 'moved', slug } : { kind: 'unavailable' }
   }
   if (!response.ok) {
     return { kind: 'unavailable' }
@@ -242,13 +282,59 @@ async function resolveDetailSeo(
   if (result.kind === 'missing') {
     return getNotFoundPageSeo(kind === 'products' ? 'Product' : 'Plugin')
   }
+  if (result.kind === 'moved') {
+    return { ...getNotFoundPageSeo('Product'), status: 301, redirectTo: `/${kind}/${encodeURIComponent(result.slug)}` }
+  }
   if (result.kind !== 'ok' || !hasCatalogShape(result.body)) {
     return undefined
   }
+  if (kind !== 'products') {
+    return getPluginPageSeo(result.body as PublicPluginDetail, siteOrigin)
+  }
 
-  return kind === 'products'
-    ? getProductPageSeo(result.body as PublicProductDetail, siteOrigin)
-    : getPluginPageSeo(result.body as PublicPluginDetail, siteOrigin)
+  const product = result.body as PublicProductDetail
+  // The similar models, asked for exactly as the page asks (ProductDetailsPage): the page then
+  // starts from this answer. Without it the page still renders, only without the list.
+  const relatedUrl = new URL('/api/v1/products/', backend)
+  relatedUrl.searchParams.set('category_id', product.category.id)
+  relatedUrl.searchParams.set('page', '1')
+  relatedUrl.searchParams.set('page_size', String(RELATED_PAGE_SIZE))
+  relatedUrl.searchParams.set('ordering', '-created_at')
+  const related = await fetchCatalogJson(relatedUrl, env)
+  const relatedListing = related.kind === 'ok' && Array.isArray((related.body as { results?: unknown } | null)?.results)
+    ? related.body as PaginatedPublicProducts
+    : null
+  return getProductPageSeo(product, siteOrigin, relatedListing)
+}
+
+/** The public categories, following the API's pages on our own origin. undefined: no answer. */
+async function fetchCategories(env: WorkerEnv, backend: URL): Promise<CategoryPublic[] | undefined> {
+  const categories: CategoryPublic[] = []
+  for (let page = 1; page <= 20; page += 1) {
+    const url = new URL('/api/v1/categories/', backend)
+    url.searchParams.set('page_size', '100')
+    url.searchParams.set('page', String(page))
+    const result = await fetchCatalogJson(url, env)
+    if (result.kind !== 'ok' || typeof result.body !== 'object' || !result.body) return undefined
+    const body = result.body as { results?: CategoryPublic[]; next?: unknown }
+    if (!Array.isArray(body.results)) return undefined
+    categories.push(...body.results.filter((item) =>
+      typeof item?.slug === 'string' && /^[a-z0-9_-]+$/i.test(item.slug) && typeof item.name === 'string'))
+    if (!body.next) return categories
+  }
+  return categories
+}
+
+/** Category links with their pictures, as crawlable HTML. */
+function categoryLinksHtml(categories: readonly CategoryPublic[], origin: string, heading: string): string {
+  const shown = categories.filter((item) => !NOINDEX_CATEGORY_SLUGS.has(item.slug))
+  if (!shown.length) return ''
+  return `<section aria-label="${escapeHtml(heading)}"><h2>${escapeHtml(heading)}</h2><ul class="site-page-summary__cards">${shown.map((item) => {
+    const copy = getCategorySeo(item.slug, item.name, item.description)
+    const image = publicImageUrl(item.image, origin)
+    const picture = image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(`${copy.h1}`)}" loading="lazy" decoding="async" />` : ''
+    return `<li><a href="${escapeHtml(categoryPath(item.slug))}">${picture}${escapeHtml(copy.h1)}</a><p>${escapeHtml(copy.intro)}</p></li>`
+  }).join('')}</ul></section>`
 }
 
 /** Head content for a page path, or undefined when the client should render its own head. */
@@ -262,7 +348,12 @@ async function resolvePageSeo(
   if (staticSeo) {
     if (path === '/3d-models') {
       staticSeo.heading = ALL_MODELS_SEO.h1
+      staticSeo.intro = ALL_MODELS_SEO.intro
       staticSeo.modelsHeading = '3D models'
+      staticSeo.structuredData = graphEntity(buildBreadcrumbJsonLd([
+        { name: 'Home', path: '/' },
+        { name: '3D Models', path: '/3d-models' },
+      ], siteOrigin))
       const backend = optionalBackendOrigin(env.BACKEND_ORIGIN)
       if (backend) {
         if (hasCatalogFilters(params)) return applyCatalogSeo(staticSeo, null, path, params, siteOrigin)
@@ -276,17 +367,44 @@ async function resolvePageSeo(
       // Only a definite count of 0 does this; if the backend cannot answer, the page stays indexable.
       const backend = optionalBackendOrigin(env.BACKEND_ORIGIN)
       if (backend) {
-        const plugins = await fetchCatalogJson(new URL('/api/v1/plugins/?page=1&page_size=1', backend), env)
-        const count = plugins.kind === 'ok' ? (plugins.body as { count?: unknown } | null)?.count : undefined
-        if (count === 0) staticSeo.robots = 'noindex, follow'
+        const plugins = await fetchCatalogJson(new URL(`/api/v1/plugins/?page=1&page_size=${PLUGIN_HUB_SIZE}`, backend), env)
+        const body = plugins.kind === 'ok' ? plugins.body as { count?: unknown; results?: unknown } | null : null
+        if (body?.count === 0) staticSeo.robots = 'noindex, follow'
+        const listed = Array.isArray(body?.results) ? (body.results as PublicPlugin[]).filter((item) =>
+          typeof item?.name === 'string' && typeof item.slug === 'string' && SLUG_PATTERN.test(item.slug)) : []
+        if (listed.length) {
+          staticSeo.extraContent = pluginLinksHtml(listed, siteOrigin)
+          staticSeo.serverRendered = true
+        }
+      }
+    }
+    if (path === '/categories') {
+      const backend = optionalBackendOrigin(env.BACKEND_ORIGIN)
+      const categories = backend ? await fetchCategories(env, backend) : undefined
+      if (categories?.length) {
+        const shown = categories.filter((item) => !NOINDEX_CATEGORY_SLUGS.has(item.slug))
+        const crumbs = [{ name: 'Home', path: '/' }, { name: 'Categories', path: '/categories' }]
+        staticSeo.extraContent = categoryLinksHtml(categories, siteOrigin, '3D model categories')
+        staticSeo.serverRendered = true
+        staticSeo.structuredData = {
+          '@graph': [
+            buildCollectionPageJsonLd(pageHeadingFromTitle(staticSeo.title), staticSeo.description, '/categories', siteOrigin),
+            buildBreadcrumbJsonLd(crumbs, siteOrigin),
+            buildItemListJsonLd('3D model categories', shown.map((item) => ({
+              name: getCategorySeo(item.slug, item.name, item.description).h1, path: categoryPath(item.slug),
+            })), siteOrigin),
+          ].map(withoutContext),
+        }
       }
     }
     if (path === '/') {
       const backend = optionalBackendOrigin(env.BACKEND_ORIGIN)
       if (backend) {
         const recent = new URL('/api/v1/products/?page=1&page_size=6&ordering=-created_at', backend)
-        const products = await fetchCatalogJson(recent, env)
+        const [products, categories] = await Promise.all([fetchCatalogJson(recent, env), fetchCategories(env, backend)])
         if (products.kind === 'ok') staticSeo.models = modelSummaries(products.body)
+        if (categories?.length) staticSeo.extraContent = categoryLinksHtml(categories, siteOrigin, 'Browse by category')
+        if (staticSeo.models?.length) staticSeo.serverRendered = true
       }
     }
     return staticSeo
@@ -297,43 +415,31 @@ async function resolvePageSeo(
     const backend = optionalBackendOrigin(env.BACKEND_ORIGIN)
     if (!backend) return undefined
     const slug = categoryMatch[1].toLowerCase()
-    // Follow pagination using our own origin, never an upstream-supplied URL.
-    for (let page = 1; page <= 20; page += 1) {
-      const url = new URL('/api/v1/categories/', backend)
-      url.searchParams.set('page_size', '100')
-      url.searchParams.set('page', String(page))
-      const result = await fetchCatalogJson(url, env)
-      if (result.kind !== 'ok' || typeof result.body !== 'object' || !result.body) return undefined
-      const body = result.body as { results?: { id: string; slug: string; name: string }[]; next?: unknown }
-      if (!Array.isArray(body.results)) return undefined
-      const category = body.results.find((item) => item.slug === slug)
-      if (category) {
-        const copy = getCategorySeo(slug, category.name)
-        const productsUrl = catalogApiUrl(backend, params, category.id)
-        const products = await fetchCatalogJson(productsUrl, env)
-        if (products.kind === 'missing' && readCatalogPage(params) > 1) return getNotFoundPageSeo('Page')
-        const listing = products.kind === 'ok' ? products.body as { results?: unknown[] } : null
-        const empty = Array.isArray(listing?.results) && listing.results.length === 0
-        return applyCatalogSeo({
-          title: buildCategoryTitle(copy), description: copy.description, ogType: 'website', status: 200,
-          heading: copy.h1,
-          canonicalPath: categoryPath(slug),
-          robots: !copy.indexable || empty ? 'noindex, follow' : undefined,
-          structuredData: {
-            '@type': 'BreadcrumbList',
-            itemListElement: [
-              { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteOrigin}/` },
-              { '@type': 'ListItem', position: 2, name: '3D Models', item: `${siteOrigin}/3d-models` },
-              { '@type': 'ListItem', position: 3, name: copy.h1, item: `${siteOrigin}${categoryPath(slug)}` },
-            ],
-          },
-        }, products.kind === 'ok' ? products.body : null, categoryPath(slug), params, siteOrigin)
-      }
-      if (!body.next) {
-        return { title: 'Category not found | AssetHive3D', description: 'The requested category could not be found.', ogType: 'website', status: 404, robots: 'noindex, nofollow' }
-      }
+    const categories = await fetchCategories(env, backend)
+    if (!categories) return undefined
+    const category = categories.find((item) => item.slug === slug)
+    if (!category) {
+      return { title: 'Category not found | AssetHive3D', description: 'The requested category could not be found.', ogType: 'website', status: 404, robots: 'noindex, nofollow' }
     }
-    return undefined
+    const copy = getCategorySeo(slug, category.name, category.description)
+    const productsUrl = catalogApiUrl(backend, params, category.id)
+    const products = await fetchCatalogJson(productsUrl, env)
+    if (products.kind === 'missing' && readCatalogPage(params) > 1) return getNotFoundPageSeo('Page')
+    const listing = products.kind === 'ok' ? products.body as { results?: unknown[] } : null
+    const empty = Array.isArray(listing?.results) && listing.results.length === 0
+    const crumbs = [
+      { name: 'Home', path: '/' },
+      { name: '3D Models', path: '/3d-models' },
+      { name: copy.h1, path: categoryPath(slug) },
+    ]
+    return applyCatalogSeo({
+      title: buildCategoryTitle(copy), description: copy.description, ogType: 'website', status: 200,
+      heading: copy.h1,
+      intro: copy.intro,
+      canonicalPath: categoryPath(slug),
+      robots: !copy.indexable || empty ? 'noindex, follow' : undefined,
+      structuredData: graphEntity(buildBreadcrumbJsonLd(crumbs, siteOrigin)),
+    }, products.kind === 'ok' ? products.body : null, categoryPath(slug), params, siteOrigin)
   }
 
   const match = DETAIL_ROUTE.exec(path)
@@ -350,6 +456,12 @@ async function resolvePageSeo(
   return resolveDetailSeo(kind, match[2], env, siteOrigin)
 }
 
+
+const PRIVATE_PAGE = /^\/(?:cart|checkout|dashboard|profile|login|register|forgot-password|reset-password|verify-email|account|console|admin)(?:\/|$)/i
+
+function isPrivatePagePath(path: string): boolean {
+  return PRIVATE_PAGE.test(path)
+}
 
 function isHtmlResponse(response: Response): boolean {
   return (response.headers.get('Content-Type') ?? '').toLowerCase().includes('text/html')
@@ -382,6 +494,15 @@ async function handleSitePath(request: Request, env: WorkerEnv, url: URL): Promi
 
   const path = normalizePath(url.pathname)
   const seo = missingFile ? getNotFoundPageSeo('Page') : await resolvePageSeo(path, env, siteOrigin, url.searchParams)
+  if (seo?.redirectTo) {
+    // An old address: send browsers and crawlers to the current one, keeping the query.
+    const target = new URL(seo.redirectTo, url)
+    target.search = url.search
+    return withSecurityHeaders(new Response(null, {
+      status: 301,
+      headers: { Location: target.toString(), 'Cache-Control': 'public, max-age=3600' },
+    }))
+  }
   const headers = new Headers(assetResponse.headers)
   // The banner is otherwise only found after the JavaScript has run. The Link header lets the browser
   // start on it as soon as the page's headers arrive, with the same srcset the <img> will use.
@@ -390,6 +511,8 @@ async function handleSitePath(request: Request, env: WorkerEnv, url: URL): Promi
     headers.append('Link', preload)
   }
   if (!seo) {
+    // Account, cart, checkout and sign-in pages are for one visitor: never in search results.
+    if (isPrivatePagePath(path)) headers.set('X-Robots-Tag', 'noindex, nofollow')
     return withSecurityHeaders(new Response(assetResponse.body, { status: assetResponse.status, headers }))
   }
   if ((path === '/3d-models' || path.startsWith('/3d-models/') || path === '/plugins') && url.searchParams.get('search')?.trim()) {

@@ -208,6 +208,24 @@ class Product(PricedMixin, models.Model):
     def __str__(self) -> str:
         return self.name
 
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        # The slug as stored, so save() can tell when the product's address changes.
+        if "slug" in field_names:
+            instance._stored_slug = instance.slug
+        return instance
+
+    def save(self, *args, **kwargs) -> None:
+        previous = getattr(self, "_stored_slug", None)
+        super().save(*args, **kwargs)
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and "slug" not in update_fields:
+            return
+        if previous != self.slug:
+            ProductSlugRedirect.record_move(self, previous)
+        self._stored_slug = self.slug
+
     @property
     def is_free(self) -> bool:
         """A free model (price 0) is downloaded without checkout."""
@@ -236,6 +254,33 @@ class Product(PricedMixin, models.Model):
             if exclude_id is not None:
                 queryset = queryset.exclude(pk=exclude_id)
         return slug
+
+
+class ProductSlugRedirect(models.Model):
+    """An old product address that answers 301 to the product's current one.
+
+    Written automatically when a product's slug changes (a rename in /console changes it), and
+    by hand in Django admin for addresses from before the current slugs. A slug a live product
+    uses is never kept here: the product's own page wins.
+    """
+
+    old_slug = models.CharField(max_length=255, unique=True)
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="slug_redirects")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "product_slug_redirects"
+        ordering = ["old_slug"]
+
+    def __str__(self) -> str:
+        return f"{self.old_slug} -> {self.product_id}"
+
+    @classmethod
+    def record_move(cls, product: Product, previous_slug: str | None) -> None:
+        # The new slug is the product's own address now, so it cannot also redirect elsewhere.
+        cls.objects.filter(old_slug=product.slug).delete()
+        if previous_slug:
+            cls.objects.update_or_create(old_slug=previous_slug, defaults={"product": product})
 
 
 class ProductPriceChange(models.Model):

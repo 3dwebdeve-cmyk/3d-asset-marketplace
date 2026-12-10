@@ -14,18 +14,21 @@ import {
   buildProductPageTitle,
   useDocumentSeo,
 } from '../../hooks/useDocumentSeo'
+import { initialDataTime, initialProduct, initialRelated } from '../../lib/initialData'
+import { licenseLabel, productBreadcrumbs, productPriceSummary } from '../../lib/productPage'
+import { productFormats } from '../../lib/productSpecifications'
 import { getApiErrorMessage, isHttpNotFound } from '../../lib/apiError'
 import { formatMoney } from '../../lib/format'
 import { LICENSE_PATH } from '../../lib/legalDocuments'
 import { discountPercent, formatSaleEnd } from '../../lib/pricing'
-import { NOINDEX_CATEGORY_SLUGS, categoryPath } from '../../lib/categorySeo'
+import { NOINDEX_CATEGORY_SLUGS } from '../../lib/categorySeo'
 import { buildBreadcrumbJsonLd, buildProductJsonLd } from '../../lib/seo'
 import { useTrackProductView } from '../../lib/trackProductView'
 import { useAuthStore } from '../../store/authStore'
 import { useAuthUiStore } from '../../store/authUiStore'
 import { NotFoundPage } from '../NotFound/NotFoundPage'
 import { isFreeProduct } from '../../types/product'
-import type { ProductLicenseType, PublicProductDetail } from '../../types/product'
+import type { PublicProductDetail } from '../../types/product'
 import { ProductCard } from './ProductCard'
 import { PackageOptions } from './PackageOptions'
 import { ProductImageGallery } from './ProductImageGallery'
@@ -114,17 +117,6 @@ function useSidebarCardCount(
 }
 const PC_CASE_VIEWER_PRESENTATION: ModelViewerProps['presentation'] = {
   cameraPosition: [1, 0.5, 1],
-}
-
-function licenseLabel(license: ProductLicenseType): string {
-  switch (license) {
-    case 'extended':
-      return 'Extended'
-    case 'editorial':
-      return 'Editorial'
-    default:
-      return 'Standard'
-  }
 }
 
 function useScrollProductPageToTop(resetKey: string): void {
@@ -218,6 +210,9 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
         page_size: RELATED_PAGE_SIZE,
         ordering: '-created_at',
       }),
+    // The similar models the page was served with (worker/productPage.ts), when it was this one.
+    initialData: () => initialRelated(product.id),
+    initialDataUpdatedAt: initialDataTime,
   })
 
   const relatedProducts =
@@ -291,8 +286,24 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
     </div>
   )
 
+  const breadcrumbs = productBreadcrumbs(product)
+
   return (
     <>
+    {/* The same trail as the BreadcrumbList in the page's structured data. */}
+    <nav className="product-hub-detail__breadcrumbs" aria-label="Breadcrumb">
+      <ol>
+        {breadcrumbs.map((crumb, index) => (
+          <li key={crumb.path}>
+            {index === breadcrumbs.length - 1 ? (
+              <span aria-current="page">{crumb.name}</span>
+            ) : (
+              <Link to={crumb.path}>{crumb.name}</Link>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
     <div className="product-detail-layout product-hub-detail__layout">
       <div className="product-detail-layout__media" ref={mainColumnRef}>
           <ProductImageGallery
@@ -401,6 +412,9 @@ export function ProductDetailsPage() {
     queryKey: ['public-product-detail', trimmedSlug],
     queryFn: () => getPublicProduct(trimmedSlug),
     enabled: Boolean(trimmedSlug),
+    // The product the page was served with (worker/productPage.ts): no second request for it.
+    initialData: () => initialProduct(trimmedSlug),
+    initialDataUpdatedAt: initialDataTime,
   })
 
   useScrollProductPageToTop(`${trimmedSlug}:${productQuery.data?.id ?? 'pending'}`)
@@ -409,21 +423,24 @@ export function ProductDetailsPage() {
 
   const seoProduct = productQuery.data
   const seoPath = seoProduct ? `/products/${seoProduct.slug}` : undefined
+  const seoFormats = seoProduct ? productFormats(seoProduct) : []
+  const seoPrices = seoProduct ? productPriceSummary(seoProduct) : null
   useDocumentSeo({
     title: isNotFound
       ? 'Product not found | AssetHive3D'
       : seoProduct
-        ? buildProductPageTitle(seoProduct.name, seoProduct.category.name)
+        ? buildProductPageTitle(seoProduct.name, seoProduct.category.name, seoFormats)
         : 'Product details | AssetHive3D',
     description: isNotFound
       ? 'The requested product could not be found.'
-      : seoProduct
-        // Same text as the Worker serves (worker/seo.ts): the full description when there is no short one.
-        ? buildProductMetaDescription(seoProduct.name, seoProduct.short_description || seoProduct.description || '', {
-          categoryName: seoProduct.category.name,
-          polygonCount: seoProduct.polygon_count,
-          licenseType: seoProduct.license_type,
-          isFree: isFreeProduct(seoProduct),
+      : seoProduct && seoPrices
+        // Same text as the Worker serves (worker/seo.ts).
+        ? buildProductMetaDescription({
+          ...seoProduct,
+          formats: seoFormats,
+          isFree: seoPrices.isFree,
+          price: seoPrices.current,
+          isFrom: seoPrices.isFrom,
         })
         : 'Loading product details from the marketplace catalog.',
     canonicalPath: seoPath,
@@ -435,12 +452,7 @@ export function ProductDetailsPage() {
     jsonLd: seoProduct && seoPath
       ? [
         buildProductJsonLd(seoProduct, seoPath),
-        buildBreadcrumbJsonLd([
-          { name: 'Home', path: '/' },
-          { name: '3D Models', path: '/3d-models' },
-          { name: seoProduct.category.name, path: categoryPath(seoProduct.category.slug) },
-          { name: seoProduct.name, path: seoPath },
-        ]),
+        buildBreadcrumbJsonLd(productBreadcrumbs(seoProduct)),
       ]
       : undefined,
   })

@@ -351,10 +351,10 @@ describe('ProductDetailsPage', () => {
       await waitFor(() => {
         expect(document.title).toMatch(/^Cyberpunk Drone 3D.*3D Model \| AssetHive3D$/)
       })
-      // A hand-written short description is used exactly as written.
+      // The facts come first, then the hand-written short description.
       expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
         'content',
-        'Futuristic sci-fi drone asset',
+        'Cyberpunk Drone 3D for Blender. PBR materials, 12,000 polygons. Standard license, $39.99. Futuristic sci-fi drone asset',
       )
       expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute(
         'href',
@@ -375,7 +375,7 @@ describe('ProductDetailsPage', () => {
       await waitFor(() => {
         expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
           'content',
-          'A detailed sci-fi drone for cinematic scenes.',
+          'Cyberpunk Drone 3D for Blender. PBR materials, 12,000 polygons. Standard license, $39.99. A detailed sci-fi drone for cinematic scenes.',
         )
       })
     })
@@ -388,7 +388,7 @@ describe('ProductDetailsPage', () => {
       await waitFor(() => {
         expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
           'content',
-          'Cyberpunk Drone 3D: Sci-Fi Assets 3D model, 12,000 polygons. Preview in 3D, secure checkout and instant download. Standard license.',
+          'Cyberpunk Drone 3D for Blender. PBR materials, 12,000 polygons. Standard license, $39.99. Secure checkout and instant download.',
         )
       })
     })
@@ -410,7 +410,7 @@ describe('ProductDetailsPage', () => {
       expect(product.image).toEqual(expect.arrayContaining(['https://cdn.example.com/thumb.jpg']))
     })
 
-    it('adds a breadcrumb trail through the category without a category label above the title', async () => {
+    it('adds a breadcrumb trail through the category, shown as a breadcrumb rather than a label above the title', async () => {
       renderProductDetails()
       await screen.findByRole('heading', { level: 1, name: /cyberpunk drone 3d/i })
 
@@ -422,7 +422,15 @@ describe('ProductDetailsPage', () => {
         'Sci-Fi Assets',
         'Cyberpunk Drone 3D',
       ])
-      expect(screen.queryByRole('link', { name: 'Sci-Fi Assets' })).toBeNull()
+      const trail = screen.getByRole('navigation', { name: /breadcrumb/i })
+      expect(within(trail).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+        '/',
+        '/3d-models',
+        '/3d-models/sci-fi-assets',
+      ])
+      expect(within(trail).getByText('Cyberpunk Drone 3D')).toHaveAttribute('aria-current', 'page')
+      // The category link lives only in the breadcrumb.
+      expect(screen.getAllByRole('link', { name: 'Sci-Fi Assets' })).toHaveLength(1)
     })
 
     it('keeps placeholder demo products out of search results, and indexes real ones', async () => {

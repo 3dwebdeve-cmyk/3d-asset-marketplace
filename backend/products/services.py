@@ -29,6 +29,7 @@ from products.models import (
     PRODUCT_SKU_REGEX,
     Product,
     ProductFile,
+    ProductSlugRedirect,
     ProductImage,
     ProductPriceChange,
 )
@@ -332,6 +333,19 @@ class ProductService(ProductMediaService):
             )
         except Product.DoesNotExist as exc:
             raise ProductError("Product not found.") from exc
+
+    @staticmethod
+    def moved_slug(old_slug: str) -> str | None:
+        """The current slug of the public product that used to live at ``old_slug``, else None."""
+        return (
+            ProductSlugRedirect.objects.filter(
+                old_slug=old_slug.strip(),
+                product__status=Product.Status.PUBLISHED,
+                product__category__is_active=True,
+            )
+            .values_list("product__slug", flat=True)
+            .first()
+        )
 
     @classmethod
     def get_by_id(cls, product_id: UUID) -> Product:

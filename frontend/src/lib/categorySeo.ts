@@ -1,4 +1,4 @@
-import { buildPageTitle } from './seo'
+import { buildPageTitle, plainText, truncateText } from './seo'
 
 export interface CategorySeoCopy {
   /** Page title without the brand suffix. */
@@ -151,15 +151,21 @@ export function categoryPath(slug: string): string {
   return `/3d-models/${encodeURIComponent(slug.trim().toLowerCase())}`
 }
 
-export function getCategorySeo(slug: string, name: string): CategorySeoCopy {
+/**
+ * The copy of a category page. ``description`` is the category's own description from the
+ * database (editable in /console): when written, it is the page's visible introduction, and
+ * also its meta description for a category without hand-written copy here.
+ */
+export function getCategorySeo(slug: string, name: string, description = ''): CategorySeoCopy {
   const entry = FURNITURE_AND_INTERIOR[slug] ?? OTHER_CATEGORIES[slug]
   const indexable = !NOINDEX_CATEGORY_SLUGS.has(slug)
+  const written = plainText(description)
   if (entry) {
     return {
       title: entry.title,
       h1: entry.h1 ?? entry.title.split(' – ')[0],
       description: entry.description,
-      intro: entry.intro,
+      intro: written || entry.intro,
       indexable,
     }
   }
@@ -167,8 +173,8 @@ export function getCategorySeo(slug: string, name: string): CategorySeoCopy {
   return {
     title: `${name} 3D Models`,
     h1: `${name} 3D Models`,
-    description: `Browse ${name} 3D models. ${BUY_LINE}`,
-    intro: `Browse ${name} 3D models, filter by software and format, and preview each one in 3D before you buy.`,
+    description: written ? truncateText(written, 160) : `Browse ${name} 3D models. ${BUY_LINE}`,
+    intro: written || `Browse ${name} 3D models, filter by software and format, and preview each one in 3D before you buy.`,
     indexable,
   }
 }

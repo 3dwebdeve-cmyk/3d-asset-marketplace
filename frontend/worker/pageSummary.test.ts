@@ -31,7 +31,9 @@ function env(): WorkerEnv {
   }
 }
 
-function expectReadableSummary(doc: Document) {
+/** preloader: whether the page keeps the startup animation. Pages the Worker renders in full
+ * (products, collections, the homepage with models) leave it out, so their content shows at once. */
+function expectReadableSummary(doc: Document, { preloader = true } = {}) {
   const summary = doc.querySelector('main#page-summary')
   expect(summary).not.toBeNull()
   expect(doc.querySelectorAll('main#page-summary')).toHaveLength(1)
@@ -40,8 +42,9 @@ function expectReadableSummary(doc: Document) {
   expect(summary!.querySelector('a[href="/3d-models"]')).not.toBeNull()
   expect(summary!.querySelector('a[href="/categories"]')).not.toBeNull()
   expect(summary!.querySelector('a[href="/plugins"]')).not.toBeNull()
-  expect(doc.querySelectorAll('.site-preloader')).toHaveLength(1)
+  expect(doc.querySelectorAll('.site-preloader')).toHaveLength(preloader ? 1 : 0)
   expect(summary!.querySelector('.site-preloader')).toBeNull()
+  expect(summary!.hasAttribute('data-ssr')).toBe(!preloader)
   return summary!
 }
 
@@ -86,17 +89,18 @@ describe('page content in the real preloader shell', () => {
     expect(summary.querySelector('h1')?.textContent).toBe(path === '/' ? HOME_HEADING : 'About the Studio')
     expect(seo.title).toBe(path === '/' ? seo.title : 'About the Studio | AssetHive3D')
     expect(summary.querySelector('p')?.textContent).toBe(seo.description)
-    expect(upstream).toHaveBeenCalledTimes(path === '/' ? 1 : 0)
+    // The homepage asks for the newest models and the categories.
+    expect(upstream).toHaveBeenCalledTimes(path === '/' ? 2 : 0)
   })
 
   it('replaces the fallback with the public product content before any client script runs', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(product)))
     const response = await worker.fetch(new Request(`${origin}/products/${product.slug}`), env())
-    const summary = expectReadableSummary(parse(await response.text()))
+    const summary = expectReadableSummary(parse(await response.text()), { preloader: false })
     expect(response.status).toBe(200)
     // Same heading the product page renders: the name alone.
     expect(summary.querySelector('h1')?.textContent).toBe(product.name)
-    expect(summary.querySelector('p')?.textContent).toContain(product.short_description)
+    expect(summary.querySelector('.site-page-summary__description')?.textContent).toBe(product.short_description)
     expect(summary.textContent).not.toContain(HOME_HEADING)
   })
 
@@ -128,10 +132,9 @@ describe('page content in the real preloader shell', () => {
       description: '<img src=x onerror=alert(1)> A & B $&',
     }
     const doc = parse(renderSeoHead(shell, seo, { origin, path: `/products/${product.slug}` }))
-    const summary = expectReadableSummary(doc)
+    const summary = expectReadableSummary(doc, { preloader: false })
     expect(summary.querySelector('h1')?.textContent).toBe(seo.heading ?? seo.title)
-    expect(summary.querySelector('p')?.textContent).toBe(seo.description)
     expect(summary.querySelector('script, [onerror]')).toBeNull()
-    expect(doc.querySelector('script:not([src]):not([type="application/ld+json"])')).toBeNull()
+    expect(doc.querySelector('script:not([src]):not([type="application/ld+json"]):not([type="application/json"])')).toBeNull()
   })
 })

@@ -1,4 +1,5 @@
 import {
+  buildBreadcrumbJsonLd,
   buildPluginMetaDescription,
   buildPluginPageTitle,
   buildPluginJsonLd,
@@ -12,22 +13,35 @@ import {
   SITE_NAME,
 } from '../src/lib/seo'
 import { STATIC_PAGE_SEO } from '../src/lib/seoPages'
+import { productBreadcrumbs, productPath, productPriceSummary, type BreadcrumbLink } from '../src/lib/productPage'
+import { productFormats } from '../src/lib/productSpecifications'
 import type { PublicPluginDetail } from '../src/types/plugin'
-import type { PublicProductDetail } from '../src/types/product'
+import type { PaginatedPublicProducts, PublicProduct, PublicProductDetail } from '../src/types/product'
+import { escapeHtml, scriptJson } from './html'
+import { modelCardsHtml, publicImageUrl, renderProductContent } from './productPage'
+
+export { escapeHtml } from './html'
 import { NOINDEX_CATEGORY_SLUGS } from '../src/lib/categorySeo'
 import { buildCustomProjectsJsonLd } from '../src/lib/customProjectSeo'
 import { HOME_HEADING } from '../src/lib/homeContent'
 /** Head content for one HTML response. Mirrors what useDocumentSeo sets in the browser. */
-export interface ModelSummary {
-  name: string
-  slug: string
-  price?: string
-  thumbnail?: string
-  short_description?: string
-}
+export type ModelSummary = PublicProduct
 
 export interface PageSeo {
   heading?: string
+  /** Visible trail above the heading; the same list goes into the page's BreadcrumbList. */
+  breadcrumbs?: BreadcrumbLink[]
+  /** Visible paragraph under the heading. Defaults to the meta description. */
+  intro?: string
+  /** Ready-made, escaped HTML for everything under the heading (the product page). */
+  content?: string
+  /** Extra escaped HTML after the models, such as the category list. */
+  extraContent?: string
+  /** Public catalog JSON the app starts from (src/lib/initialData.ts). */
+  initialData?: unknown
+  /** The Worker rendered this page's real content: the startup animation is left out, so the
+   * content shows at once (src/main.tsx keeps it on screen until the app is ready). */
+  serverRendered?: boolean
   modelsHeading?: string
   pagination?: { current: number; previous?: string; next?: string }
   title: string
@@ -37,37 +51,30 @@ export interface PageSeo {
   /** Absolute social image URL. Defaults to the site banner. */
   image?: string
   imageAlt?: string
+  /** For og:type product: the headline price ("1.00") and its currency. */
+  productPrice?: string
+  productCurrency?: string
   ogTitle?: string
   ogDescription?: string
   canonicalPath?: string
   robots?: string
   structuredData?: Record<string, unknown>
   models?: ModelSummary[]
+  /** With status 301: the page's current address (an old product slug, for example). */
+  redirectTo?: string
   status: number
 }
 
 /** Catalog slugs as the backend issues them. Anything else is not looked up. */
 export const SLUG_PATTERN = /^[A-Za-z0-9_-]{1,200}$/
 
-const HTML_ESCAPES: Readonly<Record<string, string>> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-}
-
 // Tags the browser-side hook also manages. They are removed from the shell and rendered again.
 const HEAD_TAGS_TO_REPLACE: readonly RegExp[] = [
   /<title>[\s\S]*?<\/title>\s*/gi,
-  /<meta\s+(?:name|property)="(?:title|description|keywords|robots|og:[a-z_:]+|twitter:[a-z_:]+)"[^>]*>\s*/gi,
+  /<meta\s+(?:name|property)="(?:title|description|keywords|robots|og:[a-z_:]+|twitter:[a-z_:]+|product:[a-z_:]+)"[^>]*>\s*/gi,
   /<link\s+rel="canonical"[^>]*>\s*/gi,
   /<script\s+type="application\/ld\+json"\s+id="seo-structured-data"[\s\S]*?<\/script>\s*/gi,
 ]
-
-export function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char] ?? char)
-}
 
 /** Strips trailing slashes so `/plugins/x/` and `/plugins/x` resolve to one page. */
 export function normalizePath(pathname: string): string {
@@ -115,26 +122,62 @@ function absoluteUrl(value: string, siteOrigin: string): string | undefined {
   }
 }
 
-export function getProductPageSeo(product: PublicProductDetail, siteOrigin: string): PageSeo {
-  const image = absoluteUrl(product.thumbnail || product.images?.[0]?.image_url || '', siteOrigin)
+/** Similar models as the product page lists them: its category's newest, without itself. */
+export function relatedModels(product: Pick<PublicProductDetail, 'id'>, listing: unknown, limit = 12): PublicProduct[] {
+  return modelSummaries(listing).filter((item) => item.id !== product.id).slice(0, limit)
+}
+
+export function getProductPageSeo(
+  product: PublicProductDetail,
+  siteOrigin: string,
+  relatedListing?: PaginatedPublicProducts | null,
+): PageSeo {
+  const image = publicImageUrl(product.thumbnail || product.images?.[0]?.image_url || '', siteOrigin)
+  const formats = productFormats(product)
+  const prices = productPriceSummary(product)
+  const path = productPath(product.slug)
+  const breadcrumbs = productBreadcrumbs(product)
+  const related = relatedModels(product, relatedListing)
   return {
     heading: product.name,
-    title: buildProductPageTitle(product.name, product.category.name),
-    // Most products have only the full description; it reads far better than the generic fallback.
-    description: buildProductMetaDescription(product.name, product.short_description || product.description || '', {
-      categoryName: product.category.name,
-      polygonCount: product.polygon_count,
-      licenseType: product.license_type,
+    breadcrumbs,
+    title: buildProductPageTitle(product.name, product.category.name, formats),
+    description: buildProductMetaDescription({
+      ...product,
+      formats,
+      isFree: prices.isFree,
+      price: prices.current,
+      isFrom: prices.isFrom,
     }),
     keywords: [product.name, product.category.name, '3D model', 'download 3D model'],
     ogType: 'product',
     image,
     imageAlt: product.name,
-    canonicalPath: product.slug ? `/products/${product.slug}` : undefined,
+    productPrice: prices.isFree ? '0.00' : Number(prices.current).toFixed(2),
+    productCurrency: product.currency,
+    canonicalPath: path,
     robots: NOINDEX_CATEGORY_SLUGS.has(product.category.slug) ? 'noindex, follow' : undefined,
-    structuredData: { '@graph': [buildProductJsonLd(product, `/products/${product.slug}`, siteOrigin)] },
+    structuredData: {
+      '@graph': [
+        buildProductJsonLd(product, path, siteOrigin),
+        buildBreadcrumbJsonLd(breadcrumbs, siteOrigin),
+      ].map(({ '@context': _context, ...entity }) => entity),
+    },
+    content: renderProductContent(product, related, siteOrigin),
+    initialData: { product, ...(relatedListing ? { related: relatedListing } : {}) },
+    serverRendered: true,
     status: 200,
   }
+}
+
+/** The public list answer's models, keeping only items with a usable name and slug. */
+export function modelSummaries(body: unknown): PublicProduct[] {
+  if (!body || typeof body !== 'object' || !Array.isArray((body as { results?: unknown }).results)) return []
+  return (body as { results: unknown[] }).results.filter((item): item is PublicProduct => {
+    if (!item || typeof item !== 'object') return false
+    const model = item as PublicProduct
+    return typeof model.name === 'string' && typeof model.slug === 'string' && SLUG_PATTERN.test(model.slug)
+  })
 }
 
 export function getPluginPageSeo(plugin: PublicPluginDetail, siteOrigin: string): PageSeo {
@@ -174,6 +217,19 @@ function metaTag(attribute: 'name' | 'property', key: string, content: string): 
   return `<meta ${attribute}="${key}" content="${escapeHtml(content)}" />`
 }
 
+// The static startup animation in index.html and its preload. Pages the Worker renders in full
+// drop both, so their content is on screen from the first paint.
+const STATIC_PRELOADER = /<section\b[^>]*\bclass="site-preloader"[^>]*>[\s\S]*?<\/section>\s*/i
+const PRELOADER_IMAGE_PRELOAD = /<link\s+rel="preload"\s+href="\/images\/assethive-preloader\.webp"[^>]*>\s*/i
+
+function breadcrumbsHtml(items: readonly BreadcrumbLink[]): string {
+  const last = items.length - 1
+  return `<nav class="site-page-summary__breadcrumbs" aria-label="Breadcrumb"><ol>${items.map((item, index) =>
+    index === last
+      ? `<li><a href="${escapeHtml(item.path)}" aria-current="page">${escapeHtml(item.name)}</a></li>`
+      : `<li><a href="${escapeHtml(item.path)}">${escapeHtml(item.name)}</a></li>`).join('')}</ol></nav>`
+}
+
 /** A useful first response for every visitor, including clients without JavaScript.
  * React replaces this summary when the application loads; no bot-specific content is served.
  */
@@ -184,24 +240,29 @@ function renderPageSummary(html: string, seo: PageSeo, path: string, origin: str
     ['/plugins', 'Plugins and tools'], ['/custom-projects', 'Custom 3D projects'],
     ['/about', 'About AssetHive3D'], ['/contact', 'Contact and enquiries'],
   ]
-  const renderModels = (models: ModelSummary[] | undefined, heading: string) => models?.length
-    ? `<section aria-label="${escapeHtml(heading)}"><h2>${escapeHtml(heading)}</h2><ul>${models.map((model) => {
-      const image = absoluteUrl(model.thumbnail ?? '', origin)
-      const safeImage = image && /^https?:\/\//i.test(image)
-      return `<li><a href="/products/${encodeURIComponent(model.slug)}">${escapeHtml(model.name)}</a>${safeImage ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(model.name)}" loading="lazy" />` : ''}${model.short_description ? `<p>${escapeHtml(model.short_description)}</p>` : ''}</li>`
-    }).join('')}</ul></section>` : ''
-  const models = renderModels(seo.models, seo.modelsHeading ?? '3D models')
+  const models = seo.models?.length ? modelCardsHtml(seo.models, origin, seo.modelsHeading ?? '3D models') : ''
   const pagination = seo.pagination ? `<nav aria-label="Catalog pagination">${seo.pagination.previous ? `<a href="${escapeHtml(seo.pagination.previous)}">Previous page</a>` : ''}${seo.pagination.next ? `<a href="${escapeHtml(seo.pagination.next)}">Next page</a>` : ''}</nav>` : ''
   const heading = path === '/' ? HOME_HEADING : seo.heading ?? pageHeadingFromTitle(seo.title)
-  const content = `<main id="page-summary" class="site-page-summary" aria-labelledby="page-summary-title"><h1 id="page-summary-title">${escapeHtml(heading)}</h1><p>${escapeHtml(seo.description)}</p>${models}${pagination}<nav aria-label="Marketplace pages"><ul>${links.map(([path, label]) => `<li><a href="${path}">${label}</a></li>`).join('')}</ul></nav></main>`
+  const crumbs = seo.breadcrumbs?.length ? breadcrumbsHtml(seo.breadcrumbs) : ''
+  const body = seo.content ?? `<p>${escapeHtml(seo.intro ?? seo.description)}</p>`
+  const marker = seo.serverRendered ? ' data-ssr=""' : ''
+  const content = `<main id="page-summary" class="site-page-summary" aria-labelledby="page-summary-title"${marker}>${crumbs}<h1 id="page-summary-title">${escapeHtml(heading)}</h1>${body}${models}${pagination}${seo.extraContent ?? ''}<nav aria-label="Marketplace pages"><ul>${links.map(([path, label]) => `<li><a href="${path}">${label}</a></li>`).join('')}</ul></nav></main>`
+  let page = html
+  if (seo.serverRendered) {
+    page = page.replace(STATIC_PRELOADER, '').replace(PRELOADER_IMAGE_PRELOAD, '')
+  }
+  if (seo.initialData !== undefined) {
+    // Outside #root, so it is still there when a lazily loaded page reads it.
+    page = page.replace(/<\/body>/i, () => `<script id="initial-data" type="application/json">${scriptJson(seo.initialData)}</script>\n</body>`)
+  }
   // The static shell also contains the preloader. Replace only our summary slot,
   // so page content never depends on #root being otherwise empty.
   const summarySlot = /<main\b[^>]*\bid=["']page-summary["'][^>]*>[\s\S]*?<\/main>/i
-  if (summarySlot.test(html)) {
-    return html.replace(summarySlot, () => content)
+  if (summarySlot.test(page)) {
+    return page.replace(summarySlot, () => content)
   }
   // Older/empty shells still work, while unrelated rendered app content is preserved.
-  return html.replace(/(<div\s+id=["']root["']\s*>)\s*(<\/div>)/i, (_match, open: string, close: string) => `${open}${content}${close}`)
+  return page.replace(/(<div\s+id=["']root["']\s*>)\s*(<\/div>)/i, (_match, open: string, close: string) => `${open}${content}${close}`)
 }
 
 /**
@@ -240,6 +301,9 @@ export function renderSeoHead(
     metaTag('property', 'og:image', image),
     metaTag('property', 'og:image:alt', seo.image ? seo.imageAlt ?? seo.title : DEFAULT_SOCIAL_IMAGE_ALT),
     ...(!seo.image ? [metaTag('property', 'og:image:width', '1200'), metaTag('property', 'og:image:height', '630')] : []),
+    ...(seo.productPrice && seo.productCurrency
+      ? [metaTag('property', 'product:price:amount', seo.productPrice), metaTag('property', 'product:price:currency', seo.productCurrency)]
+      : []),
     metaTag('name', 'twitter:card', 'summary_large_image'),
     metaTag('name', 'twitter:title', seo.title),
     metaTag('name', 'twitter:description', seo.description),
@@ -250,11 +314,11 @@ export function renderSeoHead(
 
   if (seo.structuredData) {
     // A @graph wraps several entities; a url beside it belongs to none of them, so it is left out.
-    const json = JSON.stringify({
+    const json = scriptJson({
       '@context': 'https://schema.org',
       ...('@graph' in seo.structuredData ? {} : { url: canonical }),
       ...seo.structuredData,
-    }).replace(/</g, '\\u003c')
+    })
     tags.push(
       `<script type="application/ld+json" id="seo-structured-data" data-seo-ssr>${json}</script>`,
     )

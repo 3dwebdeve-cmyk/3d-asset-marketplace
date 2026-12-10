@@ -328,6 +328,8 @@ export interface PublicProductDetail {
   id: string
   name: string
   slug: string
+  /** The Model ID (LIG-000024); null for a model made by hand without one. */
+  sku?: string | null
   description: string
   short_description: string
   price: string

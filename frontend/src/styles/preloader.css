@@ -9,6 +9,9 @@
   box-sizing: border-box;
   color: #172033;
   font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+  /* Fixed, not inherited: the app sets the root size per page (index.css), and the waiting app
+     being in the page would otherwise resize this text, a layout shift, just before it shows. */
+  font-size: 15px;
   line-height: 1.7;
   text-align: left;
 }
@@ -43,6 +46,108 @@
 .site-page-summary section li {
   flex: 1 1 240px;
   min-width: 0;
+}
+
+/* While the app starts, the page's server-rendered content stays on screen (src/main.tsx moves
+   it out of #root). It lies over the top of the page, out of the flow: the app below it is laid
+   out but transparent (next rule), and when the app is revealed and this is removed, nothing
+   moves. */
+body > #page-summary[data-ssr] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+}
+
+/* The waiting app: laid out and painted ahead in its own layer, but transparent. Revealing it is
+   then a compositor change, as quick as lifting the startup animation off it was. */
+.server-content-waiting #root {
+  opacity: 0;
+  will-change: opacity;
+  pointer-events: none;
+}
+
+.site-page-summary__breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: #667085;
+}
+
+.site-page-summary__breadcrumbs li + li::before {
+  content: '/';
+  margin-right: 8px;
+}
+
+.site-page-summary__breadcrumbs a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.site-page-summary__gallery li {
+  flex: 1 1 140px;
+  max-width: 200px;
+}
+
+/* The main picture, full width; the other renders are thumbnails in "More renders". */
+.site-page-summary__gallery > ul > li {
+  flex-basis: 100%;
+  max-width: 100%;
+}
+
+/* Held to the thumbnail's shape, so an odd-sized file cannot move the page as it loads. */
+.site-page-summary__main-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1212 / 759;
+  object-fit: contain;
+}
+
+.site-page-summary__gallery summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.site-page-summary__gallery img,
+.site-page-summary__cards img {
+  border-radius: 10px;
+  background: #f4f5f7;
+}
+
+.site-page-summary__price {
+  font-size: 22px;
+}
+
+.site-page-summary__packages {
+  flex-direction: column;
+  gap: 4px;
+}
+
+.site-page-summary__specs {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 24px;
+}
+
+.site-page-summary__specs div {
+  display: contents;
+}
+
+.site-page-summary__specs dt {
+  color: #667085;
+}
+
+.site-page-summary__specs dd {
+  margin: 0;
+}
+
+.site-page-summary__description {
+  white-space: pre-line;
 }
 
 .site-preloader {
