@@ -2618,6 +2618,40 @@ body:has(.product-purchase-dialog[open]) {
   padding-top: 1rem;
 }
 
+/* Home / 3D Models / category / product, one quiet line above the title. */
+.product-hub-detail__breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--hub-muted);
+}
+
+.product-hub-detail__breadcrumbs li + li::before {
+  content: '/';
+  margin-right: 0.5rem;
+  color: var(--hub-border);
+}
+
+.product-hub-detail__breadcrumbs a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.product-hub-detail__breadcrumbs a:hover,
+.product-hub-detail__breadcrumbs a:focus-visible {
+  color: var(--hub-blue);
+  text-decoration: underline;
+}
+
+.product-hub-detail__breadcrumbs [aria-current='page'] {
+  color: var(--hub-text);
+}
+
 /* The media column's gap already spaces the title from the viewer. */
 .product-hub-detail--fit .product-hub-detail__header {
   margin-bottom: 0;
@@ -2641,9 +2675,9 @@ body:has(.product-purchase-dialog[open]) {
 }
 
 @media (min-width: 960px) {
-  /* Leave room for the nav bar, the title row and the thumbnail rail. */
+  /* Leave room for the nav bar, the breadcrumbs, the title row and the thumbnail rail. */
   .product-hub-detail {
-    --stage-max-height: clamp(200px, calc(100vh - 15.5rem), 720px);
+    --stage-max-height: clamp(200px, calc(100vh - 17rem), 720px);
   }
 }
 
