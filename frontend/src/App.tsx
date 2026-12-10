@@ -72,6 +72,12 @@ const PluginDetailsPage = lazy(() =>
   })),
 )
 
+const CustomiseEnquiryPage = lazy(() =>
+  import('./pages/Customise/CustomiseEnquiryPage').then((module) => ({
+    default: module.CustomiseEnquiryPage,
+  })),
+)
+
 const ProductDetailsPage = lazy(() =>
   import('./pages/Products/ProductDetailsPage').then((module) => ({
     default: module.ProductDetailsPage,
@@ -397,6 +403,7 @@ function AppRoutes() {
             <Route path="/Products" element={<Navigate to="/" replace />} />
             <Route path="/products/:slug" element={<ProductDetailsPage />} />
             <Route path="/Products/:slug" element={<ProductDetailsPage />} />
+            <Route path="/products/:slug/customise" element={<CustomiseEnquiryPage kind="model" />} />
             <Route path="/free-3d-models" element={<Navigate to="/3d-models" replace />} />
             <Route path="/3d-models" element={<ModelsBrowsePage />} />
             <Route path="/3d-models/:categorySlug" element={<ModelsBrowsePage />} />
@@ -405,6 +412,7 @@ function AppRoutes() {
             <Route path="/Plugins" element={<Navigate to="/plugins" replace />} />
             <Route path="/plugins/:slug" element={<PluginDetailsPage />} />
             <Route path="/Plugins/:slug" element={<PluginDetailsPage />} />
+            <Route path="/plugins/:slug/customise" element={<CustomiseEnquiryPage kind="plugin" />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/login" element={<LoginPage />} />
             {/* Vite-only legacy bookmarks; Compose Nginx keeps /admin/ for Django. */}

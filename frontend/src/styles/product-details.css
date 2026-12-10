@@ -133,6 +133,73 @@
   line-height: 1.55;
 }
 
+/* Last gallery item: the render, blurred and darkened, behind "Want this model customised?". */
+.product-detail-stage__customise {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 400px;
+  overflow: hidden;
+  background: #101828;
+  isolation: isolate;
+}
+
+.product-detail-stage__customise-backdrop {
+  position: absolute;
+  inset: -24px;
+  z-index: -2;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  object-fit: cover;
+  filter: blur(18px);
+}
+
+.product-detail-stage__customise::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(8 15 30 / 55%);
+}
+
+.product-detail-stage__customise-body {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.product-detail-stage__customise-title {
+  margin: 0;
+  color: var(--pure-white);
+  font-size: clamp(1.25rem, 3vw, 2rem);
+  font-weight: 700;
+  line-height: 1.25;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 35%);
+}
+
+.product-detail-stage__customise-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.8rem 1.4rem;
+  border-radius: 10px;
+  background: var(--primary-accent);
+  color: var(--pure-white);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.product-detail-stage__customise-button:hover {
+  background: color-mix(in srgb, var(--primary-accent) 85%, #000000);
+}
+
+.product-detail-stage__customise-button:focus-visible {
+  outline: 2px solid var(--pure-white);
+  outline-offset: 3px;
+}
+
 .product-detail-stage__viewer {
   flex: 1;
   min-height: 400px;
@@ -313,6 +380,23 @@
   inset: 0;
   background: rgb(233 237 255 / 65%);
   text-shadow: 0 1px 2px #ffffff;
+}
+
+.product-detail-gallery__thumb--customise {
+  position: relative;
+  background: #101828;
+}
+
+.product-detail-gallery__thumb--customise .product-detail-gallery__thumb-image {
+  filter: blur(3px);
+  transform: scale(1.15);
+}
+
+.product-detail-gallery__thumb--customise .product-detail-gallery__thumb-3d {
+  position: absolute;
+  inset: 0;
+  background: rgb(8 15 30 / 55%);
+  color: var(--pure-white);
 }
 
 .product-detail-purchase {

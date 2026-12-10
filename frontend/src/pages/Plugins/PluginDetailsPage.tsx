@@ -116,6 +116,7 @@ function PluginDetailContent({ plugin }: { plugin: PublicPluginDetail }) {
             previewModelUrl=""
             showStageChrome
             showPreviewModeThumbs={false}
+            customise={{ href: `/plugins/${plugin.slug}/customise`, itemLabel: 'plugin' }}
             stageOverlays={
               <WishlistToggle
                 productType="plugin"

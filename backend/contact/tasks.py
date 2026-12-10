@@ -26,6 +26,7 @@ def send_contact_submission_task(
     subject: str,
     message: str,
     attachments: list[dict[str, str]] | None = None,
+    customise_item: dict[str, str] | None = None,
 ) -> None:
     """Deliver a contact-form email to configured admins. Retries on SMTP failure."""
     from contact.services import ContactService, ContactSubmissionData
@@ -37,6 +38,7 @@ def send_contact_submission_task(
             subject=subject,
             message=message,
             attachments=attachments or [],
+            customise_item=customise_item,
         )
     )
 
