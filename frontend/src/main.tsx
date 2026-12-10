@@ -10,7 +10,7 @@ import { initFrontendSentry, reactRootErrorHandlers } from './lib/sentry'
 import { installGlobalErrorHandlers } from './lib/errorReporting'
 import { loadCloudflareAnalytics } from './lib/cloudflareAnalytics'
 import { LegalVersionBootstrap } from './components/LegalVersionBootstrap'
-import { StartupPreloader } from './components/ui/Preloader'
+import { SERVER_CONTENT_WAITING_CLASS, StartupPreloader } from './components/ui/Preloader'
 import { useAuthStore } from './store/authStore'
 
 initFrontendSentry()
@@ -37,10 +37,20 @@ useAuthStore.subscribe((state, previous) => {
   }
 })
 
-createRoot(document.getElementById('root')!, reactRootErrorHandlers()).render(
+const rootElement = document.getElementById('root')!
+// A page the Worker rendered in full (worker/seo.ts marks it data-ssr) has its real content in
+// the HTML. Move it out of #root, which React empties, so it stays on screen while the app
+// starts; StartupPreloader removes it once the app is ready to show the same page.
+const serverContent = rootElement.querySelector<HTMLElement>('#page-summary[data-ssr]')
+if (serverContent) {
+  rootElement.before(serverContent)
+  document.documentElement.classList.add(SERVER_CONTENT_WAITING_CLASS)
+}
+
+createRoot(rootElement, reactRootErrorHandlers()).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <StartupPreloader>
+      <StartupPreloader serverContent={serverContent}>
         <LegalVersionBootstrap><App /></LegalVersionBootstrap>
         <Toaster />
       </StartupPreloader>
