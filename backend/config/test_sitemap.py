@@ -2,15 +2,16 @@
 
 import xml.etree.ElementTree as ET
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 
 from categories.models import Category
 from plugins.models import Plugin, PluginCategory
-from products.models import Product
+from products.models import Product, ProductImage
 
-NS = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+NS = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9", "img": "http://www.google.com/schemas/sitemap-image/1.1"}
 URL = "/api/v1/sitemap.xml"
 
 
@@ -128,3 +129,58 @@ class SitemapTests(TestCase):
     def test_follows_the_site_address_after_the_cache_expires(self):
         cache.clear()
         self.assertIn("https://shop.example.test/about", _locs(self.client.get(URL)))
+
+    def test_lists_the_public_preview_renders_of_each_product(self):
+        self.chair.thumbnail = "https://media.assethive3d.com/models/FUR-1/thumb.jpg"
+        self.chair.save()
+        ProductImage.objects.create(product=self.chair, image_url="https://media.assethive3d.com/models/FUR-1/b.jpg", display_order=1)
+        ProductImage.objects.create(product=self.chair, image_url="https://media.assethive3d.com/models/FUR-1/a.jpg", display_order=0)
+        # The thumbnail again, and a bare storage key: neither is listed twice or at all.
+        ProductImage.objects.create(product=self.chair, image_url="https://media.assethive3d.com/models/FUR-1/thumb.jpg", display_order=2)
+        root = _parse(self.client.get(URL).content)
+        node = next(n for n in root.findall("sm:url", NS) if n.find("sm:loc", NS).text.endswith("/oak-chair"))
+        self.assertEqual(
+            [loc.text for loc in node.findall("img:image/img:loc", NS)],
+            [
+                "https://media.assethive3d.com/models/FUR-1/thumb.jpg",
+                "https://media.assethive3d.com/models/FUR-1/a.jpg",
+                "https://media.assethive3d.com/models/FUR-1/b.jpg",
+            ],
+        )
+        about = next(n for n in root.findall("sm:url", NS) if n.find("sm:loc", NS).text.endswith("/about"))
+        self.assertEqual(about.findall("img:image", NS), [])
+
+    def test_a_published_change_shows_without_waiting_for_the_cache(self):
+        self.client.get(URL)
+        Product.objects.create(
+            category=self.furniture, name="New Desk", slug="new-desk",
+            price=Decimal("9.00"), status=Product.Status.PUBLISHED,
+        )
+        self.assertIn("https://assethive3d.com/products/new-desk", _locs(self.client.get(URL)))
+        # A price or counter save does not throw the cached file away.
+        self.client.get(URL)
+        self.chair.review_count = 3
+        self.chair.save(update_fields=["review_count"])
+        with self.assertNumQueries(1):
+            self.client.get(URL)
+
+    def test_a_page_number_on_a_small_catalog_is_only_page_one(self):
+        self.assertEqual(self.client.get(URL, {"page": "1"}).status_code, 200)
+        self.assertEqual(self.client.get(URL, {"page": "2"}).status_code, 404)
+        self.assertEqual(self.client.get(URL, {"page": "x"}).status_code, 404)
+
+    def test_becomes_an_index_of_numbered_files_past_the_address_limit(self):
+        with patch("config.sitemap.MAX_URLS", 5):
+            cache.clear()
+            root = _parse(self.client.get(URL).content)
+            self.assertEqual(root.tag, "{http://www.sitemaps.org/schemas/sitemap/0.9}sitemapindex")
+            files = [node.text for node in root.findall("sm:sitemap/sm:loc", NS)]
+            self.assertEqual(files[0], "https://assethive3d.com/sitemap.xml?page=1")
+            listed = []
+            for number in range(1, len(files) + 1):
+                page = self.client.get(URL, {"page": str(number)})
+                self.assertEqual(page.status_code, 200)
+                listed += _locs(page)
+            self.assertIn("https://assethive3d.com/products/oak-chair", listed)
+            self.assertEqual(len(listed), len(set(listed)))
+            self.assertEqual(self.client.get(URL, {"page": str(len(files) + 1)}).status_code, 404)

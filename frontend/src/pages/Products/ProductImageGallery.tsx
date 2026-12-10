@@ -4,17 +4,11 @@ import { LazyModelViewer } from '../../components/viewer/LazyModelViewer'
 import type { ModelViewerProps } from '../../components/viewer/ModelViewer'
 import { isSafePreviewModelUrl } from '../../components/viewer/isSafePreviewModelUrl'
 import type { ProductImage } from '../../types/product'
+import { productGalleryImages } from '../../lib/productPage'
 import { ProductImagePreview } from './ProductImagePreview'
 import { hasSpin } from '../../lib/spin'
 import { ProductSpinViewer } from './ProductSpinViewer'
 import { ZoomableImage } from './ZoomableImage'
-
-interface GalleryImage {
-  id: string
-  src: string
-  alt: string
-  edgeColors?: ProductImage['edge_colors']
-}
 
 type StageViewMode = 'model' | 'image' | 'spin'
 
@@ -37,37 +31,6 @@ interface ProductImageGalleryProps {
   preferImagePreview?: boolean
 }
 
-function buildGalleryImages(
-  productName: string,
-  thumbnail: string,
-  images: ProductImage[],
-): GalleryImage[] {
-  const ordered = [...images].sort((a, b) => {
-    if (a.is_primary !== b.is_primary) {
-      return a.is_primary ? -1 : 1
-    }
-    return a.display_order - b.display_order
-  })
-
-  const fromApi = ordered
-    .filter((image) => Boolean(image.image_url.trim()))
-    .map((image, index) => ({
-      id: image.id,
-      src: image.image_url,
-      alt: `${productName} 3D model, image ${index + 1}`,
-      edgeColors: image.edge_colors,
-    }))
-
-  if (fromApi.length > 0) {
-    return fromApi
-  }
-
-  if (thumbnail.trim()) {
-    return [{ id: 'thumbnail', src: thumbnail, alt: `${productName} 3D model` }]
-  }
-
-  return []
-}
 
 /** Width ÷ height of the stage until the first render's real shape is known. */
 const DEFAULT_STAGE_RATIO = 1.9
@@ -161,7 +124,7 @@ export function ProductImageGallery({
   }, [previewModelUrl, preferImagePreview])
 
   const galleryImages = useMemo(
-    () => buildGalleryImages(productName, thumbnail, images),
+    () => productGalleryImages(productName, thumbnail, images),
     [productName, thumbnail, images],
   )
 

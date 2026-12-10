@@ -1,0 +1,277 @@
+import { readFileSync } from 'node:fs'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import type { PublicProductDetail } from '../src/types/product'
+import worker, { type WorkerEnv } from './index'
+
+const origin = 'https://assethive3d.com'
+const shell = readFileSync('index.html', 'utf8')
+const media = 'https://media.assethive3d.com/models/LIG-000024'
+
+// Shaped like the live answer of /api/v1/products/chrome-glass-bubble-chandelier/.
+const chandelier = {
+  id: 'a7cf3cdc-e01c-420b-889a-81e9a09cf9a3',
+  name: 'Chrome Glass Bubble Chandelier',
+  slug: 'chrome-glass-bubble-chandelier',
+  sku: 'LIG-000024',
+  description: 'This chrome-look glass bubble chandelier is a modern ceiling light fixture with a spherical cluster design.\n\nIt resembles a molecular structure or floral bloom, often called a pendant light.',
+  short_description: '',
+  price: '1.00',
+  currency: 'USD',
+  discount_price: null,
+  discount_ends_at: null,
+  sale: null,
+  is_free: false,
+  thumbnail: `${media}/previewthumb_LIG-000024.jpg?v=1`,
+  preview_model: '',
+  preview_video: '',
+  spin_images: [],
+  polygon_count: null,
+  vertex_count: null,
+  software_used: '3ds max',
+  pbr_ready: false,
+  license_type: 'standard',
+  average_rating: '0.00',
+  review_count: 0,
+  total_downloads: 0,
+  category: { id: 'cat-lights', name: 'Lights', slug: 'lights' },
+  images: [
+    { id: 'i2', image_url: `${media}/render_02.jpg`, display_order: 1, is_primary: false, aspect_ratio: 1.5, edge_colors: null, created_at: '' },
+    { id: 'i1', image_url: `${media}/render_01.jpg`, display_order: 0, is_primary: true, aspect_ratio: 1.9056, edge_colors: null, created_at: '' },
+  ],
+  files: [
+    { id: 'f1', file_name: 'LIG-000024_3ds_max.zip', file_format: 'zip', file_size: 1, version: '1.0', is_preview: false },
+  ],
+  formats: ['fbx', 'max'],
+  packages: [
+    { kind: '3ds_max', label: '3ds Max', description: 'The 3ds Max scene files with the FBX, renders and textures.', file_size: 1, price: '2.00', discount_price: null, effective_price: '2.00', sale_ends_at: null },
+    { kind: 'whole', label: 'Whole File', description: 'The complete model in one download.', file_size: 1, price: '1.00', discount_price: null, effective_price: '1.00', sale_ends_at: null },
+  ],
+  bundle: { eligible: false, reason: '', kinds: [], subtotal: '2.00', price: '2.00', discount_percent: '20' },
+  created_at: '2026-12-07T13:12:23Z',
+  updated_at: '2026-12-08T07:58:12Z',
+} as unknown as PublicProductDetail
+
+const related = {
+  count: 3, next: null, previous: null,
+  results: [
+    { id: chandelier.id, name: chandelier.name, slug: chandelier.slug, price: '1.00', discount_price: null, thumbnail: chandelier.thumbnail },
+    { id: 'p2', name: 'Brass Wall Sconce', slug: 'brass-wall-sconce', price: '3.00', discount_price: null, price_from: '2.50', thumbnail: `${media}/sconce.jpg` },
+    { id: 'p3', name: 'Paper Lantern', slug: 'paper-lantern', price: '0.00', discount_price: null, is_free: true, thumbnail: '' },
+  ],
+}
+
+function env(): WorkerEnv {
+  return {
+    BACKEND_ORIGIN: 'https://api.example.test',
+    ASSETS: { fetch: vi.fn(async () => new Response(shell, { headers: { 'Content-Type': 'text/html' } })) },
+  }
+}
+
+function backend(routes: (url: URL) => Response) {
+  const fetcher = vi.fn(async (input: URL | Request) => routes(new URL(input instanceof Request ? input.url : input)))
+  vi.stubGlobal('fetch', fetcher)
+  return fetcher
+}
+
+const catalog = (url: URL) =>
+  url.pathname === '/api/v1/products/' ? Response.json(related) : Response.json(chandelier)
+
+async function page(path = `/products/${chandelier.slug}`, init?: RequestInit) {
+  const response = await worker.fetch(new Request(`${origin}${path}`, init), env())
+  const html = await response.text()
+  return { response, html, doc: new DOMParser().parseFromString(html, 'text/html') }
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('product page in the first HTML response', () => {
+  it('carries the heading, full description, specs, price, gallery, breadcrumbs and similar models', async () => {
+    backend(catalog)
+    const { response, doc } = await page()
+    const main = doc.querySelector('main#page-summary')!
+    expect(response.status).toBe(200)
+    expect(doc.querySelectorAll('h1')).toHaveLength(1)
+    expect(main.querySelector('h1')?.textContent).toBe('Chrome Glass Bubble Chandelier')
+    // The whole description, never cut.
+    expect(main.textContent).toContain('often called a pendant light.')
+    const specs = Object.fromEntries(Array.from(main.querySelectorAll('dl div'), (row) =>
+      [row.querySelector('dt')!.textContent, row.querySelector('dd')!.textContent]))
+    expect(specs).toMatchObject({
+      Category: 'Lights', Software: '3ds max', Formats: 'FBX, MAX', 'PBR materials': 'No',
+      License: 'Standard', Viewer: 'Image preview', 'Model ID': 'LIG-000024',
+    })
+    expect(main.querySelector('dl a[href="/3d-models/lights"]')).not.toBeNull()
+    expect(main.querySelector('.site-page-summary__price')?.textContent).toBe('From $1.00')
+    expect(main.querySelector('.site-page-summary__packages')?.textContent).toContain('3ds Max: $2.00')
+    expect(main.querySelector('a[href="/license#standard"]')?.textContent).toBe('Standard License')
+
+    const crumbs = Array.from(main.querySelectorAll('nav[aria-label="Breadcrumb"] ol a'), (link) =>
+      [link.textContent, link.getAttribute('href')])
+    expect(crumbs).toEqual([
+      ['Home', '/'], ['3D Models', '/3d-models'], ['Lights', '/3d-models/lights'],
+      ['Chrome Glass Bubble Chandelier', '/products/chrome-glass-bubble-chandelier'],
+    ])
+
+    // The main picture is the small preview thumbnail; the renders wait in a closed disclosure.
+    const images = Array.from(main.querySelectorAll('.site-page-summary__gallery img'))
+    expect(images.map((img) => img.getAttribute('src'))).toEqual([
+      chandelier.thumbnail, `${media}/render_01.jpg`, `${media}/render_02.jpg`,
+    ])
+    expect(images[0].getAttribute('alt')).toBe('Chrome Glass Bubble Chandelier 3D model preview')
+    expect([images[0].getAttribute('width'), images[0].getAttribute('height')]).toEqual(['1212', '759'])
+    expect(images[0].hasAttribute('loading')).toBe(false)
+    expect(images[0].hasAttribute('fetchpriority')).toBe(false)
+    expect(images[1].getAttribute('alt')).toBe('Chrome Glass Bubble Chandelier 3D model, image 1')
+    expect([images[1].getAttribute('width'), images[1].getAttribute('height')]).toEqual(['1200', '630'])
+    expect(images.slice(1).every((img) => img.getAttribute('loading') === 'lazy')).toBe(true)
+    const renders = main.querySelector('.site-page-summary__gallery details')!
+    expect(renders.hasAttribute('open')).toBe(false)
+    expect(renders.querySelector('summary')?.textContent).toBe('Renders (2)')
+    expect(images.slice(1).every((img) => renders.contains(img))).toBe(true)
+    expect(renders.contains(images[0])).toBe(false)
+
+    // Similar models are real links, without the product itself.
+    expect(main.querySelector('a[href="/products/brass-wall-sconce"]')?.textContent).toBe('Brass Wall Sconce')
+    expect(main.querySelector('a[href="/products/brass-wall-sconce"] img')?.getAttribute('alt')).toBe('Brass Wall Sconce 3D model preview')
+    expect(main.querySelector('section[aria-label="Similar products"]')?.textContent).toContain('$ 2.50')
+    expect(main.querySelector('section[aria-label="Similar products"] a[href="/products/chrome-glass-bubble-chandelier"]')).toBeNull()
+  })
+
+  it('shows the content at once: no startup animation and no preload for it', async () => {
+    backend(catalog)
+    const { doc, html } = await page()
+    expect(doc.querySelector('.site-preloader')).toBeNull()
+    expect(html).not.toContain('assethive-preloader.webp')
+    expect(doc.querySelector('main#page-summary')?.hasAttribute('data-ssr')).toBe(true)
+    expect(doc.querySelector('main#page-summary')?.closest('[hidden], [inert], [aria-hidden="true"]')).toBeNull()
+  })
+
+  it('sets the head from the same data: title, description, canonical and product price', async () => {
+    backend(catalog)
+    const { doc } = await page()
+    expect(doc.title).toBe('Chrome Glass Bubble Chandelier – Lights 3D Model (FBX, MAX) | AssetHive3D')
+    const description = doc.querySelector('meta[name="description"]')!.getAttribute('content')!
+    expect(description.startsWith('Chrome Glass Bubble Chandelier 3D model for 3ds max. Formats: FBX, MAX. Standard license, from $1.00. This chrome-look')).toBe(true)
+    expect(description.length).toBeLessThanOrEqual(160)
+    expect(description).not.toContain('…')
+    expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${origin}/products/chrome-glass-bubble-chandelier`)
+    expect(doc.querySelector('meta[property="og:type"]')?.getAttribute('content')).toBe('product')
+    expect(doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe(chandelier.thumbnail)
+    expect(doc.querySelector('meta[property="product:price:amount"]')?.getAttribute('content')).toBe('1.00')
+    expect(doc.querySelector('meta[property="product:price:currency"]')?.getAttribute('content')).toBe('USD')
+  })
+
+  it('describes the product in JSON-LD that matches the visible page', async () => {
+    backend(catalog)
+    const { doc } = await page()
+    const data = JSON.parse(doc.querySelector('script[type="application/ld+json"]')!.textContent!)
+    const product = data['@graph'].find((item: { '@type': string }) => item['@type'] === 'Product')
+    const breadcrumbs = data['@graph'].find((item: { '@type': string }) => item['@type'] === 'BreadcrumbList')
+    expect(product).toMatchObject({
+      name: 'Chrome Glass Bubble Chandelier',
+      sku: 'LIG-000024',
+      category: 'Lights',
+      brand: { '@type': 'Brand', name: 'AssetHive3D' },
+      offers: {
+        '@type': 'AggregateOffer', lowPrice: '1.00', highPrice: '2.00', offerCount: 2, priceCurrency: 'USD',
+        availability: 'https://schema.org/InStock', url: `${origin}/products/chrome-glass-bubble-chandelier`,
+      },
+    })
+    expect(product.description).toBe(chandelier.description.replace(/\s+/g, ' '))
+    expect(product.image).toEqual([`${media}/render_01.jpg`, `${media}/render_02.jpg`, chandelier.thumbnail])
+    // No rating without reviews.
+    expect(product).not.toHaveProperty('aggregateRating')
+    expect(breadcrumbs.itemListElement.map((item: { name: string; item: string }) => [item.name, item.item])).toEqual([
+      ['Home', `${origin}/`], ['3D Models', `${origin}/3d-models`], ['Lights', `${origin}/3d-models/lights`],
+      ['Chrome Glass Bubble Chandelier', `${origin}/products/chrome-glass-bubble-chandelier`],
+    ])
+  })
+
+  it('serves the public API answers the page starts from, safely escaped', async () => {
+    backend((url) => url.pathname === '/api/v1/products/'
+      ? Response.json(related)
+      : Response.json({ ...chandelier, description: 'Ends here </script><script>alert(1)</script>' }))
+    const { doc, html } = await page()
+    expect(html).not.toContain('</script><script>alert(1)')
+    const data = JSON.parse(doc.getElementById('initial-data')!.textContent!)
+    expect(data.product.slug).toBe('chrome-glass-bubble-chandelier')
+    expect(data.product.description).toBe('Ends here </script><script>alert(1)</script>')
+    expect(data.related.results).toHaveLength(3)
+    // Outside #root, which React empties.
+    expect(doc.getElementById('initial-data')?.closest('#root')).toBeNull()
+  })
+
+  it('asks for the similar models exactly as the page does', async () => {
+    const fetcher = backend(catalog)
+    await page()
+    const request = fetcher.mock.calls.map(([url]) => new URL(url instanceof Request ? url.url : url))
+      .find((url) => url.pathname === '/api/v1/products/')!
+    expect(Object.fromEntries(request.searchParams)).toEqual({
+      category_id: 'cat-lights', page: '1', page_size: '13', ordering: '-created_at',
+    })
+  })
+
+  it('shows each picture once, whether the thumbnail or the renders are missing', async () => {
+    const gallery = async (product: PublicProductDetail) => {
+      backend((url) => url.pathname === '/api/v1/products/' ? Response.json(related) : Response.json(product))
+      const { doc } = await page()
+      const section = doc.querySelector('.site-page-summary__gallery')!
+      return {
+        sources: Array.from(section.querySelectorAll('img')).map((img) => img.getAttribute('src')),
+        summary: section.querySelector('summary')?.textContent ?? null,
+        mainLoading: section.querySelector(':scope > ul img')?.getAttribute('loading') ?? null,
+      }
+    }
+    // Only a thumbnail: one picture, no disclosure.
+    expect(await gallery({ ...chandelier, images: [] })).toEqual({
+      sources: [chandelier.thumbnail], summary: null, mainLoading: null,
+    })
+    // No thumbnail: the first render is the main picture, fetched at once.
+    expect(await gallery({ ...chandelier, thumbnail: '' })).toEqual({
+      sources: [`${media}/render_01.jpg`, `${media}/render_02.jpg`], summary: 'More renders (1)', mainLoading: null,
+    })
+  })
+
+  it('still renders the product when the similar models cannot be loaded', async () => {
+    backend((url) => url.pathname === '/api/v1/products/' ? new Response('{}', { status: 503 }) : Response.json(chandelier))
+    const { response, doc } = await page()
+    expect(response.status).toBe(200)
+    expect(doc.querySelector('h1')?.textContent).toBe('Chrome Glass Bubble Chandelier')
+    expect(doc.querySelector('section[aria-label="Similar products"]')).toBeNull()
+  })
+
+  it('answers 301 from an old product address to the current one', async () => {
+    const fetcher = backend(() => new Response(JSON.stringify({ slug: chandelier.slug }), {
+      status: 301, headers: { Location: `/api/v1/products/${chandelier.slug}/`, 'Content-Type': 'application/json' },
+    }))
+    for (const method of ['GET', 'HEAD']) {
+      const response = await worker.fetch(new Request(`${origin}/products/sb_968?ref=old`, { method }), env())
+      expect(response.status).toBe(301)
+      expect(response.headers.get('Location')).toBe(`${origin}/products/chrome-glass-bubble-chandelier?ref=old`)
+    }
+    // The move is read, never followed.
+    expect(((fetcher.mock.calls[0] as unknown[])[1] as RequestInit).redirect).toBe('manual')
+  })
+
+  it('ignores a move to an address no product could have', async () => {
+    backend(() => new Response('{}', { status: 301, headers: { Location: 'https://evil.example/x' } }))
+    const response = await worker.fetch(new Request(`${origin}/products/old-slug`), env())
+    expect(response.status).toBe(200)
+    expect(response.headers.get('Location')).toBeNull()
+  })
+
+  it('answers 404 for an unknown product', async () => {
+    backend(() => new Response('{}', { status: 404 }))
+    const response = await worker.fetch(new Request(`${origin}/products/no-such-model`, { method: 'HEAD' }), env())
+    expect(response.status).toBe(404)
+  })
+
+  it.each(['/cart', '/checkout/success', '/dashboard/orders', '/login', '/profile'])(
+    'keeps the private page %s out of search results', async (path) => {
+      backend(() => new Response('{}', { status: 500 }))
+      const response = await worker.fetch(new Request(`${origin}${path}`), env())
+      expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow')
+    },
+  )
+})

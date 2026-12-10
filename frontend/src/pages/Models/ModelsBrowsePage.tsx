@@ -274,7 +274,9 @@ export function ModelsBrowsePage() {
     [categoriesData?.results],
   )
 
-  const categorySeo = selectedCategory ? getCategorySeo(selectedCategory.slug, selectedCategory.name) : null
+  const categorySeo = selectedCategory
+    ? getCategorySeo(selectedCategory.slug, selectedCategory.name, selectedCategory.description)
+    : null
   const emptyCategory = Boolean(selectedCategory) && productsData !== undefined && productsData.length === 0
   const seoCopy = categorySeo ?? ALL_MODELS_SEO
   const pagePath = selectedCategory ? categoryPath(selectedCategory.slug) : '/3d-models'
@@ -336,6 +338,8 @@ export function ModelsBrowsePage() {
         <div className="site-hero-banner__overlay" />
         <div className="plugins-browse-hero__container">
           <h1 className="plugins-browse-hero__title">{heroTitle}</h1>
+          {/* The same introduction the first HTML response shows (worker/index.ts). */}
+          <p className="plugins-browse-hero__subtitle">{heroCopy.intro}</p>
         </div>
       </section>
 

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from products.models import Product, ProductFile, ProductImage
+from products.models import Product, ProductFile, ProductImage, ProductSlugRedirect
 
 
 class ProductImageInline(admin.TabularInline):
@@ -52,6 +52,17 @@ class ProductAdmin(admin.ModelAdmin):
     def has_add_permission(self, request) -> bool:
         # A new product needs a price; create it in /console instead.
         return False
+
+
+@admin.register(ProductSlugRedirect)
+class ProductSlugRedirectAdmin(admin.ModelAdmin):
+    """Old product addresses that answer 301 to the product's current page. Renames add rows
+    on their own; add one here for an address from before the current slugs."""
+
+    list_display = ("old_slug", "product", "created_at")
+    search_fields = ("old_slug", "product__name", "product__slug", "product__sku")
+    autocomplete_fields = ("product",)
+    readonly_fields = ("created_at",)
 
 
 @admin.register(ProductImage)

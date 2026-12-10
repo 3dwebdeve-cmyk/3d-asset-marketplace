@@ -307,6 +307,8 @@ class ProductDetailPublicSerializer(BuyerPriceFieldsMixin, serializers.ModelSeri
             "id",
             "name",
             "slug",
+            # The Model ID (LIG-000024): already part of every preview image address.
+            "sku",
             "description",
             "short_description",
             "price",
