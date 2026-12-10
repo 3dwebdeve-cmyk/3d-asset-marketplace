@@ -1,18 +1,8 @@
 import { MODEL_PAGE_SIZE, catalogPagePath, hasCatalogFilters, readCatalogPage } from '../src/lib/modelCatalogSeo'
-import { SLUG_PATTERN, getNotFoundPageSeo, type ModelSummary, type PageSeo } from './seo'
+import { buildCollectionPageJsonLd } from '../src/lib/seo'
+import { getNotFoundPageSeo, modelSummaries, type PageSeo } from './seo'
 
-export function modelSummaries(body: unknown): ModelSummary[] {
-  if (!body || typeof body !== 'object' || !Array.isArray((body as { results?: unknown }).results)) return []
-  return (body as { results: unknown[] }).results.filter((item): item is ModelSummary => {
-    if (!item || typeof item !== 'object') return false
-    const model = item as ModelSummary
-    return typeof model.name === 'string' && typeof model.slug === 'string' && SLUG_PATTERN.test(model.slug)
-  }).map((model) => ({
-    name: model.name, slug: model.slug,
-    thumbnail: typeof model.thumbnail === 'string' ? model.thumbnail : undefined,
-    short_description: typeof model.short_description === 'string' ? model.short_description : undefined,
-  }))
-}
+export { modelSummaries } from './seo'
 
 export function catalogApiUrl(backend: URL, params: URLSearchParams, categoryId?: string): URL {
   const url = new URL('/api/v1/products/', backend)
@@ -23,6 +13,13 @@ export function catalogApiUrl(backend: URL, params: URLSearchParams, categoryId?
   return url
 }
 
+function withoutContext(entity: Record<string, unknown>): Record<string, unknown> {
+  const { '@context': _context, ...rest } = entity
+  return rest
+}
+
+/** A collection page (all models or one category): its models as crawlable cards, page links
+ * with a self-referencing canonical, and CollectionPage + ItemList + BreadcrumbList data. */
 export function applyCatalogSeo(seo: PageSeo, body: unknown, path: string, params: URLSearchParams, origin: string): PageSeo {
   const page = readCatalogPage(params)
   const filtered = hasCatalogFilters(params)
@@ -34,10 +31,12 @@ export function applyCatalogSeo(seo: PageSeo, body: unknown, path: string, param
   if (page > 1 && listing.results.length === 0) return getNotFoundPageSeo('Page')
   const models = modelSummaries(body)
   const graph = seo.structuredData?.['@graph'] as object[] | undefined
+  const name = seo.heading ?? seo.title.split(' | ')[0]
   return {
     ...seo, canonicalPath, models,
-    title: page > 1 ? `${seo.heading ?? seo.title.split(' | ')[0]} - Page ${page} | AssetHive3D` : seo.title,
+    title: page > 1 ? `${name} - Page ${page} | AssetHive3D` : seo.title,
     robots: !listing.results.length ? 'noindex, follow' : seo.robots,
+    serverRendered: true,
     pagination: {
       current: page,
       previous: page > 1 ? catalogPagePath(path, page - 1) : undefined,
@@ -45,9 +44,10 @@ export function applyCatalogSeo(seo: PageSeo, body: unknown, path: string, param
     },
     structuredData: {
       '@graph': [
+        withoutContext(buildCollectionPageJsonLd(name, seo.intro ?? seo.description, canonicalPath, origin)),
         ...(graph ?? (seo.structuredData ? [seo.structuredData] : [])),
         ...(models.length ? [{
-          '@type': 'ItemList', name: seo.heading ?? seo.title,
+          '@type': 'ItemList', name,
           itemListElement: models.map((model, index) => ({
             '@type': 'ListItem', position: (page - 1) * MODEL_PAGE_SIZE + index + 1,
             name: model.name, url: `${origin}/products/${encodeURIComponent(model.slug)}`,

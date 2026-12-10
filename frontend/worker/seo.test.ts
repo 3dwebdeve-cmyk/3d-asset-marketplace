@@ -155,7 +155,7 @@ describe('renderSeoHead', () => {
       { ...product, short_description: '', description: '<p>A brass desk lamp   with a linen shade.</p>' },
       'https://shop.example',
     )
-    expect(seo.description).toBe('A brass desk lamp with a linen shade.')
+    expect(seo.description).toBe('Desk "Lamp" <Pro> 3D model. Standard license, $20.00. A brass desk lamp with a linen shade.')
     expect(seo.heading).toBe(product.name)
   })
 
