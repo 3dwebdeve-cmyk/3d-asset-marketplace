@@ -1,86 +1,403 @@
-/* Customise this model / plugin: the item on the left, the enquiry form on the right. */
+/* Customise this model / plugin: the custom-projects banner, then the item and the form.
+   Everything here is scoped to .customise-enquiry, so the other enquiry forms are unaffected. */
 .customise-enquiry {
+  --ce-navy: #0b1b3a;
+  --ce-text: #1a2233;
+  --ce-muted: #5d6b82;
+  --ce-line: #dfe6f0;
+  --ce-input: #c5d0df;
+  --ce-blue: var(--primary-accent, #1d4ed8);
   box-sizing: border-box;
   width: 100%;
-  /* The app shell resets max-width on every page, so the 1200px column comes from padding. */
-  padding: 2rem max(1.25rem, (100% - 1200px) / 2) 4rem;
+  padding-bottom: 4rem;
+  background: linear-gradient(180deg, #edf2f8 0%, #f3f6fb 100%);
+  color: var(--ce-text);
   text-align: left;
 }
 
-/* The shared enquiry form sizes itself to the window; here it fills its column instead. */
-.customise-enquiry .customise-enquiry__form {
-  width: auto;
-  min-width: 0;
-  justify-self: stretch;
+/* ---- Banner (the custom-projects hero, with this page's heading) ---- */
+.customise-enquiry .customise-enquiry__banner {
+  background: transparent;
 }
 
-.customise-enquiry__back {
-  display: inline-block;
-  margin-bottom: 1.25rem;
-  color: var(--primary-accent);
-  text-decoration: none;
+.customise-enquiry .customise-enquiry__banner .hero {
+  margin-bottom: 1.75rem;
 }
 
-.customise-enquiry__back:hover {
-  text-decoration: underline;
+.customise-enquiry .customise-enquiry__banner .hero-description {
+  margin: 0;
 }
 
-.customise-enquiry__layout {
-  display: grid;
-  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
-  gap: 2rem;
-  align-items: start;
-}
-
-.customise-enquiry__item {
-  position: sticky;
-  top: 110px;
-  padding: 1.25rem;
-  border: 1px solid #dde6f2;
-  border-radius: 24px;
-  background: #fff;
-}
-
-.customise-enquiry__eyebrow {
-  margin: 0 0 0.75rem;
-  color: #607086;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.customise-enquiry__image {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid #e7edf5;
-  border-radius: 12px;
-  background: #f7f9fc;
-}
-
-.customise-enquiry__name {
-  margin: 1rem 0 0.5rem;
-  font-size: 1.25rem;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-.customise-enquiry__view {
-  color: var(--primary-accent);
-  font-size: 0.95rem;
-}
-
-.customise-enquiry__details {
-  margin-top: 1.25rem;
+/* ---- Content column: up to 1200px wide ---- */
+.customise-enquiry__content {
+  box-sizing: border-box;
+  padding: 0 max(1.25rem, (100% - 1200px) / 2);
 }
 
 .customise-enquiry__loading {
   padding: 4rem 0;
   text-align: center;
-  color: var(--text-secondary);
+  color: var(--ce-muted);
 }
 
+.customise-enquiry__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 345px) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* ---- Item card (left) ---- */
+.customise-enquiry__item {
+  position: sticky;
+  top: 110px;
+  padding: 1.25rem;
+  border: 1px solid var(--ce-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 20px rgb(16 35 70 / 6%);
+}
+
+.customise-enquiry__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #e9ebef;
+}
+
+.customise-enquiry__name {
+  margin: 1rem 0 0.5rem;
+  color: var(--ce-navy);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.customise-enquiry__view {
+  color: var(--ce-blue);
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- Form card (right) ---- */
+.customise-enquiry__form {
+  min-width: 0;
+  padding: 1.5rem 1.75rem 1.75rem;
+  border: 1px solid var(--ce-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 20px rgb(16 35 70 / 6%);
+}
+
+.customise-enquiry__section {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--ce-line);
+}
+
+.customise-enquiry__section:first-child {
+  padding-top: 0;
+}
+
+.customise-enquiry__section h2 {
+  margin: 0 0 0.75rem;
+  color: var(--ce-navy);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Labels: "(optional)" in grey, the required star in red. */
+.customise-enquiry__field {
+  display: block;
+  min-width: 0;
+}
+
+.customise-enquiry__label {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: var(--ce-text);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.customise-enquiry__label i {
+  color: var(--ce-muted);
+  font-style: normal;
+  font-weight: 400;
+}
+
+.customise-enquiry__label b {
+  color: #e5484d;
+}
+
+.customise-enquiry__form input:not([type='checkbox']):not([type='file']),
+.customise-enquiry__form select,
+.customise-enquiry__form textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ce-input);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ce-text);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.customise-enquiry__form textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.customise-enquiry__form input::placeholder,
+.customise-enquiry__form textarea::placeholder {
+  color: #8592a6;
+}
+
+.customise-enquiry__form input:focus-visible,
+.customise-enquiry__form select:focus-visible,
+.customise-enquiry__form textarea:focus-visible,
+.customise-enquiry__form button:focus-visible {
+  outline: 2px solid var(--ce-blue);
+  outline-offset: 2px;
+}
+
+.customise-enquiry__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 2rem;
+}
+
+/* ---- Change chips ---- */
+.customise-enquiry__chips {
+  min-width: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.customise-enquiry__chips legend {
+  margin-bottom: 0.6rem;
+  padding: 0;
+  color: var(--ce-muted);
+  font-size: 0.95rem;
+}
+
+.customise-enquiry__chips > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.75rem;
+}
+
+.customise-enquiry__chips label {
+  position: relative;
+  cursor: pointer;
+}
+
+.customise-enquiry__chips input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.customise-enquiry__chips label > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 1.1rem;
+  border: 1px solid var(--ce-input);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ce-text);
+  font-size: 0.92rem;
+}
+
+.customise-enquiry__chips svg {
+  display: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.customise-enquiry__chips label:hover > span {
+  border-color: var(--ce-blue);
+}
+
+.customise-enquiry__chips input:checked + span {
+  border-color: var(--ce-blue);
+  background: #e8f0ff;
+  color: var(--ce-blue);
+  font-weight: 600;
+}
+
+.customise-enquiry__chips input:checked + span svg {
+  display: block;
+}
+
+.customise-enquiry__chips input:focus-visible + span {
+  outline: 2px solid var(--ce-blue);
+  outline-offset: 2px;
+}
+
+/* ---- Reference files ---- */
+.customise-enquiry__drop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem;
+  border: 1.5px dashed #6b9cf0;
+  border-radius: 10px;
+  background: #f1f6ff;
+  text-align: center;
+}
+
+.customise-enquiry__drop-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-top: 0.1rem;
+  fill: none;
+  stroke: var(--ce-blue);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.customise-enquiry__drop-text {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+}
+
+.customise-enquiry__drop strong {
+  color: var(--ce-navy);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.customise-enquiry__drop small {
+  color: var(--ce-muted);
+  font-size: 0.88rem;
+}
+
+.customise-enquiry__drop button {
+  margin-top: 0.5rem;
+  padding: 0.45rem 1.75rem;
+  border: 1.5px solid var(--ce-blue);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ce-blue);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.customise-enquiry__drop button:hover {
+  background: #e8f0ff;
+}
+
+.customise-enquiry__files {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.customise-enquiry__files li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--ce-line);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  font-size: 0.92rem;
+}
+
+.customise-enquiry__files li + li {
+  margin-top: 0.4rem;
+}
+
+.customise-enquiry__files button {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ce-muted);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.customise-enquiry__files button:hover {
+  background: #eef2f8;
+  color: var(--ce-text);
+}
+
+/* ---- Send ---- */
+.customise-enquiry__error {
+  margin: 1rem 0 0;
+  color: #b42318;
+}
+
+.customise-enquiry__actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 1.5rem;
+}
+
+.customise-enquiry__submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.4rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ce-blue);
+  color: #fff;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.customise-enquiry__submit svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.customise-enquiry__submit:hover {
+  background: color-mix(in srgb, var(--ce-blue) 85%, #000000);
+}
+
+.customise-enquiry__submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* ---- Tablets and phones ---- */
 @media (max-width: 860px) {
   .customise-enquiry__layout {
     grid-template-columns: 1fr;
@@ -90,16 +407,13 @@
     position: static;
   }
 
-  /* Picture beside the name on small screens. */
+  /* Picture beside the name. */
   .customise-enquiry__item--with-image {
     display: grid;
-    grid-template-columns: 120px minmax(0, 1fr);
+    grid-template-columns: 110px minmax(0, 1fr);
+    grid-template-rows: auto auto;
     column-gap: 1rem;
     align-items: center;
-  }
-
-  .customise-enquiry__eyebrow {
-    grid-column: 1 / -1;
   }
 
   .customise-enquiry__image {
@@ -107,6 +421,32 @@
   }
 
   .customise-enquiry__name {
-    margin-top: 0;
+    align-self: end;
+    margin: 0 0 0.25rem;
+    font-size: 1.2rem;
+  }
+
+  .customise-enquiry__view {
+    align-self: start;
+  }
+}
+
+@media (max-width: 720px) {
+  /* A shorter banner than on Custom Projects, so the form shows sooner. */
+  .customise-enquiry .customise-enquiry__banner .hero {
+    min-height: 200px;
+  }
+
+  .customise-enquiry__form {
+    padding: 1.25rem;
+  }
+
+  .customise-enquiry__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .customise-enquiry__drop {
+    flex-direction: column;
+    align-items: center;
   }
 }
