@@ -10,7 +10,8 @@ from typing import Sequence
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives, send_mail
-from django.template.loader import render_to_string
+from django.template import Context
+from django.template.loader import get_template
 
 
 def frontend_base_url() -> str:
@@ -44,8 +45,13 @@ def safe_email_text(value: str) -> str:
 
 
 def render_text_email(template: str, context: dict) -> str:
-    """Render a Django text email template and ensure a trailing newline."""
-    return render_to_string(template, context).strip() + "\n"
+    """Render a Django text email template and ensure a trailing newline.
+
+    Plain text is not HTML, so nothing is escaped: "Oak & Steel" stays as typed instead of
+    arriving as "Oak &amp; Steel". HTML email bodies keep Django's escaping (render_to_string).
+    """
+    text = get_template(template).template.render(Context(context, autoescape=False))
+    return text.strip() + "\n"
 
 
 def send_text_mail(

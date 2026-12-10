@@ -3,7 +3,8 @@
 from decimal import Decimal
 from unittest.mock import patch
 
-from django.test import TestCase
+from django.core import mail
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -50,6 +51,18 @@ class ReceiptDeliveryTests(_OrderFixtureMixin, TestCase):
         log = OutboundEmailLog.objects.get(event_type="payment_receipt")
         self.assertEqual(log.status, OutboundEmailLog.Status.FAILED)
         self.assertIn("pdf boom", log.error)
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_plain_text_receipt_shows_the_name_as_typed(self) -> None:
+        user = self.make_customer(full_name="Sam O'Brien & Co")
+        order = self.make_order(user, total="10.00", currency="USD", paid=True)
+
+        deliver_payment_receipt(order)
+
+        body = mail.outbox[-1].body
+        self.assertIn("Hi Sam O'Brien & Co,", body)
+        self.assertNotIn("&amp;", body)
+        self.assertNotIn("&#x27;", body)
 
 
 class InvoiceRenderingTests(_OrderFixtureMixin, TestCase):
