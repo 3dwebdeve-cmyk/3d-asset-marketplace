@@ -528,7 +528,7 @@ describe('ProductDetailsPage', () => {
     renderProductDetails()
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /failed to load product/i })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: /could not load this model/i })).toBeInTheDocument()
     })
 
     vi.mocked(productsApi.getPublicProduct).mockResolvedValue(sampleDetail)

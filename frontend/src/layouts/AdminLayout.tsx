@@ -17,7 +17,7 @@ import '../styles/admin-layout.css'
 
 export function AdminLayout() {
   const navId = useId()
-  const { user, isLoading, isError, isFetching, refetch, signOut, isSigningOut } =
+  const { user, isLoading, isError, error, isFetching, refetch, signOut, isSigningOut } =
     useAdminSession()
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
   const location = useLocation()
@@ -50,8 +50,8 @@ export function AdminLayout() {
     return (
       <div className="admin-layout admin-layout--centered">
         <ErrorState
-          title="Administrator access denied"
-          description="Your account is signed in, but the server rejected administrator access."
+          title="Could not open the admin console"
+          error={error}
           action={
             <Button
               variant="secondary"

@@ -121,13 +121,9 @@ export function AdminCategoryDetailPage() {
           <Spinner label="Loading category..." />
         ) : categoryQuery.isError ? (
           <ErrorState
-            title="Category not found"
-            description="This category could not be loaded."
-            action={
-              <Button variant="secondary" onClick={() => categoryQuery.refetch()}>
-                Retry
-              </Button>
-            }
+            title="Could not load this category"
+            error={categoryQuery.error}
+            onRetry={() => void categoryQuery.refetch()}
           />
         ) : (
           <form className="admin-create-form" onSubmit={onSubmit} noValidate>

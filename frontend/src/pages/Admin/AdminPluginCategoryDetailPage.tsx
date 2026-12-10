@@ -127,11 +127,8 @@ export function AdminPluginCategoryDetailPage() {
           categoryQuery.isError ? (
             <ErrorState
               title="Could not load plugin category"
-              description={getApiErrorMessage(
-                categoryQuery.error,
-                'This plugin category could not be loaded.',
-              )}
-              action={<Button variant="secondary" onClick={() => categoryQuery.refetch()}>Retry</Button>}
+              error={categoryQuery.error}
+              onRetry={() => void categoryQuery.refetch()}
             />
           ) : formReady ? (
             <form className="admin-create-form" onSubmit={onSubmit} noValidate>

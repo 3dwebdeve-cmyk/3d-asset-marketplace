@@ -3,10 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { getSiteStatus } from '../../api/monitoringApi'
 import { AdminIcon, type AdminIconName } from '../../components/admin/AdminIcon'
 import { AdminPageShell } from '../../components/admin/AdminPageShell'
-import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Spinner } from '../../components/ui/Spinner'
-import { getApiErrorMessage } from '../../lib/apiError'
 import { formatLocaleDateTime } from '../../lib/format'
 import '../../styles/admin-monitoring.css'
 
@@ -32,8 +30,8 @@ export function AdminStatusPage() {
     >
       {statusQuery.isLoading ? <Spinner label="Checking the site..." /> : null}
       {statusQuery.isError ? (
-        <ErrorState title="Could not load the status" description={getApiErrorMessage(statusQuery.error, 'Please try again.')}
-          action={<Button variant="secondary" onClick={() => void statusQuery.refetch()}>Try again</Button>} />
+        <ErrorState title="Could not load the status" error={statusQuery.error}
+          onRetry={() => void statusQuery.refetch()} />
       ) : null}
 
       {status ? (

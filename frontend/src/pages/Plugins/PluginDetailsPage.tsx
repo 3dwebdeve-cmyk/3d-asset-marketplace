@@ -4,12 +4,11 @@ import { Link, useParams } from 'react-router-dom'
 
 import { getPublicPlugin, listPublicPlugins } from '../../api/pluginsApi'
 import { RatingDisplay } from '../../components/reviews/RatingDisplay'
-import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { WishlistToggle } from '../../components/wishlist/WishlistToggle'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
-import { getApiErrorMessage, isHttpNotFound } from '../../lib/apiError'
+import { isHttpNotFound } from '../../lib/apiError'
 import { formatMoney } from '../../lib/format'
 import { LICENSE_PATH } from '../../lib/legalDocuments'
 import { discountPercent } from '../../lib/pricing'
@@ -224,12 +223,8 @@ function PluginDetailContent({ plugin }: { plugin: PublicPluginDetail }) {
               ) : relatedQuery.isError ? (
                 <ErrorState
                   title="Could not load similar plugins"
-                  description="Try refreshing this section."
-                  action={
-                    <Button variant="secondary" onClick={() => relatedQuery.refetch()}>
-                      Try again
-                    </Button>
-                  }
+                  error={relatedQuery.error}
+                  onRetry={() => void relatedQuery.refetch()}
                 />
               ) : relatedPlugins.length === 0 ? (
                 <EmptyState
@@ -308,16 +303,9 @@ export function PluginDetailsPage() {
         <PluginDetailSkeleton />
       ) : pluginQuery.isError || !pluginQuery.data ? (
         <ErrorState
-          title="Failed to load plugin"
-          description={getApiErrorMessage(
-            pluginQuery.error,
-            'We could not load this plugin. Please try again.',
-          )}
-          action={
-            <Button variant="secondary" onClick={() => pluginQuery.refetch()}>
-              Try again
-            </Button>
-          }
+          title="Could not load this plugin"
+          error={pluginQuery.error}
+          onRetry={() => void pluginQuery.refetch()}
         />
       ) : (
         <PluginDetailContent plugin={pluginQuery.data} />

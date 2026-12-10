@@ -69,6 +69,28 @@ describe('getApiErrorMessage', () => {
     )
   })
 
+  it('says why when the server never answered', () => {
+    expect(getApiErrorMessage(new AxiosError('Network Error', 'ECONNABORTED'), 'Could not save.')).toBe(
+      'Our server took too long to answer. Try again in a minute.',
+    )
+  })
+
+  it('adds the reference a failed server answer brings', () => {
+    const error = axiosError(500, {
+      detail: 'Our server hit a problem and could not finish this.',
+      code: 'server_error',
+      reference: 'E-7K3QA9',
+    } as ApiErrorResponse)
+    expect(getApiErrorMessage(error, 'fallback')).toBe(
+      'Our server hit a problem and could not finish this. Reference: E-7K3QA9.',
+    )
+  })
+
+  it('never shows developer text for a non-JSON 404', () => {
+    const error = axiosError(404, '<html>Not Found</html>' as unknown as ApiErrorResponse)
+    expect(getApiErrorMessage(error, 'Could not load this page.')).toBe('Could not load this page.')
+  })
+
   it('uses the caller context for an HTML 500 response', () => {
     const error = axiosError(500, '<html>Server Error</html>' as unknown as ApiErrorResponse)
     expect(getApiErrorMessage(error, 'Could not start checkout. Please try again.')).toBe(

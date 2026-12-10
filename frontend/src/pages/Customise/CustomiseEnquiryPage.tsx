@@ -7,7 +7,6 @@ import { getPublicPlugin } from '../../api/pluginsApi'
 import { getPublicProduct } from '../../api/productsApi'
 import { CUSTOM_PROJECTS_HERO_IMAGE_SRC, SiteHeroImage } from '../../components/SiteHeroImage'
 import { ErrorState } from '../../components/ui/ErrorState'
-import { Button } from '../../components/ui/Button'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import { getApiErrorMessage, isHttpNotFound } from '../../lib/apiError'
 import { productGalleryImages } from '../../lib/productPage'
@@ -189,8 +188,8 @@ export function CustomiseEnquiryPage({ kind }: { kind: CustomiseKind }) {
     content = (
       <ErrorState
         title={`Could not load this ${kind}`}
-        description={getApiErrorMessage(itemQuery.error, 'Check your connection and try again.')}
-        action={<Button variant="secondary" onClick={() => itemQuery.refetch()}>Try again</Button>}
+        error={itemQuery.error}
+        onRetry={() => void itemQuery.refetch()}
       />
     )
   } else if (!item) {

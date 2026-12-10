@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from accounts.models import KnownDevice, LegalAcceptance, Role, User, UserProfile, UserSession
 from cart.models import Cart
+from monitoring.models import ErrorGroup, ErrorReference
 from orders.models import Order
 
 
@@ -138,3 +139,15 @@ class NeverVerifiedAccountTests(_Base):
         self.assertIn("execute=False", output)
         self.assertTrue(User.objects.filter(pk=user.pk).exists())
         self.assertTrue(UserSession.objects.filter(pk=old_session.pk).exists())
+
+class ErrorReferenceRetentionTests(TestCase):
+    def test_codes_shown_to_visitors_go_after_30_days_and_the_error_stays(self) -> None:
+        group = ErrorGroup.objects.create(fingerprint="f" * 64, source="backend", title="KeyError")
+        old = ErrorReference.objects.create(group=group, reference="E-AAAAAA", created_at=_days_ago(31))
+        recent = ErrorReference.objects.create(group=group, reference="E-BBBBBB", created_at=_days_ago(29))
+
+        _prune("--execute")
+
+        self.assertEqual(list(ErrorReference.objects.values_list("pk", flat=True)), [recent.pk])
+        self.assertFalse(ErrorReference.objects.filter(pk=old.pk).exists())
+        self.assertTrue(ErrorGroup.objects.filter(pk=group.pk).exists())

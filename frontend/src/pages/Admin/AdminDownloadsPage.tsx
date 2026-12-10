@@ -12,7 +12,6 @@ import { Input } from '../../components/ui/Input'
 import { Pagination } from '../../components/ui/Pagination'
 import { Spinner } from '../../components/ui/Spinner'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { getApiErrorMessage } from '../../lib/apiError'
 import type { OrderItemProductType } from '../../types/order'
 import { formatLocaleDateTime } from '../../lib/format'
 
@@ -80,10 +79,7 @@ export function AdminDownloadsPage() {
         ) : historyQuery.isError ? (
           <ErrorState
             title="Could not load download history"
-            description={getApiErrorMessage(
-              historyQuery.error,
-              'Download history could not be loaded.',
-            )}
+            error={historyQuery.error}
             action={
               <Button
                 variant="secondary"

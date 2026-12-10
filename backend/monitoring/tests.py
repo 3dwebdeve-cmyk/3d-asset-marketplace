@@ -5,6 +5,7 @@ from unittest.mock import Mock, patch
 from django.core import mail
 from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase, override_settings
+from django.urls import include, path
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
@@ -16,7 +17,8 @@ from monitoring.alerts import send_due_alerts
 from monitoring.capture import OVERFLOW_TITLE, capture, fingerprint, scrub
 from monitoring.handler import DISALLOWED_HOST_TITLE
 from monitoring.management.commands.run_monitor import run_cycle
-from monitoring.models import ErrorGroup, Incident
+from monitoring.models import ErrorGroup, ErrorReference, Incident
+from monitoring.reference import REFERENCE_PATTERN, new_reference, normalize_reference
 
 TRACKING = override_settings(
     ERROR_TRACKING_ENABLED=True,
@@ -391,3 +393,130 @@ class StatusViewTests(APITestCase):
         self.assertEqual([row["problem"] for row in data["checks"]], [None, None, None])
         self.assertEqual(data["uptime"], {"day": 100.0, "week": 100.0, "month": 100.0})
         self.assertEqual(data["incidents"][0]["label"], "Emails and background jobs")
+
+
+def _api_crash(request):
+    raise KeyError("price")
+
+
+def _api_json_500(request):
+    from django.http import JsonResponse
+    try:
+        {}["price"]
+    except KeyError:
+        logging.getLogger("orders.views").exception("storage failed")
+    return JsonResponse({"detail": "Storage failed.", "code": "storage"}, status=503)
+
+
+def _api_quiet_503(request):
+    from django.http import JsonResponse
+    return JsonResponse({"detail": "Down for maintenance."}, status=503)
+
+
+def _page_crash(request):
+    raise KeyError("price")
+
+
+urlpatterns = [
+    path("api/test-crash/", _api_crash),
+    path("api/test-json-500/", _api_json_500),
+    path("api/test-quiet-503/", _api_quiet_503),
+    path("page-crash/", _page_crash),
+    path("api/v1/", include("config.api_urls")),
+]
+
+
+class ReferenceFormatTests(SimpleTestCase):
+    def test_new_codes_match_the_pattern_and_differ(self):
+        codes = {new_reference() for _ in range(50)}
+        self.assertTrue(all(REFERENCE_PATTERN.match(code) for code in codes))
+        self.assertGreater(len(codes), 45)
+
+    def test_what_an_admin_types_is_normalized(self):
+        for typed in ("E-7K3Q9A", "e-7k3q9a", " e7k3q9a ", "7k3q9a", "E - 7K3Q9A"):
+            self.assertEqual(normalize_reference(typed), "E-7K3Q9A")
+        self.assertEqual(normalize_reference("   "), "")
+
+
+@TRACKING
+class ErrorReferenceTests(APITestCase):
+    def setUp(self):
+        cache.clear()
+        self.admin = User.objects.create_user(email="ref-admin@example.com", password="TestPass123!",
+            full_name="Admin", role=Role.objects.get(role_name="Administrator"))
+
+    def test_capture_files_the_reference_with_its_group(self):
+        self.assertTrue(capture("backend", "KeyError: 'price'", reference="E-AAAAAA"))
+        capture("backend", "KeyError: 'price'", reference="E-BBBBBB")
+        group = ErrorGroup.objects.get()
+        self.assertEqual(sorted(group.references.values_list("reference", flat=True)), ["E-AAAAAA", "E-BBBBBB"])
+
+    @override_settings(ERROR_TRACKING_ENABLED=False)
+    def test_capture_says_when_nothing_was_filed(self):
+        self.assertFalse(capture("backend", "x", reference="E-AAAAAA"))
+        self.assertFalse(ErrorReference.objects.exists())
+
+    def test_browser_report_keeps_a_valid_code_and_drops_a_bad_one(self):
+        url = "/api/v1/monitoring/client-errors/"
+        self.assertEqual(self.client.post(url, {"message": "TypeError: a", "reference": "E-CCCCCC"},
+                                          format="json").status_code, 204)
+        self.assertEqual(self.client.post(url, {"message": "TypeError: b", "reference": "<script>"},
+                                          format="json").status_code, 204)
+        self.assertEqual(ErrorGroup.objects.count(), 2)
+        self.assertEqual(list(ErrorReference.objects.values_list("reference", flat=True)), ["E-CCCCCC"])
+
+    def test_admin_finds_errors_by_reference_open_or_fixed(self):
+        capture("backend", "KeyError: 'price'", reference="E-DDDDDD")
+        capture("backend", "Other error", reference="E-EEEEEE")
+        ErrorGroup.objects.filter(title="KeyError: 'price'").update(resolved_at=timezone.now())
+        self.client.force_authenticate(self.admin)
+        found = self.client.get("/api/v1/admin/monitoring/errors/", {"reference": " e-dddddd "})
+        self.assertEqual([row["title"] for row in found.data["results"]], ["KeyError: 'price'"])
+        none = self.client.get("/api/v1/admin/monitoring/errors/", {"reference": "E-ZZZZZZ"})
+        self.assertEqual(none.data["results"], [])
+
+    def test_customers_cannot_search_references(self):
+        self.assertEqual(self.client.get("/api/v1/admin/monitoring/errors/", {"reference": "E-DDDDDD"}).status_code,
+                         401)
+
+
+@TRACKING
+@override_settings(ROOT_URLCONF="monitoring.tests")
+class ErrorReferenceMiddlewareTests(TestCase):
+    def setUp(self):
+        self.client.raise_request_exception = False
+
+    def test_api_crash_answers_json_with_the_filed_reference(self):
+        response = self.client.get("/api/test-crash/")
+        self.assertEqual(response.status_code, 500)
+        body = response.json()
+        self.assertEqual(body["code"], "server_error")
+        self.assertRegex(body["reference"], REFERENCE_PATTERN)
+        self.assertEqual(response["X-Error-Reference"], body["reference"])
+        group = ErrorReference.objects.get(reference=body["reference"]).group
+        self.assertEqual(group.title, "KeyError: 'price'")
+
+    def test_json_failure_keeps_its_message_and_gains_the_reference(self):
+        body = self.client.get("/api/test-json-500/").json()
+        self.assertEqual((body["detail"], body["code"]), ("Storage failed.", "storage"))
+        self.assertTrue(ErrorReference.objects.filter(reference=body["reference"]).exists())
+
+    def test_failure_without_a_filed_error_shows_no_reference(self):
+        response = self.client.get("/api/test-quiet-503/")
+        self.assertNotIn("reference", response.json())
+        self.assertFalse(response.has_header("X-Error-Reference"))
+
+    def test_each_request_gets_its_own_code(self):
+        first = self.client.get("/api/test-crash/").json()["reference"]
+        second = self.client.get("/api/test-crash/").json()["reference"]
+        self.assertNotEqual(first, second)
+
+    def test_pages_outside_the_api_are_left_alone(self):
+        response = self.client.get("/page-crash/")
+        self.assertEqual(response.status_code, 500)
+        self.assertFalse(response.has_header("X-Error-Reference"))
+
+    def test_errors_logged_outside_a_request_have_no_reference(self):
+        logging.getLogger("orders.views").error("nightly job failed")
+        self.assertTrue(ErrorGroup.objects.exists())
+        self.assertFalse(ErrorReference.objects.exists())

@@ -16,6 +16,7 @@ from monitoring.alerts import clear_bell
 from monitoring.capture import capture
 from monitoring.checks import HEARTBEAT_KEY, LABELS, run_checks, uptime_percent
 from monitoring.models import ErrorGroup, Incident
+from monitoring.reference import REFERENCE_PATTERN, normalize_reference
 
 MAX_REPORT_BYTES = 16 * 1024
 
@@ -24,6 +25,12 @@ class ClientErrorSerializer(serializers.Serializer):
     message = serializers.CharField(max_length=1000)
     stack = serializers.CharField(max_length=8000, required=False, allow_blank=True, default="")
     url = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+    # The code the page showed the visitor (frontend/src/lib/errorReference.ts).
+    # A malformed code is dropped, not refused: the crash itself is still worth recording.
+    reference = serializers.CharField(max_length=16, required=False, allow_blank=True, default="")
+
+    def validate_reference(self, value: str) -> str:
+        return value if REFERENCE_PATTERN.match(value) else ""
 
 
 class ClientErrorView(APIView):
@@ -44,7 +51,8 @@ class ClientErrorView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         page = urlsplit(data["url"]).path  # no query string: it can carry tokens
-        capture("browser", data["message"], location=page, details=f"Page: {page}\n\n{data['stack']}")
+        capture("browser", data["message"], location=page, details=f"Page: {page}\n\n{data['stack']}",
+                reference=data["reference"])
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -63,6 +71,11 @@ class AdminErrorListView(APIView):
     permission_classes = [IsAuthenticated, IsAdministrator]
 
     def get(self, request) -> Response:
+        reference = normalize_reference(request.query_params.get("reference", ""))
+        if reference:
+            # A code a visitor sent: its errors, open or fixed.
+            groups = ErrorGroup.objects.filter(references__reference=reference).distinct()[:100]
+            return Response({"results": ErrorGroupSerializer(groups, many=True).data})
         fixed = request.query_params.get("status") == "fixed"
         groups = ErrorGroup.objects.filter(resolved_at__isnull=not fixed)[:100]
         return Response({"results": ErrorGroupSerializer(groups, many=True).data})

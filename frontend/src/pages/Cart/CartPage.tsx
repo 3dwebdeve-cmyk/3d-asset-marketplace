@@ -28,6 +28,7 @@ export function CartPage() {
     cart,
     isLoading,
     isError,
+    error,
     isPending,
     updateQuantity,
     remove,
@@ -96,17 +97,8 @@ export function CartPage() {
         ) : isError ? (
           <ErrorState
             title="Could not load your cart"
-            description="Your cart could not be loaded. Please try again."
-            action={
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  void refetch()
-                }}
-              >
-                Retry
-              </Button>
-            }
+            error={error}
+            onRetry={() => void refetch()}
           />
         ) : isEmpty ? (
           <div>

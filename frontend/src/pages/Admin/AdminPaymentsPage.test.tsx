@@ -117,7 +117,7 @@ describe('AdminPaymentsPage', () => {
       expect(screen.getByText(/could not load payments/i)).toBeInTheDocument()
     })
 
-    await user.click(screen.getByRole('button', { name: /retry/i }))
+    await user.click(screen.getByRole('button', { name: /try again/i }))
 
     await waitFor(() => {
       expect(screen.getByText('payer@example.com')).toBeInTheDocument()

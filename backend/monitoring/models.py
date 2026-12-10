@@ -30,6 +30,21 @@ class ErrorGroup(models.Model):
         return f"{self.title} ({self.count})"
 
 
+class ErrorReference(models.Model):
+    """A short code (E-7K3Q9) shown to the visitor who hit an error, so support can find it.
+
+    One error group has many codes, one per visitor who saw it; a code can point at more than one
+    group when a single request logged several errors. Kept 30 days (prune_expired_records).
+    """
+
+    reference = models.CharField(max_length=16, db_index=True)
+    group = models.ForeignKey(ErrorGroup, on_delete=models.CASCADE, related_name="references")
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    def __str__(self) -> str:
+        return self.reference
+
+
 class Incident(models.Model):
     """A period when a health check failed (or the backend was not running at all)."""
 

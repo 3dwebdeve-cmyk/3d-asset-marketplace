@@ -96,13 +96,9 @@ export function AdminUserDetailPage() {
           <Spinner label="Loading user..." />
         ) : userQuery.isError ? (
           <ErrorState
-            title="User not found"
-            description="This account could not be loaded."
-            action={
-              <Button variant="secondary" onClick={() => userQuery.refetch()}>
-                Retry
-              </Button>
-            }
+            title="Could not load this account"
+            error={userQuery.error}
+            onRetry={() => void userQuery.refetch()}
           />
         ) : (
           <form className="admin-create-form" onSubmit={onSubmit} noValidate>

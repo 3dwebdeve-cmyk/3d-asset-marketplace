@@ -5,6 +5,7 @@ import { firstCategoriesPageQuery } from '../../hooks/useAllCategories'
 import { loadModelCatalog } from './modelCatalog'
 import { CatalogSort, CATALOG_SORT_OPTIONS } from '../../components/ui/CatalogSort'
 import { Button } from '../../components/ui/Button'
+import { ErrorState } from '../../components/ui/ErrorState'
 import { Pagination } from '../../components/ui/Pagination'
 import { SoftwareIcon } from '../../components/SoftwareIcon'
 import { MODEL_FORMAT_FILTERS } from '../../components/softwareFilters'
@@ -208,6 +209,7 @@ export function ModelsBrowsePage() {
     data: productsData,
     isLoading,
     isError,
+    error,
     isFetching,
     isPlaceholderData,
     refetch,
@@ -509,16 +511,11 @@ export function ModelsBrowsePage() {
               ))}
             </div>
           ) : isError ? (
-            <div className="plugins-browse-state">
-              <h3>Failed to load 3D models</h3>
-              <p>
-                Search is temporarily unavailable. Clear your search query to browse
-                the catalog, or try again in a moment.
-              </p>
-              <Button variant="secondary" onClick={() => refetch()}>
-                Try Again
-              </Button>
-            </div>
+            <ErrorState
+              title="Failed to load 3D models"
+              error={error}
+              onRetry={() => void refetch()}
+            />
           ) : products.length === 0 ? (
             <div className="plugins-browse-state">
               <h3>No 3D Models Found</h3>

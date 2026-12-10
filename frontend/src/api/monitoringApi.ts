@@ -20,6 +20,12 @@ export async function listSiteErrors(status: 'open' | 'fixed'): Promise<SiteErro
   return data.results
 }
 
+/** The errors filed under a reference code a visitor sent (E-7K3QA9), open or fixed. */
+export async function findSiteErrorsByReference(reference: string): Promise<SiteError[]> {
+  const { data } = await apiClient.get<{ results: SiteError[] }>('/api/v1/admin/monitoring/errors/', { params: { reference } })
+  return data.results
+}
+
 export async function getSiteError(id: number): Promise<SiteErrorDetail> {
   return (await apiClient.get<SiteErrorDetail>(`/api/v1/admin/monitoring/errors/${id}/`)).data
 }
