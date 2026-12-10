@@ -1,0 +1,334 @@
+/* Loading skeletons (components/ui/Skeleton.tsx, and the static one in index.html).
+   Linked from index.html, so it works before the app's own styles load: the colours are fixed
+   here rather than taken from index.css. */
+
+.ui-skeleton {
+  --skeleton-base: #e9edf4;
+  --skeleton-shine: #f5f7fb;
+  border-radius: 0.6rem;
+  background: linear-gradient(90deg, var(--skeleton-base) 0%, var(--skeleton-shine) 50%, var(--skeleton-base) 100%);
+  background-size: 200% 100%;
+  animation: ui-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.ui-skeleton--line {
+  height: 0.8rem;
+  border-radius: 0.4rem;
+}
+
+.ui-skeleton--title {
+  height: 1.6rem;
+  border-radius: 0.5rem;
+}
+
+@keyframes ui-skeleton-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-skeleton {
+    animation: none;
+    background: var(--skeleton-base);
+  }
+}
+
+/* The label is read out; the shapes are not. */
+.ui-skeleton__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ui-skeleton-frame {
+  width: 100%;
+}
+
+.ui-skeleton-frame__shapes {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* Cards */
+.ui-skeleton-grid .ui-skeleton-frame__shapes {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 1.25rem;
+}
+
+.ui-skeleton-card {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.ui-skeleton-card__media {
+  aspect-ratio: 16 / 10;
+  border-radius: 0.5rem;
+}
+
+/* Tables */
+.ui-skeleton-table .ui-skeleton-frame__shapes {
+  gap: 0;
+  border: 1px solid #e3e8f0;
+  border-radius: 0.6rem;
+  overflow: hidden;
+}
+
+.ui-skeleton-table__row {
+  display: grid;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.95rem 1rem;
+  border-top: 1px solid #edf1f6;
+}
+
+.ui-skeleton-table__row--head {
+  border-top: 0;
+  background: #f3f6fb;
+}
+
+/* Lists */
+.ui-skeleton-list__row {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #edf1f6;
+}
+
+.ui-skeleton-list__thumb {
+  flex: 0 0 auto;
+  width: 4.5rem;
+  aspect-ratio: 4 / 3;
+  border-radius: 0.5rem;
+}
+
+.ui-skeleton-list__text {
+  flex: 1;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.ui-skeleton-list__end {
+  flex: 0 0 4.5rem;
+}
+
+/* Forms */
+.ui-skeleton-form .ui-skeleton-frame__shapes {
+  gap: 1.5rem;
+}
+
+.ui-skeleton-form__fields {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.ui-skeleton-form__field {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ui-skeleton-form__input {
+  height: 2.75rem;
+}
+
+.ui-skeleton-form__button {
+  width: min(12rem, 100%);
+  height: 2.75rem;
+  border-radius: 999px;
+}
+
+.ui-skeleton-form__media {
+  aspect-ratio: 4 / 3;
+}
+
+@media (min-width: 860px) {
+  .ui-skeleton-form--media .ui-skeleton-frame__shapes {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+  }
+}
+
+/* One record */
+.ui-skeleton-detail .ui-skeleton-frame__shapes {
+  gap: 1.25rem;
+}
+
+.ui-skeleton-detail__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem;
+}
+
+.ui-skeleton-detail__facts > div,
+.ui-skeleton-detail__box {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.ui-skeleton-detail__box {
+  padding: 1rem;
+  border: 1px solid #e3e8f0;
+  border-radius: 0.6rem;
+}
+
+/* Dashboard figures */
+.ui-skeleton-stats__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 1rem;
+}
+
+.ui-skeleton-stats__tile {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1rem;
+  border: 1px solid #e3e8f0;
+  border-radius: 0.75rem;
+}
+
+.ui-skeleton-stats__chart {
+  height: 14rem;
+  border-radius: 0.75rem;
+}
+
+/* A model or plugin page */
+.ui-skeleton-product .ui-skeleton-frame__shapes {
+  gap: 2rem;
+}
+
+.ui-skeleton-product__media {
+  aspect-ratio: 4 / 3;
+  border-radius: 0.75rem;
+}
+
+.ui-skeleton-product__info {
+  display: grid;
+  gap: 0.9rem;
+  align-content: start;
+}
+
+@media (min-width: 960px) {
+  .ui-skeleton-product .ui-skeleton-frame__shapes {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+  }
+}
+
+/* A whole page */
+.ui-skeleton-page {
+  min-height: 100svh;
+  background: #fff;
+}
+
+.ui-skeleton-page__body {
+  width: min(100%, 1200px);
+  margin: 0 auto;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  box-sizing: border-box;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.ui-skeleton-page__intro {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ui-skeleton-page--admin .ui-skeleton-page__body {
+  width: 100%;
+  padding: 0;
+}
+
+.ui-skeleton-page__admin {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-height: 100svh;
+}
+
+.ui-skeleton-page__sidebar {
+  display: grid;
+  align-content: start;
+  gap: 1.2rem;
+  padding: 1.5rem 1.25rem;
+  background: #f3f6fb;
+}
+
+.ui-skeleton-page__admin-main {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+@media (max-width: 760px) {
+  .ui-skeleton-page__admin {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-skeleton-page__sidebar {
+    display: none;
+  }
+}
+
+/* The site header */
+.ui-skeleton-header {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  height: 4.25rem;
+  padding: 0 clamp(1rem, 3vw, 2rem);
+  border-bottom: 1px solid #edf1f6;
+}
+
+.ui-skeleton-header__logo {
+  width: 9rem;
+  height: 1.6rem;
+}
+
+.ui-skeleton-header__nav {
+  display: flex;
+  gap: 1rem;
+}
+
+.ui-skeleton-header__nav .ui-skeleton {
+  width: 4.5rem;
+}
+
+.ui-skeleton-header__search {
+  flex: 1;
+  max-width: 26rem;
+  height: 2.5rem;
+  margin-left: auto;
+  border-radius: 999px;
+}
+
+.ui-skeleton-header__icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+}
+
+@media (max-width: 760px) {
+  .ui-skeleton-header__nav,
+  .ui-skeleton-header__search {
+    display: none;
+  }
+
+  .ui-skeleton-header__logo {
+    margin-right: auto;
+  }
+}
+
+/* The static skeleton in index.html covers the page summary until the app draws its first
+   screen, which replaces both. */
+.site-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  overflow: hidden;
+}

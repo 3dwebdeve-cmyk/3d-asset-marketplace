@@ -7,7 +7,7 @@ import { AdminNotifications } from '../components/admin/AdminNotifications'
 import { AdminStepUpDialog } from '../components/admin/AdminStepUpDialog'
 import { Button } from '../components/ui/Button'
 import { ErrorState } from '../components/ui/ErrorState'
-import { Spinner } from '../components/ui/Spinner'
+import { PageSkeleton } from '../components/ui/Skeleton'
 import { adminNavItems } from '../config/adminNav'
 import { ADMIN_BASE, adminPath } from '../config/adminPaths'
 import { useAdminSession } from '../hooks/useAdminSession'
@@ -43,7 +43,7 @@ export function AdminLayout() {
     })?.label ?? 'Dashboard'
 
   if (isLoading) {
-    return <Spinner fullPage label="Verifying administrator access..." />
+    return <PageSkeleton label="Verifying administrator access..." pathname={location.pathname} />
   }
 
   if (isError) {

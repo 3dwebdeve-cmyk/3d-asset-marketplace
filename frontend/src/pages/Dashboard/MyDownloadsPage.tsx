@@ -12,7 +12,7 @@ import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Pagination } from '../../components/ui/Pagination'
-import { Spinner } from '../../components/ui/Spinner'
+import { ListSkeleton, TableSkeleton } from '../../components/ui/Skeleton'
 import {
   OrderPaymentStatusBadge,
   OrderStatusBadge,
@@ -267,7 +267,7 @@ export function MyDownloadsPage() {
       <section className="dash-list-page__card">
         {activeTab === 'library' ? (
           entitlementsQuery.isLoading ? (
-            <Spinner label="Loading your library..." />
+            <ListSkeleton label="Loading your library..." />
           ) : entitlementsQuery.isError ? (
             <ErrorState
               title="Could not load downloads"
@@ -360,7 +360,7 @@ export function MyDownloadsPage() {
           )
         ) : activeTab === 'history' ? (
           historyQuery.isLoading ? (
-            <Spinner label="Loading download history..." />
+            <TableSkeleton label="Loading download history..." rows={5} columns={4} />
           ) : historyQuery.isError ? (
             <ErrorState
               title="Could not load download history"
@@ -412,7 +412,7 @@ export function MyDownloadsPage() {
             </>
           )
         ) : invoicesQuery.isLoading ? (
-          <Spinner label="Loading your invoices..." />
+          <ListSkeleton label="Loading your invoices..." thumbnail={false} />
         ) : invoicesQuery.isError ? (
           <ErrorState
             title="Could not load invoices"

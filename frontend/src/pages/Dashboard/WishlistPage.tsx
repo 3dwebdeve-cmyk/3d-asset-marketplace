@@ -9,7 +9,7 @@ import { RatingDisplay } from '../../components/reviews/RatingDisplay'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Pagination } from '../../components/ui/Pagination'
-import { Spinner } from '../../components/ui/Spinner'
+import { CardGridSkeleton } from '../../components/ui/Skeleton'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { formatMoney } from '../../lib/format'
 import { toast } from '../../lib/toast'
@@ -309,7 +309,7 @@ export function WishlistPage() {
         </div>
 
         {wishlistQuery.isLoading ? (
-          <Spinner label="Loading your wishlist..." />
+          <CardGridSkeleton label="Loading your wishlist..." count={4} />
         ) : wishlistQuery.isError ? (
           <ErrorState
             title="Could not load your wishlist"

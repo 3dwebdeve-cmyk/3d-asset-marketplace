@@ -7,7 +7,7 @@ import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
-import { Spinner } from '../../components/ui/Spinner'
+import { LinesSkeleton } from '../../components/ui/Skeleton'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { AdminSessionsSection } from './AdminSessionsSection'
 import '../../styles/auth.css'
@@ -47,7 +47,7 @@ export function AdminSecurityPage() {
           you lose your phone.
         </p>
 
-        {statusQuery.isLoading ? <Spinner label="Loading security status..." /> : null}
+        {statusQuery.isLoading ? <LinesSkeleton label="Loading security status..." lines={2} /> : null}
         {statusQuery.isError ? (
           <ErrorState
             title="Could not load security status"

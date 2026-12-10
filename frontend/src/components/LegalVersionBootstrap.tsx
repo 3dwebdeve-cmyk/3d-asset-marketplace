@@ -14,7 +14,7 @@ export function LegalVersionBootstrap({ children }: { children: ReactNode }) {
     return () => { active = false }
   }, [attempt])
   if (state === 'ready') return children
-  if (state === 'loading') return <Preloader />
+  if (state === 'loading') return <Preloader withHeader />
   return (
     <main className="auth-page" aria-live="polite">
       <div>

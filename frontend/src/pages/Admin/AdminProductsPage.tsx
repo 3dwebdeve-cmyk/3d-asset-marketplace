@@ -19,7 +19,7 @@ import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
-import { Spinner } from '../../components/ui/Spinner'
+import { TableSkeleton } from '../../components/ui/Skeleton'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { toast } from '../../lib/toast'
 import {
@@ -507,7 +507,7 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
         </div>
 
         {productsQuery.isLoading ? (
-          <Spinner label="Loading products..." />
+          <TableSkeleton label="Loading products..." />
         ) : productsQuery.isError ? (
           <ErrorState
             title="Could not load products"

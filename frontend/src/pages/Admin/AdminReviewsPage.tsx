@@ -13,7 +13,7 @@ import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Input } from '../../components/ui/Input'
 import { Pagination } from '../../components/ui/Pagination'
-import { Spinner } from '../../components/ui/Spinner'
+import { TableSkeleton } from '../../components/ui/Skeleton'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { toast } from '../../lib/toast'
@@ -140,7 +140,7 @@ export function AdminReviewsPage() {
         </div>
 
         {reviewsQuery.isLoading ? (
-          <Spinner label="Loading reviews..." />
+          <TableSkeleton label="Loading reviews..." />
         ) : reviewsQuery.isError ? (
           <ErrorState
             title="Could not load reviews"

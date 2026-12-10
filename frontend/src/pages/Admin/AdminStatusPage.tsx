@@ -4,7 +4,7 @@ import { getSiteStatus } from '../../api/monitoringApi'
 import { AdminIcon, type AdminIconName } from '../../components/admin/AdminIcon'
 import { AdminPageShell } from '../../components/admin/AdminPageShell'
 import { ErrorState } from '../../components/ui/ErrorState'
-import { Spinner } from '../../components/ui/Spinner'
+import { StatsSkeleton } from '../../components/ui/Skeleton'
 import { formatLocaleDateTime } from '../../lib/format'
 import '../../styles/admin-monitoring.css'
 
@@ -28,7 +28,7 @@ export function AdminStatusPage() {
       titleIcon={<span className="admin-status__title-icon"><AdminIcon name="shield" size={30} /></span>}
       subtitle="Checked every minute. You get an email when a check fails and when it works again; Cloudflare also emails if the whole backend stops answering."
     >
-      {statusQuery.isLoading ? <Spinner label="Checking the site..." /> : null}
+      {statusQuery.isLoading ? <StatsSkeleton label="Checking the site..." /> : null}
       {statusQuery.isError ? (
         <ErrorState title="Could not load the status" error={statusQuery.error}
           onRetry={() => void statusQuery.refetch()} />

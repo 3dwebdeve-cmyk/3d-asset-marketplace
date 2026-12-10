@@ -217,10 +217,9 @@ function metaTag(attribute: 'name' | 'property', key: string, content: string): 
   return `<meta ${attribute}="${key}" content="${escapeHtml(content)}" />`
 }
 
-// The static startup animation in index.html and its preload. Pages the Worker renders in full
-// drop both, so their content is on screen from the first paint.
-const STATIC_PRELOADER = /<section\b[^>]*\bclass="site-preloader"[^>]*>[\s\S]*?<\/section>\s*/i
-const PRELOADER_IMAGE_PRELOAD = /<link\s+rel="preload"\s+href="\/images\/assethive-preloader\.webp"[^>]*>\s*/i
+// The static loading skeleton in index.html. Pages the Worker renders in full drop it, so their
+// content is on screen from the first paint. (It holds no nested section.)
+const STATIC_PRELOADER = /<section\b[^>]*\bclass="site-preloader\b[^"]*"[^>]*>[\s\S]*?<\/section>\s*/i
 
 function breadcrumbsHtml(items: readonly BreadcrumbLink[]): string {
   const last = items.length - 1
@@ -249,7 +248,7 @@ function renderPageSummary(html: string, seo: PageSeo, path: string, origin: str
   const content = `<main id="page-summary" class="site-page-summary" aria-labelledby="page-summary-title"${marker}>${crumbs}<h1 id="page-summary-title">${escapeHtml(heading)}</h1>${body}${models}${pagination}${seo.extraContent ?? ''}<nav aria-label="Marketplace pages"><ul>${links.map(([path, label]) => `<li><a href="${path}">${label}</a></li>`).join('')}</ul></nav></main>`
   let page = html
   if (seo.serverRendered) {
-    page = page.replace(STATIC_PRELOADER, '').replace(PRELOADER_IMAGE_PRELOAD, '')
+    page = page.replace(STATIC_PRELOADER, '')
   }
   if (seo.initialData !== undefined) {
     // Outside #root, so it is still there when a lazily loaded page reads it.

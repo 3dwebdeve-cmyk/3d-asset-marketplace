@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { listRunningSales, listSaleModels, type RunningSale } from '../../api/publicSalesApi'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
-import { Spinner } from '../../components/ui/Spinner'
+import { CardGridSkeleton } from '../../components/ui/Skeleton'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import { ProductCard } from '../Products/ProductCard'
 import '../../styles/plugins-browse.css'
@@ -37,7 +37,7 @@ function SaleSection({ sale }: { sale: RunningSale }) {
           <span className="sales-page__ends">Ends {endsText(sale.ends_at)}</span>
         </p>
       </header>
-      {modelsQuery.isLoading ? <Spinner label="Loading models..." /> : modelsQuery.isError ? (
+      {modelsQuery.isLoading ? <CardGridSkeleton label="Loading models..." /> : modelsQuery.isError ? (
         <ErrorState
           title="Could not load the models"
           error={modelsQuery.error}
@@ -85,7 +85,7 @@ export function SalesPage() {
         <h1>Models on sale</h1>
         <p>Sale prices are shown on each model and charged at checkout while the sale runs.</p>
       </header>
-      {salesQuery.isLoading ? <Spinner label="Loading sales..." /> : salesQuery.isError ? (
+      {salesQuery.isLoading ? <CardGridSkeleton label="Loading sales..." count={3} /> : salesQuery.isError ? (
         <ErrorState
           title="Could not load the sales"
           error={salesQuery.error}

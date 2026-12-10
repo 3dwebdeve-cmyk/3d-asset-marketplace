@@ -7,7 +7,7 @@ import { OrderItemDownloads } from '../../components/orders/OrderItemDownloads'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
-import { Spinner } from '../../components/ui/Spinner'
+import { DetailSkeleton } from '../../components/ui/Skeleton'
 import {
   OrderPaymentStatusBadge,
   OrderStatusBadge,
@@ -115,7 +115,7 @@ export function CustomerOrderDetailPage() {
   if (orderQuery.isLoading) {
     return (
       <main className="dashboard-page">
-        <Spinner fullPage label="Loading order..." />
+        <DetailSkeleton label="Loading order..." />
       </main>
     )
   }
