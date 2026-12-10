@@ -1,4 +1,5 @@
 import logging
+from urllib.parse import quote
 from uuid import UUID
 
 from django.http import HttpResponse, HttpResponseRedirect
@@ -140,7 +141,17 @@ class ProductDetailView(PublicCatalogCacheMixin, APIView):
         try:
             product = ProductService.get_public_by_slug(slug)
         except ProductError as exc:
-            raise NotFound(exc.message) from exc
+            # An old address of a product that is still on sale: send the caller to the new one.
+            # The Worker turns this into a 301 for the page itself (frontend/worker/index.ts).
+            moved = ProductService.moved_slug(slug)
+            if moved is None:
+                raise NotFound(exc.message) from exc
+            response = Response(
+                {"detail": "This product has a new address.", "slug": moved},
+                status=status.HTTP_301_MOVED_PERMANENTLY,
+            )
+            response["Location"] = f"/api/v1/products/{quote(moved, safe='-_')}/"
+            return response
 
         serializer = ProductDetailPublicSerializer(product)
         return Response(serializer.data, status=status.HTTP_200_OK)
