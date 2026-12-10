@@ -21,7 +21,6 @@ import { Input } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { getApiErrorMessage } from '../../lib/apiError'
-import { PACKAGE_LABELS, PRICED_KINDS, type PricedKind } from '../../lib/packages'
 import { toast } from '../../lib/toast'
 import { MAX_MODELS_PER_ACTION } from '../../types/pricing'
 import type {
@@ -39,20 +38,6 @@ import '../../styles/admin-pricing.css'
 const PAGE_SIZE = 50
 const NUMBER_PATTERN = /^\d+(\.\d{1,2})?$/
 const MAX_RATE = 100_000
-const MAX_PERCENT = 200
-const DEFAULT_BUNDLE_DISCOUNT = '25'
-const MAX_BUNDLE_DISCOUNT = 90
-
-type Percents = Record<PricedKind | 'whole', string>
-const EMPTY_PERCENTS: Percents = {
-  with_light_rig: '',
-  without_light_rig: '',
-  glb_only: '',
-  '3ds_max': '',
-  environment: '',
-  // Whole File sold beside one variation (say 3ds Max + Whole File): base x this percent.
-  whole: '',
-}
 
 function money(value: string | null | undefined): string {
   return value === null || value === undefined ? '—' : `$${value}`
@@ -131,11 +116,8 @@ export function AdminPricingPage() {
   // Selection survives paging; at most MAX_MODELS_PER_ACTION models.
   const [selected, setSelected] = useState<Map<string, PricingRow>>(() => new Map())
 
-  // The Model Pricing box: one rate and one percent per package, for every ticked model.
+  // The Model Pricing box: one multiplier for every ticked model (base price = hours x it).
   const [rate, setRate] = useState('')
-  const [percents, setPercents] = useState<Percents>(EMPTY_PERCENTS)
-  // The All variations discount saved on every ticked model; 0 turns the offer off.
-  const [bundleDiscount, setBundleDiscount] = useState(DEFAULT_BUNDLE_DISCOUNT)
   // Hours typed in the table and not saved yet (saved when the box loses focus).
   const [hoursDraft, setHoursDraft] = useState<Record<string, string>>({})
 
@@ -301,37 +283,8 @@ export function AdminPricingPage() {
   const buildBody = (): PricingInputBody | string => {
     if (selectedIds.length === 0) return 'Tick at least one model.'
     if (Object.keys(hoursDraft).length > 0) return 'Finish typing the hours first (click outside the box to save).'
-    if (!isPositive(rate, MAX_RATE)) return 'Enter the rate per hour, for example 20 or 12.50.'
-    // Each ticked model is priced by its own rule. A single zip needs only the rate (its price is
-    // the base price); a model with variations needs the variation percents; Whole File sold
-    // beside one variation needs the Whole File percent.
-    const withVariations = selectedRows.filter((row) => !row.single_zip)
-    const needsWhole = withVariations.some((row) => row.packages.some((item) => item.kind === 'whole'))
-    const sent: Partial<Percents> = {}
-    if (withVariations.length > 0) {
-      for (const priced of PRICED_KINDS) {
-        if (!isPositive(percents[priced], MAX_PERCENT)) {
-          return `Enter the ${PACKAGE_LABELS[priced]} percent (above 0, at most ${MAX_PERCENT}).`
-        }
-        sent[priced] = percents[priced].trim()
-      }
-    }
-    if (needsWhole) {
-      if (!isPositive(percents.whole, MAX_PERCENT)) {
-        return `Enter the Whole File percent (above 0, at most ${MAX_PERCENT}): a ticked model sells Whole File beside one variation.`
-      }
-      sent.whole = percents.whole.trim()
-    }
-    const discount = bundleDiscount.trim()
-    if (!NUMBER_PATTERN.test(discount) || Number(discount) > MAX_BUNDLE_DISCOUNT) {
-      return `Enter the All variations discount (0 to ${MAX_BUNDLE_DISCOUNT}; 0 means no All variations offer).`
-    }
-    return {
-      product_ids: selectedIds,
-      rate: rate.trim(),
-      ...(Object.keys(sent).length > 0 ? { percents: sent } : {}),
-      bundle_discount_percent: discount,
-    }
+    if (!isPositive(rate, MAX_RATE)) return 'Enter the multiplier, a number above 0 such as 1.5 or 12.50.'
+    return { product_ids: selectedIds, rate: rate.trim() }
   }
 
   const calculateMutation = useMutation({
@@ -396,8 +349,8 @@ export function AdminPricingPage() {
           <div>
             <h1 id="admin-pricing-title">Pricing</h1>
             <p className="home-page__subtitle">
-              Tick the models, type the rate and the percents, calculate, then publish. Each model is priced only for
-              the variations it has; a model with only a Whole File zip is priced at the base price.
+              Tick the models, type the multiplier, calculate, then publish. Every variation a model has costs its
+              base price: hours × the multiplier, rounded to whole dollars.
             </p>
           </div>
         </header>
@@ -497,63 +450,16 @@ export function AdminPricingPage() {
                   <Input
                     id="pricing-rate"
                     inputMode="decimal"
-                    aria-label="Rate per hour (USD)"
-                    placeholder="$ / hour"
+                    aria-label="Multiplier"
+                    placeholder="e.g. 1.5"
                     value={rate}
                     onChange={(event) => { setRate(event.target.value); resetCalculation() }}
                   />
                 </div>
-                {PRICED_KINDS.map((priced) => (
-                  <div className="admin-pricing__formula" key={priced}>
-                    <label htmlFor={`pricing-percent-${priced}`}>{PACKAGE_LABELS[priced]} = Base price ×</label>
-                    <span className="admin-pricing__percent">
-                      <Input
-                        id={`pricing-percent-${priced}`}
-                        inputMode="decimal"
-                        aria-label={`${PACKAGE_LABELS[priced]} percent`}
-                        value={percents[priced]}
-                        onChange={(event) => {
-                          setPercents((current) => ({ ...current, [priced]: event.target.value }))
-                          resetCalculation()
-                        }}
-                      />
-                      <span aria-hidden="true">%</span>
-                    </span>
-                  </div>
-                ))}
-                <div className="admin-pricing__formula">
-                  <label htmlFor="pricing-percent-whole">Whole File = Base price ×</label>
-                  <span className="admin-pricing__percent">
-                    <Input
-                      id="pricing-percent-whole"
-                      inputMode="decimal"
-                      aria-label="Whole File percent"
-                      value={percents.whole}
-                      onChange={(event) => {
-                        setPercents((current) => ({ ...current, whole: event.target.value }))
-                        resetCalculation()
-                      }}
-                    />
-                    <span aria-hidden="true">%</span>
-                  </span>
-                </div>
                 <p className="home-page__subtitle admin-pricing__hint">
-                  Whole File % is for a model with one variation and the Whole File (say 3ds Max + Whole File). A
-                  model with only a Whole File zip is priced at the base price.
+                  Every variation the model has (and its Whole File, when sold) costs the base price. No All
+                  variations offer is made.
                 </p>
-                <div className="admin-pricing__formula">
-                  <label htmlFor="pricing-bundle-discount">All variations = Total −</label>
-                  <span className="admin-pricing__percent">
-                    <Input
-                      id="pricing-bundle-discount"
-                      inputMode="decimal"
-                      aria-label="All variations discount percent"
-                      value={bundleDiscount}
-                      onChange={(event) => { setBundleDiscount(event.target.value); resetCalculation() }}
-                    />
-                    <span aria-hidden="true">%</span>
-                  </span>
-                </div>
                 {formError ? <Alert variant="error" message={formError} /> : null}
                 <Button type="submit" variant="secondary" isLoading={calculateMutation.isPending} disabled={busy || selected.size === 0}>
                   <AdminIcon name="calculator" size={17} /> Calculate prices ({selected.size})

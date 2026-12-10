@@ -1,7 +1,7 @@
 /** Pricing page API (docs/PRICING_PIPELINE.md; per package: docs/PACKAGES_PIPELINE.md).
  * Money is a string with two decimals. */
 
-import type { PackageKind, PricedKind } from '../lib/packages'
+import type { PackageKind } from '../lib/packages'
 import type { ModelSale } from './sales'
 
 export type PricingTab = 'waiting' | 'live'
@@ -38,7 +38,7 @@ export interface PricingRow {
   /** The cheapest priced package's price: what the store shows as "From". */
   buyer_pays: string
   packages: PricingPackage[]
-  /** Its only zip is the Whole File zip: priced at the base price (hours x rate), no percent. */
+  /** Its only zip is the Whole File zip. */
   single_zip: boolean
   /** The scheduled or running sale the model is in, else null. */
   sale: ModelSale | null
@@ -64,16 +64,11 @@ export interface PricingListParams {
   page_size?: number
 }
 
-/** The selection, the rate per hour and the percents of the base price. Each ticked model is
- * priced by its own rule: a single zip at the base price; a variation at the base x its percent
- * (all five variation percents are sent when a ticked model has variations); Whole File sold
- * beside one variation at the base x the 'whole' percent. */
+/** The selection and the multiplier: base price = hours x rate (whole dollars), and every
+ * package a ticked model sells costs the base price. */
 export interface PricingInputBody {
   product_ids: string[]
   rate: string
-  percents?: Partial<Record<PricedKind | 'whole', string>>
-  /** All variations: percent off the packages' total, saved on each model with variations. */
-  bundle_discount_percent?: string
 }
 
 export interface PricingCalcPackage {

@@ -172,10 +172,6 @@ class PricingReviewFixTests(CatalogImportTestBase):
         body = {
             "product_ids": [str(product.pk)],
             "rate": "20",
-            "percents": {
-                "with_light_rig": "60", "without_light_rig": "50", "glb_only": "100",
-                "3ds_max": "40", "environment": "30",
-            },
         }
         token = self.client.post(
             reverse("products_admin:admin-pricing-calculate"), body, format="json"
