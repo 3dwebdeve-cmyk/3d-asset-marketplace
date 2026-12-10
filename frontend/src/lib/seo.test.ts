@@ -72,12 +72,14 @@ describe('site address', () => {
 })
 
 describe('text helpers', () => {
-  it('cuts at a word boundary and marks the cut', () => {
-    const cut = truncateText('Furniture models for interior design and visualization scenes', 30)
-    expect(cut.endsWith('…')).toBe(true)
-    expect(cut.length).toBeLessThanOrEqual(30)
-    expect(cut).not.toMatch(/\s…$/)
-    expect('Furniture models for interior design and visualization scenes').toContain(cut.slice(0, -1))
+  it('cuts at a word boundary without adding an ellipsis', () => {
+    const text = 'Furniture models for interior design and visualization scenes'
+    const cut = truncateText(text, 30)
+    expect(cut).toBe('Furniture models for interior')
+    expect(cut).not.toContain('…')
+    // A word that ends exactly at the limit is kept whole.
+    expect(truncateText(text, 36)).toBe('Furniture models for interior design')
+    expect(truncateText('One, two, three four', 9)).toBe('One, two')
   })
 
   it('leaves short text alone and collapses spacing', () => {
@@ -103,29 +105,63 @@ describe('titles', () => {
 
   it('puts the category in a product title only when it still fits', () => {
     expect(buildProductTitle('Oak Chair', 'Furniture')).toBe('Oak Chair – Furniture 3D Model | AssetHive3D')
-    const long = buildProductTitle('A very long product name that keeps going and going', 'Furniture')
-    expect(long.length).toBeLessThanOrEqual(66)
-    expect(long.endsWith('3D Model | AssetHive3D')).toBe(true)
+    // A long name is never cut: the category goes first.
+    const long = 'A very long product name that keeps going and going and going on'
+    expect(buildProductTitle(long, 'Furniture')).toBe(`${long} 3D Model | AssetHive3D`)
     expect(buildProductTitle('Oak Chair')).toBe('Oak Chair 3D Model | AssetHive3D')
+  })
+
+  it('names the formats in a product title while it stays readable', () => {
+    expect(buildProductTitle('Oak Chair', 'Furniture', ['FBX', 'MAX'])).toBe('Oak Chair – Furniture 3D Model (FBX, MAX) | AssetHive3D')
+    expect(buildProductTitle('Chrome Glass Bubble Chandelier', 'Lights', ['FBX', 'MAX']))
+      .toBe('Chrome Glass Bubble Chandelier – Lights 3D Model (FBX, MAX) | AssetHive3D')
+    // Too long with the formats: the title drops them, keeping the whole name and the category.
+    expect(buildProductTitle('Black Storage Cabinet with Three Doors', 'Household', ['FBX', 'MAX']))
+      .toBe('Black Storage Cabinet with Three Doors – Household 3D Model | AssetHive3D')
   })
 })
 
 describe('product description', () => {
-  it('uses a hand-written short description exactly, trimmed to a snippet', () => {
-    expect(buildProductDescription('Oak Chair', '  A solid oak chair.  ')).toBe('A solid oak chair.')
-    expect(buildProductDescription('Oak Chair', 'word '.repeat(80)).length).toBeLessThanOrEqual(160)
+  const chandelier = {
+    name: 'Chrome Glass Bubble Chandelier',
+    description: 'This chrome-look glass bubble chandelier is a modern ceiling light fixture with a spherical cluster design. It resembles a molecular structure.',
+    software_used: '3ds max',
+    formats: ['FBX', 'MAX'],
+    pbr_ready: false,
+    polygon_count: null,
+    license_type: 'standard',
+    isFree: false,
+    price: '1.00',
+    currency: 'USD',
+    isFrom: true,
+  }
+
+  it('starts with the facts, fills up with the written description and never ends in "…"', () => {
+    const text = buildProductDescription(chandelier)
+    expect(text.startsWith('Chrome Glass Bubble Chandelier 3D model for 3ds max. Formats: FBX, MAX. Standard license, from $1.00. This chrome-look')).toBe(true)
+    expect(text.length).toBeLessThanOrEqual(160)
+    expect(text.length).toBeGreaterThanOrEqual(140)
+    expect(text).not.toContain('…')
+    expect(chandelier.description).toContain(text.split('from $1.00. ')[1])
   })
 
-  it('builds one only from facts it was given', () => {
-    expect(
-      buildProductDescription('Oak Chair', '', { categoryName: 'Furniture', polygonCount: 12000, licenseType: 'standard' }),
-    ).toBe(
-      'Oak Chair: Furniture 3D model, 12,000 polygons. Preview in 3D, secure checkout and instant download. Standard license.',
-    )
-    // No polygon count, category or license: those parts are left out, not guessed.
-    expect(buildProductDescription('Oak Chair', '')).toBe(
-      'Oak Chair: 3D model. Preview in 3D, secure checkout and instant download.',
-    )
+  it('names only the facts the product has', () => {
+    expect(buildProductDescription({
+      ...chandelier, description: '', pbr_ready: true, polygon_count: 12000, isFrom: false, price: '19.99',
+    })).toBe('Chrome Glass Bubble Chandelier 3D model for 3ds max. Formats: FBX, MAX. PBR materials, 12,000 polygons. Standard license, $19.99.')
+    expect(buildProductDescription({
+      ...chandelier, description: '', software_used: '', formats: [], isFree: true, price: '0.00',
+    })).toBe('Chrome Glass Bubble Chandelier 3D model. Standard license, free download.')
+  })
+
+  it('does not repeat "3D" when the name already ends with it', () => {
+    expect(buildProductDescription({ ...chandelier, name: 'Cyberpunk Drone 3D', description: '', formats: [] }))
+      .toBe('Cyberpunk Drone 3D for 3ds max. Standard license, from $1.00. Secure checkout and instant download.')
+  })
+
+  it('prefers a hand-written short description and strips markup', () => {
+    const text = buildProductDescription({ ...chandelier, short_description: '<p>Hand <b>written</b> copy</p>' })
+    expect(text).toBe('Chrome Glass Bubble Chandelier 3D model for 3ds max. Formats: FBX, MAX. Standard license, from $1.00. Hand written copy')
   })
 })
 
@@ -142,12 +178,30 @@ describe('structured data', () => {
       priceCurrency: 'USD',
       price: '19.99',
       availability: 'https://schema.org/InStock',
+      seller: { '@type': 'Organization', name: 'AssetHive3D', url: 'https://assethive3d.com' },
     })
+    expect(data.sku).toBe('p1')
     expect(data.aggregateRating).toEqual({ '@type': 'AggregateRating', ratingValue: 4.5, reviewCount: 8 })
-    // Images are full addresses, and the repeated thumbnail appears once.
+    // Images are full addresses in gallery order, and the repeated thumbnail appears once.
     expect(data.image).toEqual(['https://assethive3d.com/thumb.jpg', 'https://cdn.example.com/b.jpg'])
     // The description is plain text taken from the page's own copy.
     expect(data.description).toBe('Solid oak dining chair.')
+  })
+
+  it('gives the range of package prices as an AggregateOffer, with the Model ID as sku', () => {
+    vi.stubEnv('VITE_SITE_URL', 'https://assethive3d.com')
+    const pkg = (kind: string, price: string) => ({
+      kind, label: kind, description: '', file_size: 1, price, discount_price: null, effective_price: price, sale_ends_at: null,
+    })
+    const data = buildProductJsonLd({
+      ...product, sku: 'LIG-000024', price: '1.00', discount_price: null,
+      packages: [pkg('3ds_max', '2.00'), pkg('whole', '1.00')],
+    } as PublicProductDetail, '/products/x') as Record<string, any>
+    expect(data.sku).toBe('LIG-000024')
+    expect(data.offers).toMatchObject({
+      '@type': 'AggregateOffer', lowPrice: '1.00', highPrice: '2.00', offerCount: 2, priceCurrency: 'USD',
+      availability: 'https://schema.org/InStock',
+    })
   })
 
   it('leaves out the rating when nobody has reviewed the product', () => {
