@@ -66,6 +66,19 @@ describe('CustomiseEnquiryPage', () => {
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain('noindex')
   })
 
+  it('shows the custom-projects banner with this page\'s heading, and no back link', async () => {
+    renderPage('/products/oak-chair/customise')
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Customise this model' })).toBeInTheDocument()
+    expect(document.querySelector('.customise-enquiry__banner img')?.getAttribute('src')).toContain('CUSTOM%20PROJECTS')
+    await screen.findByRole('heading', { name: 'Oak Chair' })
+    expect(screen.queryByRole('link', { name: /back to/i })).not.toBeInTheDocument()
+    for (const heading of ['What would you like to change?', 'Reference files', 'Budget and timing', 'Contact details']) {
+      expect(screen.getByRole('heading', { level: 2, name: heading })).toBeInTheDocument()
+    }
+    expect(screen.getByText('Images, PDF, 3D, CAD or ZIP · up to 10 files, 10 MB in total')).toBeInTheDocument()
+  })
+
   it('sends the model enquiry with its type and slug and shows the reference code', async () => {
     const user = userEvent.setup()
     renderPage('/products/oak-chair/customise')
@@ -92,6 +105,8 @@ describe('CustomiseEnquiryPage', () => {
     expect(payload.message).toContain('Budget: Under $500')
     expect(payload.message).toContain('Needed by: Not specified')
     expect(await screen.findByText('Project Enquiry Confirmed!')).toBeInTheDocument()
+    // The banner stays above the confirmation.
+    expect(screen.getByRole('heading', { level: 1, name: 'Customise this model' })).toBeInTheDocument()
     const reference = payload.message.split('\n')[0].replace('Reference: ', '')
     expect(screen.getByText(reference, { selector: '.enquiry-success__reference strong' })).toBeInTheDocument()
   })
@@ -101,6 +116,8 @@ describe('CustomiseEnquiryPage', () => {
     renderPage('/plugins/uv-toolkit/customise')
 
     expect(await screen.findByRole('heading', { name: 'UV Toolkit' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Customise this plugin' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View plugin' })).toHaveAttribute('href', '/plugins/uv-toolkit')
     expect(screen.getByAltText('UV Toolkit')).toHaveAttribute('src', 'https://media.example.com/uv.webp')
     expect(screen.getByRole('checkbox', { name: 'Software / version support' })).toBeInTheDocument()
     expect(screen.queryByRole('checkbox', { name: 'Poly count' })).not.toBeInTheDocument()
