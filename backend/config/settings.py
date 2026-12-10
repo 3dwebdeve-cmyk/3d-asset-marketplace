@@ -103,6 +103,8 @@ MIDDLEWARE = [
     'config.admin_lock.DjangoAdminLockMiddleware',
     'django.middleware.csp.ContentSecurityPolicyMiddleware',
     'corsheaders.middleware.CorsMiddleware',
+    # Inside CORS so a 500 answer it rewrites (adding the error's reference code) keeps CORS headers.
+    'monitoring.reference.ErrorReferenceMiddleware',
     # Before anything reads the body: DRF parses JSON without Django's size check.
     # Inside the edge, admin lock, CSP and CORS layers so a 413 still gets their headers.
     'config.body_limit.BodySizeLimitMiddleware',

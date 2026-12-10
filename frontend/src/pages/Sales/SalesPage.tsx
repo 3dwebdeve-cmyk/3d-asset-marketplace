@@ -40,8 +40,8 @@ function SaleSection({ sale }: { sale: RunningSale }) {
       {modelsQuery.isLoading ? <Spinner label="Loading models..." /> : modelsQuery.isError ? (
         <ErrorState
           title="Could not load the models"
-          description="Try again."
-          action={<Button variant="secondary" onClick={() => modelsQuery.refetch()}>Retry</Button>}
+          error={modelsQuery.error}
+          onRetry={() => void modelsQuery.refetch()}
         />
       ) : (
         <>
@@ -88,8 +88,8 @@ export function SalesPage() {
       {salesQuery.isLoading ? <Spinner label="Loading sales..." /> : salesQuery.isError ? (
         <ErrorState
           title="Could not load the sales"
-          description="Try again."
-          action={<Button variant="secondary" onClick={() => salesQuery.refetch()}>Retry</Button>}
+          error={salesQuery.error}
+          onRetry={() => void salesQuery.refetch()}
         />
       ) : sales.length === 0 ? (
         <div className="sales-page__empty">

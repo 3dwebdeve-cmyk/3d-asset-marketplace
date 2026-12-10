@@ -13,7 +13,7 @@ import { formatMoney } from '../../lib/format'
 export function CartDrawer() {
   const isDrawerOpen = useCartUiStore((state) => state.isDrawerOpen)
   const closeDrawer = useCartUiStore((state) => state.closeDrawer)
-  const { cart, isLoading, isError, isPending, updateQuantity, remove, refetch } = useCart()
+  const { cart, isLoading, isError, error, isPending, updateQuantity, remove, refetch } = useCart()
   const { startCheckout, isRedirecting } = useCheckout()
 
   if (!isDrawerOpen) {
@@ -70,17 +70,8 @@ export function CartDrawer() {
           ) : isError ? (
             <ErrorState
               title="Could not load cart"
-              description="Your cart could not be loaded. Please try again."
-              action={
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    void refetch()
-                  }}
-                >
-                  Retry
-                </Button>
-              }
+              error={error}
+              onRetry={() => void refetch()}
             />
           ) : !hasItems ? (
             <p className="cart-drawer__empty" role="status">

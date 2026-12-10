@@ -91,7 +91,7 @@ export function ProfilePage() {
       ) : profileQuery.isError ? (
         <ErrorState
           title="Could not load your profile"
-          description="We could not load your profile details. Please try again."
+          error={profileQuery.error}
           action={
             <Button
               variant="secondary"

@@ -7,6 +7,7 @@ import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import { buildBreadcrumbJsonLd } from '../../lib/seo'
 import { listPublicPluginCategories, listPublicPlugins } from '../../api/pluginsApi'
 import { Button } from '../../components/ui/Button'
+import { ErrorState } from '../../components/ui/ErrorState'
 import { Pagination } from '../../components/ui/Pagination'
 import { SoftwareIcon } from '../../components/SoftwareIcon'
 import { SOFTWARE_FILTERS } from '../../components/softwareFilters'
@@ -144,6 +145,7 @@ export function PluginsBrowsePage() {
     data: pluginsData,
     isLoading,
     isError,
+    error,
     refetch,
   } = useQuery({
     queryKey: [
@@ -447,13 +449,11 @@ export function PluginsBrowsePage() {
               ))}
             </div>
           ) : isError ? (
-            <div className="plugins-browse-state">
-              <h3>Failed to load plugins</h3>
-              <p>We encountered an issue fetching plugins from the store.</p>
-              <Button variant="secondary" onClick={() => refetch()}>
-                Try Again
-              </Button>
-            </div>
+            <ErrorState
+              title="Failed to load plugins"
+              error={error}
+              onRetry={() => void refetch()}
+            />
           ) : plugins.length === 0 ? (
             <div className="plugins-browse-state">
               <h3>No Plugins Found</h3>

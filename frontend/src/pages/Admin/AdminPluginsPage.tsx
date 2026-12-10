@@ -323,8 +323,8 @@ export function AdminPluginsPage() {
         {pluginsQuery.isLoading ? <Spinner label="Loading plugins..." /> : pluginsQuery.isError ? (
           <ErrorState
             title="Could not load plugins"
-            description="Administrator plugin list could not be loaded."
-            action={<Button variant="secondary" onClick={() => pluginsQuery.refetch()}>Retry</Button>}
+            error={pluginsQuery.error}
+            onRetry={() => void pluginsQuery.refetch()}
           />
         ) : (
           <div className="plugins-table-panel">

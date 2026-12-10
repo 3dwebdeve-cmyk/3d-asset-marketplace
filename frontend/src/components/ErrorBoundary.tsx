@@ -3,7 +3,6 @@ import { captureReactException } from '../lib/sentry'
 import { sendErrorReport } from '../lib/errorReporting'
 import { isStaleChunkError } from '../lib/staleChunkReload'
 
-import { Button } from './ui/Button'
 import { ErrorState } from './ui/ErrorState'
 import { logger } from '../lib/logger'
 
@@ -23,6 +22,8 @@ interface ErrorBoundaryProps {
 interface ErrorBoundaryState {
   hasError: boolean
   error?: unknown
+  /** The code the error was reported under, shown to the visitor. */
+  reference?: string
   /** The resetKey the current state belongs to. */
   resetKey?: unknown
 }
@@ -35,18 +36,20 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   static getDerivedStateFromProps(props: ErrorBoundaryProps, state: ErrorBoundaryState): Partial<ErrorBoundaryState> | null {
     // A new page address clears the error, so the visitor can leave a broken page.
     return props.resetKey !== state.resetKey
-      ? { hasError: false, error: undefined, resetKey: props.resetKey }
+      ? { hasError: false, error: undefined, reference: undefined, resetKey: props.resetKey }
       : null
   }
 
   static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
-    return { hasError: true, error }
+    return { hasError: true, error, reference: undefined }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     // captureReactException preserves the React component stack in Sentry.
     captureReactException(error, info)
-    sendErrorReport(error)
+    // The code the error page shows, so support can find this error.
+    const reference = sendErrorReport(error)
+    if (reference) this.setState({ reference })
     if (import.meta.env.DEV) {
       logger.error('Unhandled UI error', {
         message: error.message,
@@ -62,7 +65,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       ;(this.props.reloadPage ?? (() => window.location.reload()))()
       return
     }
-    this.setState({ hasError: false, error: undefined })
+    this.setState({ hasError: false, error: undefined, reference: undefined })
   }
 
   render(): ReactNode {
@@ -81,8 +84,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return (
       <div className="ui-state-page">
         <ErrorState
-          description="An unexpected error occurred while loading this page."
-          action={<Button onClick={this.handleReset}>Try again</Button>}
+          error={this.state.error}
+          reference={this.state.reference}
+          onRetry={this.handleReset}
         />
       </div>
     )

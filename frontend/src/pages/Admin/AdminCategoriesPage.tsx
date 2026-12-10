@@ -286,12 +286,8 @@ export function AdminCategoriesPage() {
         ) : categoriesQuery.isError ? (
           <ErrorState
             title="Could not load categories"
-            description="Administrator category list could not be loaded."
-            action={
-              <Button variant="secondary" onClick={() => categoriesQuery.refetch()}>
-                Retry
-              </Button>
-            }
+            error={categoriesQuery.error}
+            onRetry={() => void categoriesQuery.refetch()}
           />
         ) : (
           <div className={`admin-table-wrap categories-table-panel${view === 'grid' ? ' categories-table-panel--grid' : ''}`}>

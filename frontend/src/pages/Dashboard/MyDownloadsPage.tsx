@@ -271,10 +271,7 @@ export function MyDownloadsPage() {
           ) : entitlementsQuery.isError ? (
             <ErrorState
               title="Could not load downloads"
-              description={getApiErrorMessage(
-                entitlementsQuery.error,
-                'Your download library could not be loaded.',
-              )}
+              error={entitlementsQuery.error}
               action={
                 <Button
                   variant="secondary"
@@ -367,10 +364,7 @@ export function MyDownloadsPage() {
           ) : historyQuery.isError ? (
             <ErrorState
               title="Could not load download history"
-              description={getApiErrorMessage(
-                historyQuery.error,
-                'Download history could not be loaded.',
-              )}
+              error={historyQuery.error}
               action={
                 <Button
                   variant="secondary"
@@ -422,7 +416,7 @@ export function MyDownloadsPage() {
         ) : invoicesQuery.isError ? (
           <ErrorState
             title="Could not load invoices"
-            description="Your marketplace invoices could not be loaded. Please try again."
+            error={invoicesQuery.error}
             action={
               <Button
                 variant="secondary"

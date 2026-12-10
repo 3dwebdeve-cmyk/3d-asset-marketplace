@@ -68,6 +68,7 @@ export function useAdminSession() {
     user,
     isLoading: adminUserQuery.isLoading,
     isError: adminUserQuery.isError,
+    error: adminUserQuery.error,
     isFetching: adminUserQuery.isFetching,
     refetch: adminUserQuery.refetch,
     signOut,

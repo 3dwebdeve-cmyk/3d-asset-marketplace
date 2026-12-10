@@ -428,12 +428,8 @@ export function AdminOrdersPage() {
         ) : ordersQuery.isError ? (
           <ErrorState
             title="Could not load orders"
-            description="Administrator order list could not be loaded."
-            action={
-              <Button variant="secondary" onClick={() => ordersQuery.refetch()}>
-                Retry
-              </Button>
-            }
+            error={ordersQuery.error}
+            onRetry={() => void ordersQuery.refetch()}
           />
         ) : (
           <>

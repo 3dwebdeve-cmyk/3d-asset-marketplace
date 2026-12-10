@@ -292,6 +292,7 @@ export function CheckoutSuccessPage() {
         <div className="checkout-success-page__container">
           <ErrorState
             title="Could not load your order"
+            error={orderQuery.error}
             description="Your payment may still have succeeded. Check your order history for the latest status."
             action={
               <div className="checkout-success-page__actions">

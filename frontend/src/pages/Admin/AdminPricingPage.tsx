@@ -501,8 +501,8 @@ export function AdminPricingPage() {
               {modelsQuery.isLoading ? <Spinner label="Loading models..." /> : modelsQuery.isError ? (
                 <ErrorState
                   title="Could not load models"
-                  description="The pricing list could not be loaded."
-                  action={<Button variant="secondary" onClick={() => modelsQuery.refetch()}>Retry</Button>}
+                  error={modelsQuery.error}
+                  onRetry={() => void modelsQuery.refetch()}
                 />
               ) : (
                 <div className="admin-table-wrap">

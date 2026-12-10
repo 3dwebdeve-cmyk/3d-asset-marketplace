@@ -4,6 +4,7 @@
  * flood the server. Errors from browser extensions and unreadable cross-site errors are skipped.
  */
 import { apiClient } from '../api/client'
+import { newErrorReference } from './errorReference'
 import { scrubEventData } from './sentry'
 import { reloadForStaleChunk } from './staleChunkReload'
 
@@ -11,6 +12,8 @@ export interface ErrorReport {
   message: string
   stack: string
   url: string
+  /** The code the page shows the visitor for this error (errorReference.ts). */
+  reference: string
 }
 
 const MAX_REPORTS_PER_PAGE = 5
@@ -21,19 +24,31 @@ function describe(error: unknown): { message: string; stack: string } {
   return { message: String(error), stack: '' }
 }
 
-/** Builds the reporter; `send` is swapped out in tests. */
+/**
+ * Builds the reporter; `send` is swapped out in tests. It returns the error's reference code,
+ * the same one each time the same error comes back in this page view, or undefined when the
+ * error was not sent (so a code shown to the visitor can always be found by support).
+ */
 export function createErrorReporter(send: (report: ErrorReport) => void) {
-  const sent = new Set<string>()
-  return (error: unknown): void => {
+  const sent = new Map<string, string>()
+  return (error: unknown): string | undefined => {
     const { message, stack } = describe(error)
-    if (!message || sent.has(message) || sent.size >= MAX_REPORTS_PER_PAGE) return
-    if (IGNORED.some((pattern) => pattern.test(message) || pattern.test(stack))) return
-    sent.add(message)
-    send(scrubEventData({
-      message: message.slice(0, 1000),
-      stack: stack.slice(0, 4000),
-      url: window.location.pathname,
-    }))
+    if (!message) return undefined
+    const earlier = sent.get(message)
+    if (earlier) return earlier
+    if (sent.size >= MAX_REPORTS_PER_PAGE) return undefined
+    if (IGNORED.some((pattern) => pattern.test(message) || pattern.test(stack))) return undefined
+    const reference = newErrorReference()
+    sent.set(message, reference)
+    send({
+      ...scrubEventData({
+        message: message.slice(0, 1000),
+        stack: stack.slice(0, 4000),
+        url: window.location.pathname,
+      }),
+      reference,
+    })
+    return reference
   }
 }
 
@@ -51,15 +66,14 @@ const reportToBackend = createErrorReporter(postReport)
 
 /**
  * Report one error, unless it is an old page file left over from a deploy: then the page reloads
- * into the new version instead (staleChunkReload.ts). Does nothing in unit tests, which render
- * crashing components on purpose.
+ * into the new version instead (staleChunkReload.ts). Returns the reference code to show the
+ * visitor, if the report was sent. Does nothing in unit tests, which render crashing components
+ * on purpose.
  */
-export const sendErrorReport: (error: unknown) => void =
+export const sendErrorReport: (error: unknown) => string | undefined =
   import.meta.env.MODE === 'test'
     ? () => undefined
-    : (error) => {
-        if (!reloadForStaleChunk(error)) reportToBackend(error)
-      }
+    : (error) => (reloadForStaleChunk(error) ? undefined : reportToBackend(error))
 
 /** Catch errors nothing else handled: script errors and rejected promises. */
 export function installGlobalErrorHandlers(): void {

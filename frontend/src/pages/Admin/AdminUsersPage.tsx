@@ -194,12 +194,8 @@ export function AdminUsersPage() {
         ) : usersQuery.isError ? (
           <ErrorState
             title="Could not load users"
-            description="Administrator user list could not be loaded."
-            action={
-              <Button variant="secondary" onClick={() => usersQuery.refetch()}>
-                Retry
-              </Button>
-            }
+            error={usersQuery.error}
+            onRetry={() => void usersQuery.refetch()}
           />
         ) : (
           <div className="admin-table-wrap">

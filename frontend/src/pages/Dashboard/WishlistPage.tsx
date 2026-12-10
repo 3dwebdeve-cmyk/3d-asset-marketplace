@@ -313,7 +313,7 @@ export function WishlistPage() {
         ) : wishlistQuery.isError ? (
           <ErrorState
             title="Could not load your wishlist"
-            description="Your saved items could not be loaded. Please try again."
+            error={wishlistQuery.error}
             action={
               <Button
                 variant="secondary"

@@ -13,7 +13,7 @@ from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from accounts.models import ActivityLog, KnownDevice, LegalAcceptance, User, UserSession
 from cart.models import Cart
 from mail_log.models import OutboundEmailLog
-from monitoring.models import ErrorGroup, Incident
+from monitoring.models import ErrorGroup, ErrorReference, Incident
 from orders.models import Order
 from payments.models import IdempotencyRecord
 from reviews.models import Review, ReviewReply
@@ -130,6 +130,8 @@ class Command(BaseCommand):
             "aged_activity_logs": ActivityLog.objects.filter(created_at__lt=now - timedelta(days=activity_days)),
             "aged_mail_logs": OutboundEmailLog.objects.filter(created_at__lt=now - timedelta(days=mail_days)),
             "old_fixed_errors": ErrorGroup.objects.filter(resolved_at__lt=now - timedelta(days=90)),
+            # The codes visitors were shown for an error: kept 30 days for support questions.
+            "old_error_references": ErrorReference.objects.filter(created_at__lt=now - timedelta(days=30)),
             "old_incidents": Incident.objects.filter(ended_at__lt=now - timedelta(days=365)),
             # Each sign-in keeps the IP address and browser; drop sessions long ended or unused.
             "old_sign_in_sessions": UserSession.objects.filter(

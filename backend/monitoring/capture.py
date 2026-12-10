@@ -19,7 +19,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils import timezone
 
-from monitoring.models import ErrorGroup
+from monitoring.models import ErrorGroup, ErrorReference
 
 logger = logging.getLogger("monitoring.capture")
 
@@ -59,18 +59,26 @@ def fingerprint(source: str, title: str, group_by: str = "") -> str:
 
 
 def capture(source: str, title: str, *, location: str = "", details: str = "", group_by: str = "",
-            alert: bool = True) -> None:
-    """Count one occurrence of an error. Never raises. ``alert=False`` lists it without emailing."""
+            alert: bool = True, reference: str = "") -> bool:
+    """Count one occurrence of an error. Never raises. ``alert=False`` lists it without emailing.
+
+    ``reference`` is the code the visitor was shown (E-7K3Q9); it is filed with the error so the
+    admin Errors page can find it. Returns whether the error was filed.
+    """
     if not getattr(settings, "ERROR_TRACKING_ENABLED", True):
-        return
+        return False
     try:
-        _record(source, scrub(title, 255) or "Unknown error", scrub(location, 255), scrub(details), group_by,
-                alert)
+        group = _record(source, scrub(title, 255) or "Unknown error", scrub(location, 255), scrub(details),
+                        group_by, alert)
+        if reference:
+            ErrorReference.objects.create(group=group, reference=reference)
     except Exception as exc:  # noqa: BLE001 - tracking must never break the caller
         logger.warning("error_capture_failed reason=%s", type(exc).__name__)
+        return False
+    return True
 
 
-def _record(source: str, title: str, location: str, details: str, group_by: str, alert: bool) -> None:
+def _record(source: str, title: str, location: str, details: str, group_by: str, alert: bool) -> ErrorGroup:
     now = timezone.now()
     key = fingerprint(source, title, group_by)
     if source == ErrorGroup.Source.BROWSER and _too_many_new_browser_groups(key, now):
@@ -83,13 +91,14 @@ def _record(source: str, title: str, location: str, details: str, group_by: str,
     except IntegrityError:  # another process created it a moment ago
         group, created = ErrorGroup.objects.get(fingerprint=key), False
     if created:
-        return
+        return group
     updates = {"count": F("count") + 1, "last_seen": now, "title": title, "location": location,
                "sample": details, "resolved_at": None}
     came_back = group.resolved_at is not None
     if alert and (came_back or group.alerted_at is None or group.alerted_at <= now - ALERT_REPEAT):
         updates["pending_alert"] = True
     ErrorGroup.objects.filter(pk=group.pk).update(**updates)
+    return group
 
 
 def _too_many_new_browser_groups(key: str, now) -> bool:

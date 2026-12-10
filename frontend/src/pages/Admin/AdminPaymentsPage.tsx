@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { listAdminPayments } from '../../api/paymentsApi'
-import { Button } from '../../components/ui/Button'
 import { AdminIcon } from '../../components/admin/AdminIcon'
 import '../../styles/admin-payments.css'
 import { ErrorState } from '../../components/ui/ErrorState'
@@ -11,7 +10,6 @@ import { Input } from '../../components/ui/Input'
 import { Pagination } from '../../components/ui/Pagination'
 import { Spinner } from '../../components/ui/Spinner'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { getApiErrorMessage } from '../../lib/apiError'
 import {
   PAYMENT_STATUS_LABELS,
   type PaymentOrdering,
@@ -148,15 +146,8 @@ export function AdminPaymentsPage() {
         ) : paymentsQuery.isError ? (
           <ErrorState
             title="Could not load payments"
-            description={getApiErrorMessage(
-              paymentsQuery.error,
-              'Administrator payment list could not be loaded.',
-            )}
-            action={
-              <Button variant="secondary" onClick={() => paymentsQuery.refetch()}>
-                Retry
-              </Button>
-            }
+            error={paymentsQuery.error}
+            onRetry={() => void paymentsQuery.refetch()}
           />
         ) : (
           <>

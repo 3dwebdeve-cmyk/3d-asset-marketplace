@@ -129,7 +129,7 @@ export function CustomerOrderDetailPage() {
       <main className="dashboard-page">
         <ErrorState
           title="Could not load order"
-          description="This order could not be loaded or does not exist."
+          error={orderQuery.error}
           action={
             <div className="invoice-card__actions">
               <Button variant="secondary" onClick={() => orderQuery.refetch()}>

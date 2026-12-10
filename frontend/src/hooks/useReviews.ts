@@ -95,6 +95,7 @@ export function useReviews({
     hasPreviousPage: Boolean(listQuery.data?.previous),
     isLoading: listQuery.isLoading,
     isError: listQuery.isError,
+    error: listQuery.error,
     refetch: listQuery.refetch,
     canReview: isSignedIn,
     canRate: eligibilityQuery.data?.can_rate ?? false,

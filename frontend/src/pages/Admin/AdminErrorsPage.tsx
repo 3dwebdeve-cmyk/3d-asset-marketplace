@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 
-import { getSiteError, listSiteErrors, setSiteErrorStatus } from '../../api/monitoringApi'
+import { findSiteErrorsByReference, getSiteError, listSiteErrors, setSiteErrorStatus } from '../../api/monitoringApi'
 import { Button } from '../../components/ui/Button'
+import { Input } from '../../components/ui/Input'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Spinner } from '../../components/ui/Spinner'
-import { getApiErrorMessage } from '../../lib/apiError'
 import { formatLocaleDateTime } from '../../lib/format'
 import '../../styles/admin-monitoring.css'
 
@@ -16,8 +16,14 @@ export function AdminErrorsPage() {
   const queryClient = useQueryClient()
   const [status, setStatus] = useState<Status>('open')
   const [openId, setOpenId] = useState<number | null>(null)
+  // A code a visitor sent from an error message (E-7K3QA9): while set, the list shows its errors.
+  const [typedReference, setTypedReference] = useState('')
+  const [reference, setReference] = useState('')
 
-  const errorsQuery = useQuery({ queryKey: ['admin', 'site-errors', status], queryFn: () => listSiteErrors(status) })
+  const errorsQuery = useQuery({
+    queryKey: reference ? ['admin', 'site-errors', 'reference', reference] : ['admin', 'site-errors', status],
+    queryFn: () => (reference ? findSiteErrorsByReference(reference) : listSiteErrors(status)),
+  })
   const detailQuery = useQuery({
     queryKey: ['admin', 'site-error', openId],
     queryFn: () => getSiteError(openId as number),
@@ -33,6 +39,17 @@ export function AdminErrorsPage() {
 
   const errors = errorsQuery.data ?? []
 
+  const findReference = (event: FormEvent) => {
+    event.preventDefault()
+    setReference(typedReference.trim().toUpperCase())
+    setOpenId(null)
+  }
+  const clearReference = () => {
+    setTypedReference('')
+    setReference('')
+    setOpenId(null)
+  }
+
   return (
     <main className="dashboard-page admin-errors-page">
       <section className="dashboard-card dashboard-card--wide" aria-labelledby="admin-errors-title">
@@ -41,20 +58,33 @@ export function AdminErrorsPage() {
           <p>Errors on the website and in visitors' browsers. You get an email about new errors, errors that come back and errors that keep happening, at most once an hour.</p>
         </header>
         <div className="admin-filters">
-          <select className="ui-input" value={status} aria-label="Show errors"
+          <select className="ui-input" value={status} aria-label="Show errors" disabled={Boolean(reference)}
             onChange={(event) => { setStatus(event.target.value as Status); setOpenId(null) }}>
             <option value="open">Open</option>
             <option value="fixed">Marked fixed</option>
           </select>
+          <form className="admin-errors__find" role="search" onSubmit={findReference}>
+            <Input value={typedReference} onChange={(event) => setTypedReference(event.target.value)}
+              placeholder="E-7K3QA9" aria-label="Find by reference" maxLength={16} />
+            <Button type="submit" variant="secondary" disabled={!typedReference.trim()}>Find by reference</Button>
+            {reference ? <Button variant="secondary" onClick={clearReference}>Show all</Button> : null}
+          </form>
         </div>
+        {reference ? (
+          <p className="home-page__subtitle" role="status">Errors filed under {reference}, open or fixed.</p>
+        ) : null}
 
         {errorsQuery.isLoading ? <Spinner label="Loading errors..." /> : null}
         {errorsQuery.isError ? (
-          <ErrorState title="Could not load errors" description={getApiErrorMessage(errorsQuery.error, 'Please try again.')}
-            action={<Button variant="secondary" onClick={() => void errorsQuery.refetch()}>Try again</Button>} />
+          <ErrorState title="Could not load errors" error={errorsQuery.error}
+            onRetry={() => void errorsQuery.refetch()} />
         ) : null}
         {errorsQuery.isSuccess && errors.length === 0 ? (
-          <p className="home-page__subtitle" role="status">{status === 'open' ? 'No open errors.' : 'Nothing marked fixed yet.'}</p>
+          <p className="home-page__subtitle" role="status">
+            {reference
+              ? 'No error has this reference. Codes are kept for 30 days; check it was typed as shown.'
+              : status === 'open' ? 'No open errors.' : 'Nothing marked fixed yet.'}
+          </p>
         ) : null}
 
         {errors.length > 0 ? (
@@ -79,8 +109,8 @@ export function AdminErrorsPage() {
                           {openId === error.id ? 'Hide' : 'Details'}
                         </Button>
                         <Button isLoading={statusMutation.isPending && statusMutation.variables?.id === error.id}
-                          onClick={() => statusMutation.mutate({ id: error.id, action: status === 'open' ? 'resolve' : 'reopen' })}>
-                          {status === 'open' ? 'Mark fixed' : 'Reopen'}
+                          onClick={() => statusMutation.mutate({ id: error.id, action: error.resolved_at ? 'reopen' : 'resolve' })}>
+                          {error.resolved_at ? 'Reopen' : 'Mark fixed'}
                         </Button>
                       </div>
                     </td>

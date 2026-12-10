@@ -153,6 +153,7 @@ export function ReviewsSection({
     reviewCount: listCount,
     isLoading,
     isError,
+    error,
     refetch,
     hasReviewed,
     myReview,
@@ -440,12 +441,8 @@ export function ReviewsSection({
       ) : isError ? (
         <ErrorState
           title="Could not load reviews"
-          description="Something went wrong while loading reviews for this item."
-          action={
-            <Button variant="secondary" onClick={() => refetch()}>
-              Retry
-            </Button>
-          }
+          error={error}
+          onRetry={() => void refetch()}
         />
       ) : reviews.length === 0 ? (
         <p className="product-detail-reviews__empty">No reviews or comments yet.</p>

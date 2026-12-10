@@ -175,8 +175,8 @@ export function SaleModelPicker({
         {modelsQuery.isLoading ? <Spinner label="Loading models..." /> : modelsQuery.isError ? (
           <ErrorState
             title="Could not load models"
-            description="Try again."
-            action={<Button variant="secondary" onClick={() => modelsQuery.refetch()}>Retry</Button>}
+            error={modelsQuery.error}
+            onRetry={() => void modelsQuery.refetch()}
           />
         ) : (
           <table className="admin-table admin-pricing__table">

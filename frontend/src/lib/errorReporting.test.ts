@@ -43,4 +43,14 @@ describe('createErrorReporter', () => {
     createErrorReporter(send)('request timed out')
     expect(send).toHaveBeenCalledWith(expect.objectContaining({ message: 'request timed out', stack: '' }))
   })
+
+  it('returns one reference per error and the same one when it comes back', () => {
+    const { report, sent } = reporter()
+    const first = report(new Error('same'))
+    expect(first).toMatch(/^E-[2-9A-HJ-NP-Z]{6}$/)
+    expect(report(new Error('same'))).toBe(first)
+    expect(sent).toHaveLength(1)
+    expect(sent[0].reference).toBe(first)
+    expect(report('Script error.')).toBeUndefined()
+  })
 })
