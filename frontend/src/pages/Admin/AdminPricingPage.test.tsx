@@ -72,8 +72,9 @@ function calculationOf(overrides: Partial<PricingCalculation> = {}): PricingCalc
       {
         id: '1', name: 'Oak Chair', sku: 'MDL-1', hours_spent: '10.00', error: '',
         packages: [
-          { kind: 'glb_only', label: 'GLB Only', old_price: null, price: '50.00' },
-          { kind: 'environment', label: 'With Environment', old_price: null, price: '200.00' },
+          // 10 hours x 1.5: every package costs the base price.
+          { kind: 'glb_only', label: 'GLB Only', old_price: null, price: '15.00' },
+          { kind: 'environment', label: 'With Environment', old_price: null, price: '15.00' },
         ],
       },
       {
@@ -103,19 +104,9 @@ async function tick(user: ReturnType<typeof userEvent.setup>, ...names: string[]
   for (const name of names) await user.click(await screen.findByLabelText(`Select ${name}`))
 }
 
-/** Type the rate and the percents into the Model Pricing box. */
-async function fillBox(user: ReturnType<typeof userEvent.setup>, rate = '20') {
-  await user.type(screen.getByLabelText('Rate per hour (USD)'), rate)
-  const percents = {
-    'With Light Rig': '60',
-    'Without Light Rig': '50',
-    'GLB Only': '25',
-    '3ds Max': '40',
-    'With Environment': '30',
-  }
-  for (const [label, value] of Object.entries(percents)) {
-    await user.type(screen.getByLabelText(`${label} percent`), value)
-  }
+/** Type the multiplier into the Model Pricing box. */
+async function fillBox(user: ReturnType<typeof userEvent.setup>, rate = '1.5') {
+  await user.type(screen.getByLabelText('Multiplier'), rate)
 }
 
 beforeEach(() => {
@@ -149,66 +140,31 @@ describe('AdminPricingPage', () => {
     expect(screen.getByRole('button', { name: /publish selected \(0\)/i })).toBeDisabled()
   })
 
-  it('shows the Model Pricing box with a rate and a percent for every variation', async () => {
+  it('shows the Model Pricing box with only the multiplier', async () => {
     renderPage()
 
     expect(await screen.findByRole('heading', { name: 'Model Pricing' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Rate per hour (USD)')).toBeInTheDocument()
-    for (const label of ['With Light Rig', 'Without Light Rig', 'With Environment', 'GLB Only', '3ds Max']) {
-      expect(screen.getByLabelText(`${label} percent`)).toBeInTheDocument()
+    expect(screen.getByLabelText('Multiplier')).toBeInTheDocument()
+    expect(screen.getByText('Base price = Hours ×')).toBeInTheDocument()
+    // No percent boxes and no All variations discount any more.
+    expect(screen.queryByLabelText(/percent$/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/all variations discount/i)).not.toBeInTheDocument()
+  })
+
+  it('checks the multiplier before asking the server', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await tick(user, 'Oak Chair')
+    await user.click(screen.getByRole('button', { name: /calculate prices/i }))
+    expect(await screen.findByText(/enter the multiplier/i)).toBeInTheDocument()
+
+    for (const bad of ['0', 'abc', '1.555']) {
+      await user.clear(screen.getByLabelText('Multiplier'))
+      await user.type(screen.getByLabelText('Multiplier'), bad)
+      await user.click(screen.getByRole('button', { name: /calculate prices/i }))
+      expect(await screen.findByText(/enter the multiplier/i)).toBeInTheDocument()
     }
-  })
-
-  it('checks the boxes before asking the server', async () => {
-    const user = userEvent.setup()
-    renderPage()
-
-    await tick(user, 'Oak Chair')
-    await user.click(screen.getByRole('button', { name: /calculate prices/i }))
-    expect(await screen.findByText(/enter the rate per hour/i)).toBeInTheDocument()
-
-    await user.type(screen.getByLabelText('Rate per hour (USD)'), '20')
-    await user.click(screen.getByRole('button', { name: /calculate prices/i }))
-    expect(await screen.findByText(/enter the with light rig percent/i)).toBeInTheDocument()
-
-    await user.type(screen.getByLabelText('With Light Rig percent'), '250')
-    await user.click(screen.getByRole('button', { name: /calculate prices/i }))
-    expect(await screen.findByText(/enter the with light rig percent/i)).toBeInTheDocument()
-    expect(pricingApi.calculatePricing).not.toHaveBeenCalled()
-  })
-
-  it('sends the All variations discount typed in the box, 25 when left as it is', async () => {
-    const user = userEvent.setup()
-    vi.mocked(pricingApi.calculatePricing).mockResolvedValue(calculationOf())
-    renderPage()
-
-    await tick(user, 'Oak Chair')
-    await fillBox(user)
-    const discount = screen.getByLabelText('All variations discount percent')
-    expect(discount).toHaveValue('25')
-    await user.clear(discount)
-    await user.type(discount, '40')
-    await user.click(screen.getByRole('button', { name: /calculate prices/i }))
-
-    await waitFor(() =>
-      expect(pricingApi.calculatePricing).toHaveBeenCalledWith(
-        expect.objectContaining({ bundle_discount_percent: '40' }),
-      ),
-    )
-  })
-
-  it('refuses an All variations discount above 90 before asking the server', async () => {
-    const user = userEvent.setup()
-    renderPage()
-
-    await tick(user, 'Oak Chair')
-    await fillBox(user)
-    const discount = screen.getByLabelText('All variations discount percent')
-    await user.clear(discount)
-    await user.type(discount, '95')
-    await user.click(screen.getByRole('button', { name: /calculate prices/i }))
-
-    expect(await screen.findByText(/enter the all variations discount/i)).toBeInTheDocument()
     expect(pricingApi.calculatePricing).not.toHaveBeenCalled()
   })
 
@@ -218,7 +174,7 @@ describe('AdminPricingPage', () => {
     expect(screen.getByRole('button', { name: /calculate prices \(0\)/i })).toBeDisabled()
   })
 
-  it('sends the rate and the percents, then shows each variation\'s new price beside it', async () => {
+  it('sends only the multiplier, then shows each variation\'s new price beside it', async () => {
     const user = userEvent.setup()
     vi.mocked(pricingApi.calculatePricing).mockResolvedValue(calculationOf())
     renderPage()
@@ -228,25 +184,18 @@ describe('AdminPricingPage', () => {
     await user.click(screen.getByRole('button', { name: /calculate prices \(2\)/i }))
 
     await waitFor(() =>
-      expect(pricingApi.calculatePricing).toHaveBeenCalledWith({
-        product_ids: ['1', '2'],
-        rate: '20',
-        percents: {
-          with_light_rig: '60', without_light_rig: '50', glb_only: '25', '3ds_max': '40', environment: '30',
-        },
-        bundle_discount_percent: '25',
-      }),
+      expect(pricingApi.calculatePricing).toHaveBeenCalledWith({ product_ids: ['1', '2'], rate: '1.5' }),
     )
     const oak = (await screen.findByText('Oak Chair')).closest('tr')!
-    expect(oak).toHaveTextContent('GLB Only: Not set → $50.00')
-    expect(oak).toHaveTextContent('With Environment: Not set → $200.00')
+    expect(oak).toHaveTextContent('GLB Only: Not set → $15.00')
+    expect(oak).toHaveTextContent('With Environment: Not set → $15.00')
     // A model that cannot be priced says why, next to the model.
     const pine = screen.getByText('Pine Stool').closest('tr')!
     expect(within(pine).getByRole('alert')).toHaveTextContent('Enter the hours spent first.')
     expect(screen.getByRole('status')).toHaveTextContent('1 of 2 models priced, 1 cannot be priced')
   })
 
-  it('clears the calculation when the selection or a box changes', async () => {
+  it('clears the calculation when the selection or the multiplier changes', async () => {
     const user = userEvent.setup()
     vi.mocked(pricingApi.calculatePricing).mockResolvedValue(calculationOf())
     renderPage()
@@ -254,10 +203,10 @@ describe('AdminPricingPage', () => {
     await tick(user, 'Oak Chair')
     await fillBox(user)
     await user.click(screen.getByRole('button', { name: /calculate prices/i }))
-    expect(await screen.findByText(/→ \$50.00/)).toBeInTheDocument()
+    expect(await screen.findAllByText(/→ \$15.00/)).not.toHaveLength(0)
 
-    await user.type(screen.getByLabelText('GLB Only percent'), '5')
-    expect(screen.queryByText(/→ \$50.00/)).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Multiplier'), '5')
+    expect(screen.queryByText(/→ \$15.00/)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /publish selected/i })).toBeDisabled()
   })
 
@@ -310,7 +259,7 @@ describe('AdminPricingPage', () => {
     await waitFor(() =>
       expect(pricingApi.publishPricing).toHaveBeenCalledWith(
         expect.objectContaining({
-          product_ids: ['1', '2'], rate: '20', preview_token: TOKEN, confirm_count: 2,
+          product_ids: ['1', '2'], rate: '1.5', preview_token: TOKEN, confirm_count: 2,
         }),
       ),
     )
@@ -374,77 +323,39 @@ describe('AdminPricingPage', () => {
     }
   })
 
-  it('has a Whole File percent box that starts empty', async () => {
-    renderPage()
-    await screen.findByText('Oak Chair')
-    expect(screen.getByLabelText('Whole File percent')).toHaveValue('')
-  })
-
-  it('sends only the rate (and the discount) when every ticked model is a single zip', async () => {
+  it('prices every kind of model with the same multiplier', async () => {
     const user = userEvent.setup()
     useMixedModels()
     vi.mocked(pricingApi.calculatePricing).mockResolvedValue(calculationOf({
-      rows: [{
-        id: lone.id, name: 'Lone Lamp', sku: 'MDL-20', hours_spent: '5.00', error: '',
-        packages: [{ kind: 'whole', label: 'Whole File', old_price: null, price: '63.00' }],
-      }],
-      summary: { models: 1, priced: 1, errors: 0, currency: 'USD' },
+      rows: [
+        {
+          id: lone.id, name: 'Lone Lamp', sku: 'MDL-20', hours_spent: '5.00', error: '',
+          packages: [{ kind: 'whole', label: 'Whole File', old_price: null, price: '63.00' }],
+        },
+        {
+          id: maxChair.id, name: 'Max Chair', sku: 'MDL-21', hours_spent: '10.00', error: '',
+          packages: [
+            { kind: '3ds_max', label: '3ds Max', old_price: null, price: '125.00' },
+            { kind: 'whole', label: 'Whole File', old_price: null, price: '125.00' },
+          ],
+        },
+      ],
+      summary: { models: 2, priced: 2, errors: 0, currency: 'USD' },
     }))
     renderPage()
 
-    await tick(user, 'Lone Lamp')
-    await user.type(screen.getByLabelText('Rate per hour (USD)'), '12.5')
-    await user.click(screen.getByRole('button', { name: /calculate prices \(1\)/i }))
+    await tick(user, 'Lone Lamp', 'Max Chair')
+    await fillBox(user, '12.5')
+    await user.click(screen.getByRole('button', { name: /calculate prices \(2\)/i }))
 
     await waitFor(() =>
-      expect(pricingApi.calculatePricing).toHaveBeenCalledWith({
-        product_ids: ['20'], rate: '12.5', bundle_discount_percent: '25',
-      }),
+      expect(pricingApi.calculatePricing).toHaveBeenCalledWith({ product_ids: ['20', '21'], rate: '12.5' }),
     )
     const lamp = (await screen.findByText('Lone Lamp')).closest('tr')!
     await waitFor(() => expect(lamp).toHaveTextContent('Whole File: Not set → $63.00'))
-  })
-
-  it('asks for the Whole File percent when a ticked model sells Whole File beside one variation', async () => {
-    const user = userEvent.setup()
-    useMixedModels()
-    vi.mocked(pricingApi.calculatePricing).mockResolvedValue(calculationOf())
-    renderPage()
-
-    await tick(user, 'Max Chair', 'Lone Lamp')
-    await fillBox(user)
-    await user.click(screen.getByRole('button', { name: /calculate prices \(2\)/i }))
-    expect(await screen.findByText(/enter the whole file percent/i)).toBeInTheDocument()
-    expect(pricingApi.calculatePricing).not.toHaveBeenCalled()
-
-    await user.type(screen.getByLabelText('Whole File percent'), '75')
-    await user.click(screen.getByRole('button', { name: /calculate prices \(2\)/i }))
-
-    await waitFor(() =>
-      expect(pricingApi.calculatePricing).toHaveBeenCalledWith({
-        product_ids: ['21', '20'],
-        rate: '20',
-        percents: {
-          with_light_rig: '60', without_light_rig: '50', glb_only: '25', '3ds_max': '40', environment: '30',
-          whole: '75',
-        },
-        bundle_discount_percent: '25',
-      }),
-    )
-  })
-
-  it('does not send the Whole File percent when no ticked model needs it', async () => {
-    const user = userEvent.setup()
-    vi.mocked(pricingApi.calculatePricing).mockResolvedValue(calculationOf())
-    renderPage()
-
-    await tick(user, 'Oak Chair')
-    await fillBox(user)
-    await user.type(screen.getByLabelText('Whole File percent'), '75')
-    await user.click(screen.getByRole('button', { name: /calculate prices \(1\)/i }))
-
-    await waitFor(() => expect(pricingApi.calculatePricing).toHaveBeenCalled())
-    expect(vi.mocked(pricingApi.calculatePricing).mock.calls[0][0].percents).not.toHaveProperty('whole')
+    const chair = screen.getByText('Max Chair').closest('tr')!
+    expect(chair).toHaveTextContent('3ds Max: Not set → $125.00')
+    expect(chair).toHaveTextContent('Whole File: Not set → $125.00')
   })
 
   // ─── Live models: prices typed by hand ────────────────────────────────────

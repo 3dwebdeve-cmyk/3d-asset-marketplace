@@ -1,6 +1,6 @@
 """Packages pipeline, Phase 3 (docs/PACKAGES_PIPELINE.md): each package has its own price and
 history, the product price is a summary, the list shows the priced packages, ended package sales
-are cleared, and no product form sets a price. Whole File is never priced: All variations sells it."""
+are cleared, and no product form sets a price. With two or more variations Whole File is never priced."""
 
 from __future__ import annotations
 
@@ -63,16 +63,16 @@ class PackagePricingTests(APITestCase):
         )
         self.assertNotIn("bundle_warning", listed)
 
-    def test_publishing_prices_each_package_and_the_product_price_is_the_cheapest(self, _exists) -> None:
-        chair = self._chair(glb=None, rig=None)  # 10 hours x 20 = 200; rig 60%, GLB 25%
+    def test_publishing_prices_each_package_at_the_base_price(self, _exists) -> None:
+        chair = self._chair(glb=None, rig=None)  # 10 hours x 20 = 200 for every package
 
         response = self._publish([chair])
 
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertTrue(response.data["results"][0]["published"], response.data)
-        self.assertEqual(self._prices(chair), {"glb_only": Decimal("50.00"), "with_light_rig": Decimal("120.00")})
+        self.assertEqual(self._prices(chair), {"glb_only": Decimal("200.00"), "with_light_rig": Decimal("200.00")})
         chair.refresh_from_db()
-        self.assertEqual(chair.price, Decimal("50.00"))
+        self.assertEqual(chair.price, Decimal("200.00"))
         changes = {c.package_kind: c for c in ProductPriceChange.objects.filter(product=chair)}
         self.assertEqual(set(changes), {"glb_only", "with_light_rig"})
         self.assertIsNone(changes["with_light_rig"].old_price)
