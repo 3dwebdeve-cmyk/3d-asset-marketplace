@@ -73,6 +73,15 @@ describe('createStaleChunkHandler', () => {
     expect(reload).toHaveBeenCalledTimes(2)
   })
 
+  it('does not reload while offline, so the visitor keeps the page and its offline message', () => {
+    const { deps, reload } = setup()
+    expect(createStaleChunkHandler(() => ({ ...deps, online: () => false }))(chromeError)).toBe(false)
+    expect(reload).not.toHaveBeenCalled()
+    // Back online, the same failure reloads as before.
+    expect(createStaleChunkHandler(() => ({ ...deps, online: () => true }))(chromeError)).toBe(true)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
   it('does not reload when session storage is unavailable', () => {
     const { deps, reload } = setup()
     deps.storage.getItem = () => {

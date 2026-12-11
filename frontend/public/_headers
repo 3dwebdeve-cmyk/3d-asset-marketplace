@@ -24,6 +24,11 @@
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The Draco decoder for compressed 3D previews (scripts/dracoDecoder.ts). Its folder is named after
+# the three.js version (/draco/0.187.0/), so an update arrives under a new address.
+/draco/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # Images, 3D models and the like keep their names when replaced, so keep them for a day and let
 # a browser show the old copy for up to a week while it fetches the new one in the background.
 /*.webp

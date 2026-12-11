@@ -25,7 +25,7 @@ writes these files:
 | File | Contents |
 |---|---|
 | `<ID>_<kind>.zip` | One zip per package the model has (1 to 6), each sold on its own: `with_light_rig`, `without_light_rig`, `glb_only`, `3ds_max`, `environment`, `whole` (Whole File, everything) |
-| `preview_<ID>.glb` | Optional when the model has a 360°: a light preview model (under 12 MB, not Draco-compressed) |
+| `preview_<ID>.glb` | Optional when the model has a 360°: a light preview model (under 12 MB; Draco compression is allowed, see `PREVIEW_PIPELINE.md`) |
 | `previewthumb_<ID>.jpg` | The thumbnail |
 | `<ID>.json` | All product details (the plugin's own record; not uploaded) |
 | `360_<ID>_01.jpg` … `360_<ID>_36.jpg` | Optional 360° turntable: exactly 36 frames, 1024 px JPEG, in spin order (Excel column *360 Render* = YES) |

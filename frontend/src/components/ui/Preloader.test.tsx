@@ -121,7 +121,7 @@ describe('StartupPreloader with server-rendered content', () => {
     render(<StartupPreloader serverContent={content}><Preloader label="Loading account..." /></StartupPreloader>)
     advance(6000)
     expect(content.isConnected).toBe(true)
-    advance(9000)
+    advance(200)
     expect(content.isConnected).toBe(false)
     expect(screen.getByRole('status')).toHaveTextContent('Loading account...')
   })

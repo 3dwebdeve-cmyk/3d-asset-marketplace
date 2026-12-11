@@ -19,6 +19,7 @@ import type { PublicPluginDetail } from '../src/types/plugin'
 import type { PaginatedPublicProducts, PublicProduct, PublicProductDetail } from '../src/types/product'
 import { escapeHtml, scriptJson } from './html'
 import { modelCardsHtml, publicImageUrl, renderProductContent } from './productPage'
+import { siteFooterHtml, siteHeaderHtml } from './siteChrome'
 
 export { escapeHtml } from './html'
 import { NOINDEX_CATEGORY_SLUGS } from '../src/lib/categorySeo'
@@ -231,21 +232,20 @@ function breadcrumbsHtml(items: readonly BreadcrumbLink[]): string {
 
 /** A useful first response for every visitor, including clients without JavaScript.
  * React replaces this summary when the application loads; no bot-specific content is served.
+ * It carries the site's own header and footer (siteChrome.ts), so it looks like the site while
+ * the app loads underneath; their links are the marketplace pages a crawler should follow.
  */
 function renderPageSummary(html: string, seo: PageSeo, path: string, origin: string): string {
-  // Only indexable pages: search and filter addresses answer noindex, so they are not linked here.
-  const links = [
-    ['/', 'AssetHive3D home'], ['/3d-models', '3D models'], ['/categories', '3D model categories'],
-    ['/plugins', 'Plugins and tools'], ['/custom-projects', 'Custom 3D projects'],
-    ['/about', 'About AssetHive3D'], ['/contact', 'Contact and enquiries'],
-  ]
   const models = seo.models?.length ? modelCardsHtml(seo.models, origin, seo.modelsHeading ?? '3D models') : ''
   const pagination = seo.pagination ? `<nav aria-label="Catalog pagination">${seo.pagination.previous ? `<a href="${escapeHtml(seo.pagination.previous)}">Previous page</a>` : ''}${seo.pagination.next ? `<a href="${escapeHtml(seo.pagination.next)}">Next page</a>` : ''}</nav>` : ''
   const heading = path === '/' ? HOME_HEADING : seo.heading ?? pageHeadingFromTitle(seo.title)
   const crumbs = seo.breadcrumbs?.length ? breadcrumbsHtml(seo.breadcrumbs) : ''
   const body = seo.content ?? `<p>${escapeHtml(seo.intro ?? seo.description)}</p>`
   const marker = seo.serverRendered ? ' data-ssr=""' : ''
-  const content = `<main id="page-summary" class="site-page-summary" aria-labelledby="page-summary-title"${marker}>${crumbs}<h1 id="page-summary-title">${escapeHtml(heading)}</h1>${body}${models}${pagination}${seo.extraContent ?? ''}<nav aria-label="Marketplace pages"><ul>${links.map(([path, label]) => `<li><a href="${path}">${label}</a></li>`).join('')}</ul></nav></main>`
+  const content = `<main id="page-summary" class="site-page-summary" aria-labelledby="page-summary-title"${marker}>` +
+    siteHeaderHtml(path) +
+    `<div class="site-page-summary__content">${crumbs}<h1 id="page-summary-title">${escapeHtml(heading)}</h1>${body}${models}${pagination}${seo.extraContent ?? ''}</div>` +
+    `${siteFooterHtml()}</main>`
   let page = html
   if (seo.serverRendered) {
     page = page.replace(STATIC_PRELOADER, '')

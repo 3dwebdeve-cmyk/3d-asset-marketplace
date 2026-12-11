@@ -9,8 +9,9 @@ const StartupContext = createContext<{
 // With server content on screen: how long startup must stay idle before the app takes over, so
 // one loading step handing over to the next does not count as done.
 const SERVER_CONTENT_SETTLE_MS = 50
-// The real page is already on screen, so the app may take its time; past this, show it anyway.
-const SERVER_CONTENT_LIMIT_MS = 15000
+// The real page is already on screen, so the app may take its time; past this, show it anyway,
+// with its own loading and error messages, rather than leave a page whose menus do not work yet.
+const SERVER_CONTENT_LIMIT_MS = 8000
 /** On <html> while the server content is on screen: the app waits unseen (preloader.css). */
 export const SERVER_CONTENT_WAITING_CLASS = 'server-content-waiting'
 

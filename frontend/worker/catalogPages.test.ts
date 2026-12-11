@@ -30,8 +30,9 @@ describe('crawlable model collections', () => {
       expect(doc.querySelector('a[href="/products/oak-chair"]')).not.toBeNull()
       expect(doc.querySelector('img[src="https://assethive3d.com/images/chair.webp"]')?.getAttribute('alt')).toContain('Oak Chair')
       expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${origin}${path}?page=2`)
-      expect(doc.querySelector(`a[href="${path}?page=3"]`)?.textContent).toBe('Next page')
-      expect(doc.querySelector(`a[href="${path}"]`)?.textContent).toBe('Previous page')
+      const pagination = doc.querySelector('nav[aria-label="Catalog pagination"]')!
+      expect(pagination.querySelector(`a[href="${path}?page=3"]`)?.textContent).toBe('Next page')
+      expect(pagination.querySelector(`a[href="${path}"]`)?.textContent).toBe('Previous page')
       const graph = JSON.parse(doc.querySelector('#seo-structured-data')!.textContent!)['@graph']
       expect(graph.find((item: Record<string, unknown>) => item['@type'] === 'ItemList').itemListElement[0].position).toBe(101)
       const request = fetcher.mock.calls.map(([url]) => url).find((url) => url.pathname === '/api/v1/products/')!

@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest'
+
+import { siteFooterHtml, siteHeaderHtml } from './siteChrome'
+
+function parse(html: string): Document {
+  return new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
+}
+
+describe('siteHeaderHtml', () => {
+  it('draws the signed-out header with the marketplace links and the current page marked', () => {
+    const doc = parse(siteHeaderHtml('/plugins/uv-tools'))
+    const links = Array.from(doc.querySelectorAll('.navbar__primary-links a'), (a) => [a.getAttribute('href'), a.textContent])
+    expect(links).toEqual([
+      ['/', 'Home'], ['/3d-models', '3D Models'], ['/plugins', 'Plugins'],
+      ['/custom-projects', 'Custom Projects'], ['/about', 'About'], ['/contact', 'Contact'],
+    ])
+    expect(doc.querySelector('[aria-current="page"]')?.textContent).toBe('Plugins')
+    expect(doc.querySelector('a[href="/login"]')?.textContent).toBe('Login')
+    expect(doc.querySelector('a[href="/register"]')?.textContent).toBe('Sign Up')
+    expect(doc.querySelector('.navbar__account-trigger, .navbar__cart-button')).toBeNull()
+    expect(doc.querySelector('a.navbar__explore-trigger')?.getAttribute('href')).toBe('/categories')
+  })
+
+  it('searches the catalog without the app, plugins from plugin pages', () => {
+    const models = parse(siteHeaderHtml('/3d-models/furniture')).querySelector('form[role="search"]')!
+    expect(models.getAttribute('action')).toBe('/3d-models')
+    expect(models.querySelector('input')?.getAttribute('name')).toBe('search')
+    expect(parse(siteHeaderHtml('/plugins')).querySelector('form')?.getAttribute('action')).toBe('/plugins')
+  })
+
+  it('leaves the search box out on the home page and the category list, as the app does', () => {
+    for (const path of ['/', '/categories']) {
+      const doc = parse(siteHeaderHtml(path))
+      expect(doc.querySelector('form')).toBeNull()
+      expect(doc.querySelector('header')?.classList.contains('navbar--marketplace-home')).toBe(true)
+    }
+  })
+})
+
+describe('siteFooterHtml', () => {
+  it('has the footer columns and links of the real footer', () => {
+    const doc = parse(siteFooterHtml())
+    expect(Array.from(doc.querySelectorAll('.site-footer__heading'), (h) => h.textContent)).toEqual([
+      'Marketplace', '3D Model Categories', 'Company', 'Legal & Trust',
+    ])
+    expect(doc.querySelectorAll('.site-footer__link')).toHaveLength(17)
+    expect(doc.querySelector('a[href="/terms"]')?.textContent).toBe('Terms of Service')
+    expect(doc.querySelector('.site-footer__copy')?.textContent).toBe('© AssetHive3D. All rights reserved.')
+    // Inside the grid, as in SiteFooter.tsx: outside it, the last legal link runs into the line.
+    expect(doc.querySelector('.site-footer__inner > .site-footer__bottom')).not.toBeNull()
+  })
+})

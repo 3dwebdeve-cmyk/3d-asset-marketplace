@@ -3,6 +3,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { automaticWebp } from './scripts/automaticWebp.ts'
 import { assetFileName, chunkFileName } from './scripts/blockerSafeNames.ts'
+import { dracoDecoder } from './scripts/dracoDecoder.ts'
 
 // Address used in the default link-preview tags of index.html (Facebook, LinkedIn and X read only
 // the static HTML, and they need a full address). Load the same VITE_SITE_URL as the client
@@ -20,7 +21,8 @@ function siteUrlInHtml(mode: string): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), siteUrlInHtml(mode), ...(mode === 'test' ? [] : [automaticWebp()])],
+  // dracoDecoder runs in every mode, tests included: it defines the decoder path the 3D viewer uses.
+  plugins: [react(), siteUrlInHtml(mode), dracoDecoder(), ...(mode === 'test' ? [] : [automaticWebp()])],
   build: {
     rolldownOptions: {
       // Ad blockers block files named like "analyticsApi-….js"; a blocked page file took the

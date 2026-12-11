@@ -31,6 +31,8 @@ describe('explainError', () => {
   it('says the device is offline when it is', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     expect(explainError(unanswered('ERR_NETWORK'))).toEqual({ kind: 'offline', message: ERROR_MESSAGES.offline })
+    // A page file that could not be fetched offline is not a new version of the site.
+    expect(explainError(new TypeError('Failed to fetch dynamically imported module: /a.js')).kind).toBe('offline')
   })
 
   it('tells an unreachable server from a slow one', () => {
