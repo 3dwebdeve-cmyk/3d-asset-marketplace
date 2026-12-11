@@ -58,8 +58,11 @@ describe('renderSeoHead', () => {
     // Search and filter addresses answer noindex, so the summary links only indexable pages.
     expect(body).not.toContain('?search=')
     expect(body).toContain('About AssetHive3D: a marketplace')
-    expect(body).toContain('<a href="/3d-models">3D models</a>')
-    expect(body).toContain('<a href="/custom-projects">Custom 3D projects</a>')
+    // The site's header and footer, with the marketplace pages as plain links.
+    expect(body).toContain('<a class="navbar__link" href="/3d-models">3D Models</a>')
+    expect(body).toContain('<a class="navbar__link navbar__link--active" href="/about" aria-current="page">About</a>')
+    expect(body).toContain('<a class="site-footer__link" href="/custom-projects">Custom Projects</a>')
+    expect(body).toContain('<a class="navbar__link" href="/login">Login</a>')
   })
 
   it('escapes page content and preserves any existing app markup in the root', () => {

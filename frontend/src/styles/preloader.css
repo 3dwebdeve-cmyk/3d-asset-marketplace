@@ -2,12 +2,20 @@
   display: contents;
 }
 
+/* The page the Worker renders (worker/seo.ts): the site's own header and footer (worker/
+   siteChrome.ts, styled by navbar.css and the footer styles) around this content, so the first
+   screen looks like the site while the app loads underneath. Every content rule is scoped to
+   __content, so none of it reaches the header or footer. */
 .site-page-summary {
-  width: min(100%, 960px);
+  background: var(--bg-main, #fff);
+}
+
+.site-page-summary__content {
+  width: min(100%, 1200px);
   margin: 0 auto;
-  padding: clamp(24px, 5vw, 64px);
+  padding: clamp(20px, 4vw, 40px) clamp(16px, 4vw, 32px) clamp(32px, 5vw, 64px);
   box-sizing: border-box;
-  color: #172033;
+  color: var(--text-body, #000);
   font-family: 'Plus Jakarta Sans', Arial, sans-serif;
   /* Fixed, not inherited: the app sets the root size per page (index.css), and the waiting app
      being in the page would otherwise resize this text, a layout shift, just before it shows. */
@@ -16,13 +24,31 @@
   text-align: left;
 }
 
-.site-page-summary h1 {
+.site-page-summary__content h1 {
+  margin: 0 0 0.5rem;
+  color: var(--text-heading, #000);
   font-family: 'Poppins', Arial, sans-serif;
-  font-size: clamp(24px, 4vw, 36px);
+  font-size: clamp(26px, 3.4vw, 38px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.site-page-summary__content h2 {
+  margin: 2rem 0 1rem;
+  color: var(--text-heading, #000);
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 22px;
+  font-weight: 600;
   line-height: 1.3;
 }
 
-.site-page-summary ul {
+.site-page-summary__content > p {
+  max-width: 70ch;
+  color: var(--text-secondary, #5c5c5c);
+}
+
+.site-page-summary__content ul {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 24px;
@@ -30,22 +56,73 @@
   list-style: none;
 }
 
-.site-page-summary a {
-  color: #1d4ed8;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.site-page-summary__content a {
+  color: var(--action-color, #1d4ed8);
+  text-decoration: none;
 }
 
-.site-page-summary img {
+.site-page-summary__content img {
   display: block;
   max-width: 100%;
   height: auto;
   object-fit: contain;
 }
 
-.site-page-summary section li {
-  flex: 1 1 240px;
+/* Model, plugin and category cards, drawn like the app's model card (ProductCard.tsx and
+   products-browse.css): square corners, a thin border, the picture edge to edge, then the name
+   in bold and the price. The link spans the picture and the name; its padding sets the text in
+   and the picture's negative margins take it back to the card's edges. */
+.site-page-summary__content .site-page-summary__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 1.1rem;
+}
+
+.site-page-summary__cards > li {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  background: var(--bg-card, #fff);
+  border: 1px solid var(--border, #d4dcf6);
+  overflow: hidden;
+}
+
+.site-page-summary__content .site-page-summary__cards a {
+  display: block;
+  padding: 0 1.25rem;
+  color: var(--text-heading, #000);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.site-page-summary__content .site-page-summary__cards img {
+  width: calc(100% + 2.5rem);
+  max-width: none;
+  margin: 0 -1.25rem 1rem;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--action-color, #1d4ed8) 8%, #fff);
+}
+
+.site-page-summary__cards > li > p {
+  margin: 0.4rem 0 0;
+  padding: 0 1.25rem 1.25rem;
+  color: var(--text-secondary, #5c5c5c);
+  font-size: 0.9rem;
+}
+
+.site-page-summary__content .site-page-summary__card-price {
+  color: var(--text-heading, #000);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.site-page-summary__content nav[aria-label="Catalog pagination"] {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1.5rem;
 }
 
 /* While the app starts, the page's server-rendered content stays on screen (src/main.tsx moves
@@ -113,14 +190,19 @@ body > #page-summary[data-ssr] {
   font-weight: 600;
 }
 
-.site-page-summary__gallery img,
-.site-page-summary__cards img {
+.site-page-summary__gallery li {
+  min-width: 0;
+}
+
+.site-page-summary__gallery img {
   border-radius: 10px;
   background: #f4f5f7;
 }
 
 .site-page-summary__price {
-  font-size: 22px;
+  color: var(--text-heading, #000);
+  font-size: 26px;
+  font-weight: 800;
 }
 
 .site-page-summary__packages {
