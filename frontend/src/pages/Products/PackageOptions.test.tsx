@@ -133,6 +133,23 @@ describe('PackageOptions', () => {
     expect(screen.queryByText('Whole File')).not.toBeInTheDocument()
   })
 
+  it('says what each zip holds once it has been read, and nothing before', () => {
+    renderOptions({
+      product: product([
+        pkg('with_light_rig', 'With Light Rig', '19.00', {
+          contents: { models: { MAX: 1, FBX: 2 }, textures: 14, texture_formats: ['JPG', 'PNG'], renders: 1 },
+        }),
+        pkg('glb_only', 'GLB Only', '9.00', { contents: {} }),
+      ]),
+      isFree: false,
+    })
+
+    const rows = screen.getAllByRole('listitem')
+    expect(within(rows[0]).getByText('1 MAX file · 2 FBX files · 14 textures (JPG, PNG) · 1 render', { exact: false }))
+      .toHaveClass('package-options__contents')
+    expect(rows[1].querySelector('.package-options__contents')).toBeNull()
+  })
+
   it('offers All variations at the bundle price, with the packages it covers struck through', () => {
     renderOptions({ product: product(), isFree: false })
 

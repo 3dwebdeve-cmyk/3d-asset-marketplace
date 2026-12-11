@@ -15,6 +15,18 @@ export function productStatusLabel(status: ProductStatus): string {
 
 export type ProductUploadKind = 'free' | 'paid'
 export type ProductLicenseType = 'standard' | 'extended' | 'editorial'
+/** The uploader Excel's Type column; '' when the model has none. */
+export type ProductModelType = 'high_poly' | 'mid_poly' | 'scene' | 'real_time'
+
+/** What a package zip holds, read from the zip's list of files. Empty until it has been read. */
+export interface PackageContents {
+  /** Model files per format, in display order: { MAX: 1, FBX: 2 }. */
+  models?: Record<string, number>
+  textures?: number
+  /** The textures' image formats: ['JPG', 'PNG']. */
+  texture_formats?: string[]
+  renders?: number
+}
 
 export interface ProductImage {
   id: string
@@ -87,6 +99,9 @@ export interface AdminProduct {
   software_used: string
   pbr_ready: boolean
   game_ready: boolean
+  model_type?: ProductModelType | ''
+  /** As the uploader sent it ("PBR", "VRay Shader"); '' when none. */
+  texture_type?: string
   license_type: ProductLicenseType
   average_rating: string
   review_count: number
@@ -216,6 +231,9 @@ export interface AdminProductUpdatePayload {
   software_used?: string
   pbr_ready?: boolean
   game_ready?: boolean
+  /** '' clears the type. */
+  model_type?: ProductModelType | ''
+  texture_type?: string
   license_type?: ProductLicenseType
   status?: ProductStatus
   sku?: string | null
@@ -291,6 +309,8 @@ export interface PublicProduct {
   has_360?: boolean
   /** The lowest package price displayed on the card; null with one package. */
   price_from?: string | null
+  /** For the card's type label; '' when the model has none. */
+  model_type?: ProductModelType | ''
   category: CategoryParent
   license_type: ProductLicenseType
   average_rating: string
@@ -312,6 +332,8 @@ export interface PublicProductPackage {
   /** What a buyer pays now. */
   effective_price: string
   sale_ends_at: string | null
+  /** What the zip holds; {} until it has been read. */
+  contents?: PackageContents
 }
 
 export interface PublicProductFile {
@@ -350,6 +372,12 @@ export interface PublicProductDetail {
   vertex_count: number | null
   software_used: string
   pbr_ready: boolean
+  model_type?: ProductModelType | ''
+  /** As the uploader sent it ("PBR", "VRay Shader"); '' when none. */
+  texture_type?: string
+  material_count?: number | null
+  /** The texture maps the model uses: ['Diffuse', 'Normal']. */
+  texture_map_types?: string[]
   license_type: ProductLicenseType
   average_rating: string
   review_count: number

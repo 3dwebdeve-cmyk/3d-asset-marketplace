@@ -55,6 +55,24 @@ describe('ProductCard 360° badge', () => {
   })
 })
 
+describe('ProductCard type label', () => {
+  it('shows every model type on the glass label, and nothing without one', () => {
+    for (const [type, text] of [
+      ['high_poly', 'High poly'],
+      ['mid_poly', 'Mid poly'],
+      ['scene', 'Scene'],
+      ['real_time', 'Real-time'],
+    ] as const) {
+      const { unmount } = renderCard(product({ model_type: type }))
+      expect(screen.getByText(text)).toHaveClass('product-card__badge-type')
+      unmount()
+    }
+
+    renderCard(product({ model_type: '' }))
+    expect(document.querySelector('.product-card__badge-type')).toBeNull()
+  })
+})
+
 describe('ProductCard price', () => {
   it('shows the lowest package price without a prefix when the model has several packages', () => {
     renderCard(product({ price_from: '9.00' }))

@@ -1,0 +1,19 @@
+"""Background work for products, run by the background job processor."""
+
+from __future__ import annotations
+
+from celery import shared_task
+
+SCAN_PACKAGE_CONTENTS_TASK = "products.scan_package_contents"
+
+
+@shared_task(name=SCAN_PACKAGE_CONTENTS_TASK)
+def scan_package_contents_task(file_ids: list[str]) -> None:
+    """Read what each package zip holds (products.zip_contents). A zip that cannot be read is
+    logged and keeps its old contents: the job does not fail, so it is not retried."""
+    from products.models import ProductFile
+    from products.zip_contents import scan_package
+
+    rows = ProductFile.objects.filter(pk__in=file_ids, is_preview=False).exclude(package_kind="")
+    for row in rows:
+        scan_package(row)

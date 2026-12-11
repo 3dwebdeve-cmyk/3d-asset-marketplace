@@ -68,6 +68,14 @@ class Product(PricedMixin, models.Model):
         EXTENDED = "extended", "Extended"
         EDITORIAL = "editorial", "Editorial"
 
+    class ModelType(models.TextChoices):
+        """The uploader Excel's Type column. Blank: not given."""
+
+        HIGH_POLY = "high_poly", "High poly"
+        MID_POLY = "mid_poly", "Mid poly"
+        SCENE = "scene", "Scene"
+        REAL_TIME = "real_time", "Real-time asset"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     category = models.ForeignKey(
         "categories.Category",
@@ -151,6 +159,10 @@ class Product(PricedMixin, models.Model):
     rigged = models.BooleanField(default=False)
     pbr_ready = models.BooleanField(default=False)
     game_ready = models.BooleanField(default=False)
+    # Set from the upload (the Excel's Type and Texture Type columns) and editable in /console.
+    model_type = models.CharField(max_length=16, choices=ModelType.choices, blank=True, default="")
+    # As the uploader sends it: "PBR", "VRay Shader", or a new word. Blank: not given.
+    texture_type = models.CharField(max_length=64, blank=True, default="")
     license_type = models.CharField(
         max_length=32,
         choices=LicenseType.choices,
@@ -403,6 +415,10 @@ class ProductFile(PricedMixin, models.Model):
     )
     discount_starts_at = models.DateTimeField(null=True, blank=True)
     discount_ends_at = models.DateTimeField(null=True, blank=True)
+    # What a package zip holds, read from the zip's list of files (products.zip_contents):
+    # {"models": {"FBX": 1}, "textures": 14, "texture_formats": ["PNG"], "renders": 6}.
+    # Empty until the zip has been read.
+    contents = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

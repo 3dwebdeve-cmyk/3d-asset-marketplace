@@ -233,6 +233,8 @@ class ProductListPublicSerializer(BuyerPriceFieldsMixin, serializers.ModelSerial
             "total_downloads",
             "has_360",
             "price_from",
+            # For the card's type label ("high_poly" ...); "" when the model has none.
+            "model_type",
             "created_at",
         )
         read_only_fields = fields
@@ -249,6 +251,8 @@ class ProductPackagePublicSerializer(serializers.Serializer):
     discount_price = serializers.SerializerMethodField()
     effective_price = serializers.SerializerMethodField()
     sale_ends_at = serializers.SerializerMethodField()
+    # What the zip holds (products.zip_contents); {} until the zip has been read.
+    contents = serializers.JSONField()
 
     def get_label(self, obj: ProductFile) -> str:
         return PACKAGE_LABELS[obj.package_kind]
@@ -325,6 +329,10 @@ class ProductDetailPublicSerializer(BuyerPriceFieldsMixin, serializers.ModelSeri
             "vertex_count",
             "software_used",
             "pbr_ready",
+            "model_type",
+            "texture_type",
+            "material_count",
+            "texture_map_types",
             "license_type",
             "average_rating",
             "review_count",
@@ -395,6 +403,8 @@ class ProductAdminSerializer(serializers.ModelSerializer):
             "software_used",
             "pbr_ready",
             "game_ready",
+            "model_type",
+            "texture_type",
             "license_type",
             "average_rating",
             "review_count",
@@ -598,6 +608,11 @@ class ProductUpdateSerializer(serializers.Serializer):
     software_used = serializers.CharField(required=False, allow_blank=True, max_length=255)
     pbr_ready = serializers.BooleanField(required=False)
     game_ready = serializers.BooleanField(required=False)
+    # Blank clears the type.
+    model_type = serializers.ChoiceField(
+        choices=Product.ModelType.choices, required=False, allow_blank=True
+    )
+    texture_type = serializers.CharField(required=False, allow_blank=True, max_length=64)
     license_type = serializers.ChoiceField(
         choices=Product.LicenseType.choices,
         required=False,
@@ -790,6 +805,16 @@ class CatalogImportItemSerializer(serializers.Serializer):
     # Hours spent on the model. Any value is accepted here so a bad one never refuses the row;
     # the import ignores what is not a positive number (CatalogImportService._sheet_hours).
     hours_spent = serializers.JSONField(required=False, allow_null=True)
+    # The Excel's Type ("HIGH POLY", "REAL TIME ASSET" ...) and Texture Type ("PBR" ...), and the
+    # stats the tool reads from the GLB when its "Send stats" setting is on. Any value is accepted
+    # here so a bad one never refuses the row; the import keeps only what it understands.
+    model_type = serializers.JSONField(required=False, allow_null=True)
+    texture_type = serializers.JSONField(required=False, allow_null=True)
+    material_count = serializers.JSONField(required=False, allow_null=True)
+    vertex_count = serializers.JSONField(required=False, allow_null=True)
+    texture_map_types = serializers.JSONField(required=False, allow_null=True)
+    texture_resolutions = serializers.JSONField(required=False, allow_null=True)
+    texture_file_formats = serializers.JSONField(required=False, allow_null=True)
     glb_checksum = serializers.CharField(required=False, allow_blank=True, default="", max_length=64)
     qa_status = serializers.CharField(required=False, allow_blank=True, default="", max_length=64)
     folder_match_status = serializers.CharField(
