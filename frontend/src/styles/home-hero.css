@@ -1,0 +1,463 @@
+/* The home page's hero. Linked from index.html, not imported by the page, because the page the
+   Worker renders (worker/homeHero.ts) draws the same hero before the app's code has loaded: it
+   must look the same from the first paint, so nothing moves when the app takes over. */
+/* Marketplace hub hero — image-native proportions + fixed background window */
+.home-marketplace-hero {
+  --hero-teal: var(--action-color);
+  --hero-teal-deep: var(--action-color);
+  --hero-ink: var(--text-main);
+  --hero-muted: var(--text-secondary);
+  --hero-chip: rgba(255, 255, 255, 0.12);
+  --hero-chip-border: rgba(255, 255, 255, 0.38);
+  --hero-sort: rgba(255, 255, 255, 0.14);
+  --hero-glass-blur: blur(16px) saturate(160%);
+  --hero-glass-shadow: none;
+  --hero-title: 'Libre Baskerville', 'Times New Roman', Georgia, serif;
+  --hero-ui: 'Poppins', system-ui, sans-serif;
+  --hero-window-height: clamp(18rem, 48vw, 26.875rem);
+
+  display: block;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  color: #fff;
+  font-family: var(--hero-ui);
+  background-color: var(--pure-black);
+  border-radius: 0 0 clamp(0.875rem, 1.5vw, 1.5rem) clamp(0.875rem, 1.5vw, 1.5rem);
+  overflow: hidden;
+}
+
+.home-marketplace-hero__stage {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  height: var(--hero-window-height);
+  min-height: clamp(14rem, 42vw, 22rem);
+  overflow: hidden;
+  background-color: var(--pure-black);
+  background-image: url('/images/website-banner-1919x510.webp');
+  background-attachment: scroll;
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Scroll zoom layer. MarketplaceHero eases its transform every frame, so no CSS
+   transition here: one would restart on each frame and make the zoom lag and stutter. */
+.home-marketplace-hero__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: inherit;
+  transform-origin: center;
+  pointer-events: none;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.home-marketplace-hero__shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg,
+      rgba(6, 12, 20, 0.35) 0%,
+      rgba(6, 12, 20, 0.15) 45%,
+      rgba(6, 12, 20, 0.45) 100%);
+}
+
+.home-marketplace-hero__content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.9rem, 1.8vw, 1.35rem);
+  width: 100%;
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 3rem) var(--site-gutter);
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.home-marketplace-hero__content>* {
+  pointer-events: auto;
+}
+
+.home-marketplace-hero__title {
+  translate: 0 calc(-24px * var(--hero-scroll-progress, 0));
+  opacity: calc(1 - 0.24 * var(--hero-scroll-progress, 0));
+  max-width: min(100%, 18ch);
+  margin: 0;
+  color: #ffffff;
+  font-family: var(--hero-title);
+  font-size: clamp(1.6rem, 3.5vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+
+.home-marketplace-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  width: min(100%, 36rem);
+  min-height: 2.75rem;
+  margin: 0.2rem 0 0;
+  padding: 0.2rem;
+  border: 0;
+  border-radius: 0.72rem;
+  background: #ffffff;
+  box-shadow: none;
+  overflow: hidden;
+  text-align: left;
+}
+
+.home-marketplace-search__field {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.55rem;
+  padding-left: 0.85rem;
+  color: #8490a3;
+}
+
+.home-marketplace-search__input {
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0.45rem 0.65rem 0.45rem 0;
+  border: 0;
+  outline: 0;
+  color: var(--hero-ink);
+  background: transparent;
+  font-family: var(--hero-ui);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.home-marketplace-search__input::placeholder {
+  color: var(--hero-muted);
+  font-weight: 400;
+}
+
+.home-marketplace-search__input:focus-visible {
+  outline: none;
+}
+
+.home-marketplace-search:focus-within {
+  box-shadow: none;
+}
+
+.home-marketplace-search__submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 6.1rem;
+  min-height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0.58rem;
+  background: var(--hero-teal);
+  color: #ffffff;
+  cursor: pointer;
+  font-family: var(--hero-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  transition: background 140ms ease;
+}
+
+.home-marketplace-search__submit:hover,
+.home-marketplace-search__submit:focus-visible {
+  background: var(--hero-teal-deep);
+  outline: none;
+}
+
+.home-marketplace-trending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  max-width: min(100%, 46rem);
+  margin: 0.15rem 0 0;
+  color: #ffffff;
+  font-size: 0.7rem;
+}
+
+.home-marketplace-trending__label {
+  margin-right: 0.1rem;
+  font-family: var(--hero-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.home-marketplace-trending__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  min-height: 1.55rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--hero-chip-border);
+  border-radius: 0.55rem;
+  background: var(--hero-chip);
+  color: #ffffff;
+  font-family: var(--hero-ui);
+  font-size: 0.68rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: none;
+  backdrop-filter: var(--hero-glass-blur);
+  -webkit-backdrop-filter: var(--hero-glass-blur);
+  transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.home-marketplace-trending__chip:hover,
+.home-marketplace-trending__chip:focus-visible {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+  outline: none;
+}
+
+.home-marketplace-trending__chip--active {
+  background: rgba(255, 255, 255, 0.3);
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.18);
+}
+
+.home-marketplace-sort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0;
+}
+
+.home-marketplace-sort__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22rem;
+  min-height: 1.55rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 0.55rem;
+  background: var(--hero-sort);
+  color: #ffffff;
+  font-family: var(--hero-ui);
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none;
+  backdrop-filter: var(--hero-glass-blur);
+  -webkit-backdrop-filter: var(--hero-glass-blur);
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.home-marketplace-sort__btn:hover,
+.home-marketplace-sort__btn:focus-visible {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.5);
+  outline: none;
+}
+
+.home-marketplace-sort__btn--active {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(255, 255, 255, 0.7);
+  color: var(--hero-ink);
+  box-shadow: none;
+}
+
+.home-marketplace-sort__btn--active:hover,
+.home-marketplace-sort__btn--active:focus-visible {
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--hero-ink);
+}
+
+@media (min-width: 901px) {
+  .home-marketplace-hero__stage {
+    justify-content: flex-start;
+  }
+
+  .home-marketplace-hero__content {
+    align-items: flex-start;
+    width: min(42rem, 46vw);
+    max-width: none;
+    margin: 0;
+    padding-inline: clamp(2rem, 5vw, 6rem) 0;
+    text-align: left;
+  }
+
+  .home-marketplace-hero__title,
+  .home-marketplace-search,
+  .home-marketplace-trending,
+  .home-marketplace-sort {
+    width: 100%;
+    max-width: 36rem;
+  }
+
+  .home-marketplace-hero__title {
+    text-align: center;
+  }
+
+  .home-marketplace-search {
+    max-width: 38rem;
+    margin-inline: auto;
+  }
+
+  .home-marketplace-trending,
+  .home-marketplace-sort {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 900px) {
+  .home-marketplace-hero {
+    --hero-window-height: auto;
+  }
+
+  .home-marketplace-hero__stage {
+    height: auto;
+    min-height: auto;
+    max-height: none;
+    overflow: visible;
+    background-attachment: scroll;
+    background-position: center center;
+    background-size: cover;
+  }
+
+  .home-marketplace-hero__content {
+    overflow: visible;
+    padding-block: 2.25rem 2.5rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .home-marketplace-hero {
+    --hero-window-height: auto;
+  }
+
+  .home-marketplace-hero__stage {
+    height: auto;
+    min-height: auto;
+    max-height: none;
+    overflow: visible;
+    background-attachment: scroll;
+    background-position: center center;
+    background-size: cover;
+  }
+
+  .home-marketplace-hero__content {
+    gap: 0.75rem;
+    padding-block: 2rem 2.25rem;
+    padding-inline: 1rem;
+    overflow: visible;
+  }
+
+  .home-marketplace-hero__title {
+    max-width: 18ch;
+    font-size: clamp(1.35rem, 5.5vw, 1.85rem);
+    line-height: 1.25;
+  }
+
+  .home-marketplace-search {
+    grid-template-columns: minmax(0, 1fr) 2.75rem;
+    width: 100%;
+    max-width: 36rem;
+    min-height: 2.75rem;
+  }
+
+  .home-marketplace-search__field {
+    gap: 0.35rem;
+    padding-left: 0.55rem;
+  }
+
+  .home-marketplace-search__submit {
+    min-width: 0;
+  }
+
+  .home-marketplace-search__submit span {
+    display: none;
+  }
+
+  .home-marketplace-search__input {
+    font-size: 0.88rem;
+  }
+
+  .home-marketplace-trending,
+  .home-marketplace-sort {
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 100%;
+    gap: 0.35rem 0.45rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .home-marketplace-hero {
+    --hero-window-height: auto;
+  }
+
+  .home-marketplace-hero__stage {
+    height: auto;
+    min-height: auto;
+    max-height: none;
+    background-position: center center;
+  }
+
+  .home-marketplace-hero__content {
+    padding-block: 1.75rem 2rem;
+    padding-inline: 0.75rem;
+    gap: 0.65rem;
+  }
+
+  .home-marketplace-hero__title {
+    font-size: clamp(1.2rem, 5.8vw, 1.5rem);
+    line-height: 1.25;
+  }
+
+  .home-marketplace-search {
+    border-radius: 0.6rem;
+    grid-template-columns: minmax(0, 1fr) 2.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-marketplace-hero__backdrop {
+    transform: none !important;
+    will-change: auto;
+  }
+
+  .home-marketplace-hero__stage {
+    background-attachment: scroll;
+  }
+}
+
+/* The Worker's copy of the hero (worker/homeHero.ts) uses links where the app has buttons, so
+   it works without JavaScript; these make a link draw like the button. */
+a.home-marketplace-trending__chip,
+a.home-marketplace-sort__btn {
+  line-height: normal;
+  letter-spacing: normal;
+  text-decoration: none;
+}
+
+/* The app's home page keeps the narrow-screen page padding above the hero (products-browse.css);
+   the Worker's copy leaves the same gap. */
+@media (max-width: 420px) {
+  .site-page-summary--home > .home-marketplace-hero {
+    margin-top: 1rem;
+  }
+}

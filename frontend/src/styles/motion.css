@@ -15,6 +15,9 @@
     animation: content-arrive 700ms var(--motion-ease);
   }
 
+  /* The home hero that takes over from the server's identical copy appears without moving. */
+  .server-content-start .app-shell .home-marketplace-hero__content { animation: none; }
+
   .app-shell .browse-rail-section { animation: none; }
 
   :where(button, .home-page__cta, .browse-service-card__btn, .checkout-success-page__btn) {
