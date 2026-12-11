@@ -51,6 +51,13 @@ class TriangleCountTests(SimpleTestCase):
         upload = SimpleUploadedFile("p.glb", make_glb_bytes(250))
         self.assertEqual(inspect_product_content(upload, ".glb"), 250)
 
+    def test_counts_draco_compressed_meshes(self) -> None:
+        # Draco accessors have no bufferView, but they keep the counts the limit is checked on.
+        from config.upload_security import inspect_product_content
+
+        upload = SimpleUploadedFile("p.glb", make_glb_bytes(250, draco=True))
+        self.assertEqual(inspect_product_content(upload, ".glb"), 250)
+
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
 class AdminPreviewUploadTests(APITestCase):
@@ -77,9 +84,9 @@ class AdminPreviewUploadTests(APITestCase):
             "products_admin:admin-product-files", kwargs={"product_id": self.product.pk}
         )
 
-    def _upload(self, triangles: int):
+    def _upload(self, triangles: int, *, draco: bool = False):
         glb = SimpleUploadedFile(
-            "preview.glb", make_glb_bytes(triangles), content_type="model/gltf-binary"
+            "preview.glb", make_glb_bytes(triangles, draco=draco), content_type="model/gltf-binary"
         )
         return self.client.post(self.files_url, {"file": glb}, format="multipart")
 
@@ -95,6 +102,19 @@ class AdminPreviewUploadTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.product.refresh_from_db()
         self.assertEqual(self.product.preview_triangle_count, 500)
+
+    def test_reduced_draco_preview_is_accepted(self) -> None:
+        response = self._upload(500, draco=True)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.preview_triangle_count, 500)
+
+    def test_full_detail_draco_preview_is_rejected(self) -> None:
+        # Compression does not get round the limit: the counts are read the same way.
+        response = self._upload(501, draco=True)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.preview_model, "")
 
     @override_settings(
         CATALOG_IMPORT_SCAN_REQUIRED=False, PACKAGE_SCAN_REQUIRED=True, PACKAGE_SCAN_HOST=""
@@ -196,6 +216,14 @@ class ImportPreviewTests(TestCase):
         self.assertTrue(default_storage.exists(SOURCE_KEY))
         _, files = default_storage.listdir("models/MDL-000142")
         self.assertFalse([name for name in files if name.startswith("preview-")])
+
+    def test_draco_preview_is_used_in_place(self) -> None:
+        self._put_source(make_glb_bytes(100, draco=True))
+        row = self._import()
+        self.assertEqual(row.action, "created")
+        product = Product.objects.get(sku="MDL-000142")
+        self.assertRegex(product.preview_model, r"/media/models/MDL-000142/preview\.glb\?v=[0-9a-f]{12}$")
+        self.assertEqual(product.preview_triangle_count, 100)
 
     def test_full_detail_preview_is_skipped_and_kept(self) -> None:
         self._put_source(make_glb_bytes(7000))  # happy item has 12480 polygons

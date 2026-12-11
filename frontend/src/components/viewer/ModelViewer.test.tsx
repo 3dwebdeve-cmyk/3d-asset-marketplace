@@ -16,6 +16,7 @@ const viewerMocks = vi.hoisted(() => {
     invalidate: vi.fn(),
     toolbarControls: { reset: vi.fn(), update: vi.fn(), dollyIn: vi.fn(), dollyOut: vi.fn(), enableDamping: true },
     clearGltfCache: vi.fn(),
+    loadGltf: vi.fn(),
     visible: true,
     webglAvailable: true,
     pixelRatio: 1.25,
@@ -76,9 +77,10 @@ vi.mock('@react-three/drei', () => ({
   ),
   ContactShadows: () => <div data-testid="viewer-shadow" />,
   useGLTF: Object.assign(
-    () => ({
-      scene: viewerMocks.scene ?? new Object3D(),
-    }),
+    (...args: unknown[]) => {
+      viewerMocks.loadGltf(...args)
+      return { scene: viewerMocks.scene ?? new Object3D() }
+    },
     { clear: viewerMocks.clearGltfCache },
   ),
   useProgress: () => ({ active: false, progress: 100, loaded: 1, total: 1 }),
@@ -116,6 +118,16 @@ describe('ModelViewer', () => {
     viewerMocks.visible = true
     viewerMocks.webglAvailable = true
     viewerMocks.pixelRatio = 1.25
+  })
+
+  it("loads Draco-compressed models with the site's own decoder", () => {
+    render(<ModelViewer modelUrl="https://cdn.example.com/preview.glb" ariaLabel="Preview" />)
+    expect(viewerMocks.loadGltf).toHaveBeenCalled()
+    for (const [url, draco] of viewerMocks.loadGltf.mock.calls) {
+      expect(url).toBe('https://cdn.example.com/preview.glb')
+      // Without a path useGLTF fetches the decoder from www.gstatic.com, which the CSP blocks.
+      expect(draco).toMatch(/^\/draco\/\d+\.\d+\.\d+\/$/)
+    }
   })
 
   it('zooms and completes a half orbit together from rear to front', () => {
