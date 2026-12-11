@@ -6,6 +6,8 @@ POST /api/v1/admin/products/pricing/calculate/  the prices the selection would g
 POST /api/v1/admin/products/pricing/publish/    save the calculated prices and publish
 POST /api/v1/admin/products/pricing/hours/      set the models' hours spent
 POST /api/v1/admin/products/pricing/live/       set prices typed by hand on one live model
+POST /api/v1/admin/products/pricing/make-free/  make live paid models free (now or later)
+POST /api/v1/admin/products/pricing/make-paid/  make them paid again at their stored prices
 """
 
 from __future__ import annotations
@@ -23,7 +25,7 @@ from accounts.security_log import log_admin_action
 from accounts.step_up import RequiresAdminStepUp
 from accounts.throttles import AdminPricingReadRateThrottle, AdminProductWriteRateThrottle
 from config.api_helpers import domain_error_response
-from products import pricing
+from products import free_switch, pricing
 from products.errors import ProductError
 from products.pagination import ProductPagination
 from products.pricing_serializers import (
@@ -31,6 +33,8 @@ from products.pricing_serializers import (
     PricingHoursSerializer,
     PricingListQuerySerializer,
     PricingLiveEditSerializer,
+    PricingMakeFreeSerializer,
+    PricingMakePaidSerializer,
     PricingPublishSerializer,
     PricingRowSerializer,
 )
@@ -67,6 +71,7 @@ class AdminPricingListView(_PricingView):
                 import_batch_id=data.get("import_batch_id"),
                 ordering=data.get("ordering"),
                 kind=data.get("kind"),
+                made_free=data.get("made_free", False),
             )
         except ProductError as exc:
             return _error(exc)
@@ -175,5 +180,47 @@ class AdminPricingLiveEditView(_PricingView):
             actor_id=str(request.user.pk),
             target_id=result["id"],
             metadata={"batch_id": result["batch_id"], "changed": result["changed"]},
+        )
+        return Response(result, status=status.HTTP_200_OK)
+
+
+class AdminPricingMakeFreeView(_PricingView):
+    # Changes what the live store charges: asks for a fresh authenticator code (accounts.step_up).
+    permission_classes = [*_PricingView.permission_classes, RequiresAdminStepUp]
+    throttle_classes = [AdminProductWriteRateThrottle]
+
+    def post(self, request: Request) -> Response:
+        serializer = PricingMakeFreeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            result = free_switch.make_free(
+                data["product_ids"], data.get("free_from"), actor=request.user
+            )
+        except ProductError as exc:
+            return _error(exc)
+        log_admin_action(
+            action="pricing_make_free",
+            actor_id=str(request.user.pk),
+            metadata={"models": len(result["models"]), "free_from": result["free_from"]},
+        )
+        return Response(result, status=status.HTTP_200_OK)
+
+
+class AdminPricingMakePaidView(_PricingView):
+    permission_classes = [*_PricingView.permission_classes, RequiresAdminStepUp]
+    throttle_classes = [AdminProductWriteRateThrottle]
+
+    def post(self, request: Request) -> Response:
+        serializer = PricingMakePaidSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            result = free_switch.make_paid(serializer.validated_data["product_ids"], actor=request.user)
+        except ProductError as exc:
+            return _error(exc)
+        log_admin_action(
+            action="pricing_make_paid",
+            actor_id=str(request.user.pk),
+            metadata={"models": len(result["models"])},
         )
         return Response(result, status=status.HTTP_200_OK)

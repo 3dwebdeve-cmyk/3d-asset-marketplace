@@ -575,3 +575,35 @@
   background: var(--admin-accent);
   color: #fff;
 }
+
+/* Live models: Make free / Make paid again beside Edit prices, and the free status. */
+.admin-layout .admin-pricing__row-actions {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.admin-layout .admin-pricing__free-badge {
+  background: #e6f6ec;
+  color: #17603a;
+}
+
+.admin-layout .admin-pricing__free-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  font-size: 0.9rem;
+}
+
+.admin-layout .admin-pricing__free-when {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-layout .admin-pricing__free-when legend {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}

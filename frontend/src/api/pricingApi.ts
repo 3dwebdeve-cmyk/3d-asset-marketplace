@@ -2,6 +2,9 @@ import { apiClient } from './client'
 import type {
   LivePriceEditRequest,
   LivePriceEditResult,
+  MakeFreeRequest,
+  MakeFreeResult,
+  MakePaidResult,
   PaginatedPricingRows,
   PricingCalculation,
   PricingInputBody,
@@ -50,5 +53,19 @@ export async function savePricingHours(
 /** Save prices typed by hand on one live model; it stays on the store. 409: reload first. */
 export async function editLivePrices(body: LivePriceEditRequest): Promise<LivePriceEditResult> {
   const response = await apiClient.post<LivePriceEditResult>(`${BASE}/live/`, body)
+  return response.data
+}
+
+/** Make live paid models free, now or from a later time. They stay free until made paid. */
+export async function makeModelsFree(body: MakeFreeRequest): Promise<MakeFreeResult> {
+  const response = await apiClient.post<MakeFreeResult>(`${BASE}/make-free/`, body)
+  return response.data
+}
+
+/** Make models that were made free (or scheduled to be) paid again at their stored prices. */
+export async function makeModelsPaid(productIds: string[]): Promise<MakePaidResult> {
+  const response = await apiClient.post<MakePaidResult>(`${BASE}/make-paid/`, {
+    product_ids: productIds,
+  })
   return response.data
 }

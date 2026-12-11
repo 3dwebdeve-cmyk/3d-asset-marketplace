@@ -42,6 +42,10 @@ export interface PricingRow {
   single_zip: boolean
   /** The scheduled or running sale the model is in, else null. */
   sale: ModelSale | null
+  /** Made free by an administrator from this time (free now, or scheduled), else null. */
+  free_from: string | null
+  /** Free now (false while only scheduled). */
+  made_free: boolean
   import_batch_id: string
   created_at: string
 }
@@ -60,8 +64,33 @@ export interface PricingListParams {
   search?: string
   import_batch_id?: string
   ordering?: string
+  /** Only the models made free (now or scheduled). */
+  made_free?: boolean
   page?: number
   page_size?: number
+}
+
+/** Make live paid models free: now (no free_from) or from a later time (ISO with its zone). */
+export interface MakeFreeRequest {
+  product_ids: string[]
+  free_from?: string
+}
+
+export interface FreeSwitchModel {
+  id: string
+  name: string
+  sku: string | null
+}
+
+export interface MakeFreeResult {
+  free_from: string
+  models: FreeSwitchModel[]
+  /** The names of the models that left their sale. */
+  left_sale: string[]
+}
+
+export interface MakePaidResult {
+  models: FreeSwitchModel[]
 }
 
 /** The selection and the multiplier: base price = hours x rate (whole dollars), and every

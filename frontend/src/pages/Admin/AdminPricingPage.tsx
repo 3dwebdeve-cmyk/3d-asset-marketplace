@@ -32,6 +32,7 @@ import type {
   PricingRow,
   PricingTab,
 } from '../../types/pricing'
+import { FreeSwitchPanel, freeStatusLabel } from './FreeSwitchPanel'
 import { LivePriceEditor } from './LivePriceEditor'
 import '../../styles/admin-pricing.css'
 
@@ -111,6 +112,8 @@ export function AdminPricingPage() {
   const search = useDebouncedValue(searchInput.trim(), 300)
   const [batch, setBatch] = useState('')
   const [ordering, setOrdering] = useState('name')
+  // Live tab: only the models made free (now or scheduled).
+  const [madeFreeOnly, setMadeFreeOnly] = useState(false)
   const [page, setPage] = useState(1)
 
   // Selection survives paging; at most MAX_MODELS_PER_ACTION models.
@@ -127,6 +130,8 @@ export function AdminPricingPage() {
   const [publishResult, setPublishResult] = useState<PricingPublishResult | null>(null)
   // Live models tab: the one model whose prices are being typed by hand (null: none).
   const [editingId, setEditingId] = useState<string | null>(null)
+  // Live models tab: the one model being made free or paid again (null: none).
+  const [switchingId, setSwitchingId] = useState<string | null>(null)
   // The publish summary and the results open below the table: bring each into view and
   // move focus to it, or the click looks like it did nothing.
   const publishSummaryRef = useRef<HTMLElement>(null)
@@ -141,6 +146,7 @@ export function AdminPricingPage() {
     search: search || undefined,
     import_batch_id: batch || undefined,
     ordering,
+    made_free: (tab === 'live' && madeFreeOnly) || undefined,
     page,
     page_size: PAGE_SIZE,
   }
@@ -174,6 +180,8 @@ export function AdminPricingPage() {
   const selectedIds = selectedRows.map((row) => row.id)
   // A filter or another page can hide the model being edited: then no editor is open.
   const openEditorId = tab === 'live' && rows.some((row) => row.id === editingId) ? editingId : null
+  const openSwitchId = tab === 'live' && rows.some((row) => row.id === switchingId) ? switchingId : null
+  const panelOpen = openEditorId !== null || openSwitchId !== null
   const calculatedById = useMemo(
     () => new Map((calculation?.result.rows ?? []).map((row) => [row.id, row])),
     [calculation],
@@ -188,6 +196,7 @@ export function AdminPricingPage() {
   const resetPage = () => {
     setPage(1)
     setEditingId(null)
+    setSwitchingId(null)
   }
 
   const switchTab = (next: PricingTab) => {
@@ -198,9 +207,11 @@ export function AdminPricingPage() {
     setSelected(new Map())
     setHoursDraft({})
     setBatch('')
+    setMadeFreeOnly(false)
     setPage(1)
     setPublishResult(null)
     setEditingId(null)
+    setSwitchingId(null)
     resetCalculation()
   }
 
@@ -438,6 +449,16 @@ export function AdminPricingPage() {
               <option value="-polygon_count">Polygons high–low</option>
             </select>
           </FormField>
+          {tab === 'live' ? (
+            <label className="admin-pricing__free-filter">
+              <input
+                type="checkbox"
+                checked={madeFreeOnly}
+                onChange={(event) => { setMadeFreeOnly(event.target.checked); resetPage() }}
+              />{' '}
+              Made free only
+            </label>
+          ) : null}
         </div>
 
         <div className={`admin-pricing__layout${tab === 'waiting' ? ' admin-pricing__layout--with-panel' : ''}`}>
@@ -548,6 +569,9 @@ export function AdminPricingPage() {
                                 <Link to={`/console/products/${row.id}`}>{row.name}</Link>
                                 <div className="home-page__subtitle">{row.sku ?? '—'}</div>
                                 {row.pending_update ? <span className="admin-live-update-badge">Update in QA</span> : null}
+                                {freeStatusLabel(row) ? (
+                                  <span className="admin-live-update-badge admin-pricing__free-badge">{freeStatusLabel(row)}</span>
+                                ) : null}
                                 {row.sale ? (
                                   <span className="admin-live-update-badge">
                                     {row.sale.status === 'running' ? 'On sale' : 'Sale scheduled'}: {row.sale.name} −{row.sale.percent}%
@@ -575,6 +599,8 @@ export function AdminPricingPage() {
                           <td>
                             {openEditorId === row.id ? (
                               <LivePriceEditor row={row} onClose={() => setEditingId(null)} onSaved={refreshLists} />
+                            ) : openSwitchId === row.id ? (
+                              <FreeSwitchPanel row={row} onClose={() => setSwitchingId(null)} onSaved={refreshLists} />
                             ) : (
                               <PackagePrices
                                 packages={row.packages}
@@ -582,20 +608,34 @@ export function AdminPricingPage() {
                               />
                             )}
                           </td>
-                          <td>{Number(row.price) > 0 ? money(row.buyer_pays) : <em>Not set</em>}</td>
+                          <td>
+                            {row.made_free ? <strong>Free</strong> : Number(row.price) > 0 ? money(row.buyer_pays) : <em>Not set</em>}
+                          </td>
                           {tab === 'live' ? (
                             <td>
-                              {openEditorId !== row.id && row.packages.length > 0 ? (
-                                <Button
-                                  type="button"
-                                  variant="secondary"
-                                  className="admin-pricing__edit-button"
-                                  aria-label={`Edit prices of ${row.name}`}
-                                  disabled={openEditorId !== null}
-                                  onClick={() => setEditingId(row.id)}
-                                >
-                                  Edit prices
-                                </Button>
+                              {openEditorId !== row.id && openSwitchId !== row.id && row.packages.length > 0 ? (
+                                <div className="admin-pricing__row-actions">
+                                  <Button
+                                    type="button"
+                                    variant="secondary"
+                                    className="admin-pricing__edit-button"
+                                    aria-label={`Edit prices of ${row.name}`}
+                                    disabled={panelOpen}
+                                    onClick={() => setEditingId(row.id)}
+                                  >
+                                    Edit prices
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="secondary"
+                                    className="admin-pricing__edit-button"
+                                    aria-label={`${row.free_from ? (row.made_free ? 'Make paid again' : 'Cancel free date') : 'Make free'}: ${row.name}`}
+                                    disabled={panelOpen}
+                                    onClick={() => setSwitchingId(row.id)}
+                                  >
+                                    {row.free_from ? (row.made_free ? 'Make paid again' : 'Cancel free date') : 'Make free'}
+                                  </Button>
+                                </div>
                               ) : null}
                             </td>
                           ) : null}

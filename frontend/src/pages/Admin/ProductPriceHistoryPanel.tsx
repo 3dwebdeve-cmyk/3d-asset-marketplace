@@ -101,7 +101,12 @@ export function ProductPriceHistoryPanel({ productId }: ProductPriceHistoryPanel
                     <tr key={change.id}>
                       <td>{formatDateTime(change.created_at)}</td>
                       <td>{actorName(change)}</td>
-                      <td>{change.source_label}</td>
+                      <td>
+                        {change.source_label}
+                        {change.takes_effect_at ? (
+                          <span className="home-page__subtitle"> (from {formatDateTime(change.takes_effect_at)})</span>
+                        ) : null}
+                      </td>
                       <td>{change.package_label || 'Model'}</td>
                       <td>{formatChange(change.old_price, change.new_price, change.currency)}</td>
                       <td>

@@ -18,6 +18,8 @@ vi.mock('../../api/pricingApi', () => ({
   publishPricing: vi.fn(),
   savePricingHours: vi.fn(),
   editLivePrices: vi.fn(),
+  makeModelsFree: vi.fn(),
+  makeModelsPaid: vi.fn(),
 }))
 vi.mock('../../api/categoriesApi', async () => {
   const actual = await vi.importActual<typeof import('../../api/categoriesApi')>('../../api/categoriesApi')
@@ -52,6 +54,8 @@ function row(id: string, name: string, overrides: Partial<PricingRow> = {}): Pri
     packages: [glb(), environment()],
     single_zip: false,
     sale: null,
+    free_from: null,
+    made_free: false,
     import_batch_id: 'batch-1',
     created_at: '2026-11-10T00:00:00Z',
     ...overrides,
@@ -491,5 +495,94 @@ describe('AdminPricingPage', () => {
     const confirm = screen.getByRole('group', { name: /change prices for live lamp/i })
     expect(confirm).toHaveTextContent('With Environment: $20 → $45 · sale $34')
     expect(confirm).toHaveTextContent('stays in “Annual Sale” at 25% off')
+  })
+
+  describe('make free', () => {
+    const liveLamp = (overrides: Partial<PricingRow> = {}) =>
+      row('9', 'Live Lamp', { status: 'published', packages: [environment('20.00')], price: '20.00', buyer_pays: '20.00', ...overrides })
+
+    function listLive(result: PricingRow) {
+      vi.mocked(pricingApi.listPricingModels).mockImplementation(async (params) => ({
+        count: 1, next: null, previous: null, results: params.tab === 'waiting' ? rows : [result],
+      }))
+    }
+
+    it('makes a live model free now after FREE is typed', async () => {
+      const user = userEvent.setup()
+      vi.mocked(pricingApi.makeModelsFree).mockResolvedValue({
+        free_from: new Date().toISOString(), models: [{ id: '9', name: 'Live Lamp', sku: 'MDL-9' }], left_sale: [],
+      })
+      renderPage('/console/pricing?tab=live')
+
+      await user.click(await screen.findByRole('button', { name: 'Make free: Live Lamp' }))
+      const form = screen.getByRole('form', { name: 'Make Live Lamp free' })
+      expect(form).toHaveTextContent('Anyone can download it without paying or signing in')
+      await user.click(within(form).getByRole('button', { name: 'Make free' }))
+      expect(within(form).getByText('Type FREE to confirm.')).toBeInTheDocument()
+      expect(pricingApi.makeModelsFree).not.toHaveBeenCalled()
+
+      await user.type(screen.getByLabelText('Type FREE to confirm for Live Lamp'), 'free')
+      await user.click(within(form).getByRole('button', { name: 'Make free' }))
+
+      await waitFor(() => expect(pricingApi.makeModelsFree).toHaveBeenCalledWith({ product_ids: ['9'] }))
+    })
+
+    it('schedules a model to become free at an IST time and warns that it leaves its sale', async () => {
+      const user = userEvent.setup()
+      listLive(liveLamp({ sale: { id: 's1', name: 'Annual Sale', percent: 25, status: 'running' } }))
+      vi.mocked(pricingApi.makeModelsFree).mockResolvedValue({
+        free_from: '2099-01-01T04:30:00Z', models: [{ id: '9', name: 'Live Lamp', sku: 'MDL-9' }], left_sale: ['Live Lamp'],
+      })
+      renderPage('/console/pricing?tab=live')
+
+      await user.click(await screen.findByRole('button', { name: 'Make free: Live Lamp' }))
+      const form = screen.getByRole('form', { name: 'Make Live Lamp free' })
+      expect(form).toHaveTextContent('It leaves the sale “Annual Sale” now.')
+      await user.click(within(form).getByLabelText(/from a date and time/i))
+      await user.type(screen.getByLabelText('Free from (IST) for Live Lamp'), '2099-01-01T10:00')
+      await user.type(screen.getByLabelText('Type FREE to confirm for Live Lamp'), 'FREE')
+      await user.click(within(form).getByRole('button', { name: 'Make free' }))
+
+      await waitFor(() =>
+        expect(pricingApi.makeModelsFree).toHaveBeenCalledWith({
+          product_ids: ['9'], free_from: '2099-01-01T10:00:00+05:30',
+        }),
+      )
+    })
+
+    it('shows a made-free model as free and makes it paid again after a confirm', async () => {
+      const user = userEvent.setup()
+      listLive(liveLamp({ free_from: '2026-12-10T04:30:00Z', made_free: true }))
+      vi.mocked(pricingApi.makeModelsPaid).mockResolvedValue({ models: [{ id: '9', name: 'Live Lamp', sku: 'MDL-9' }] })
+      renderPage('/console/pricing?tab=live')
+
+      expect(await screen.findByText('Free since 10 Dec 2026, 10:00 IST')).toBeInTheDocument()
+      expect(screen.getByText('Free')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Make paid again: Live Lamp' }))
+      const confirm = screen.getByRole('group', { name: 'Make Live Lamp paid again?' })
+      expect(confirm).toHaveTextContent('Buyers pay $20.00 again from now.')
+      await user.click(within(confirm).getByRole('button', { name: 'Make paid' }))
+
+      await waitFor(() => expect(pricingApi.makeModelsPaid).toHaveBeenCalledWith(['9']))
+    })
+
+    it('offers to cancel a free date that has not come yet', async () => {
+      listLive(liveLamp({ free_from: '2099-01-01T04:30:00Z', made_free: false }))
+      renderPage('/console/pricing?tab=live')
+
+      expect(await screen.findByText('Free from 1 Jan 2099, 10:00 IST')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Cancel free date: Live Lamp' })).toBeInTheDocument()
+    })
+
+    it('filters the live tab to the models made free', async () => {
+      const user = userEvent.setup()
+      renderPage('/console/pricing?tab=live')
+
+      await user.click(await screen.findByLabelText('Made free only'))
+
+      await waitFor(() =>
+        expect(pricingApi.listPricingModels).toHaveBeenCalledWith(expect.objectContaining({ tab: 'live', made_free: true })),
+      )
+    })
   })
 })

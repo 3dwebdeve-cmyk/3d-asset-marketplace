@@ -30,6 +30,7 @@ class ProductPriceChangeSerializer(serializers.ModelSerializer):
             "new_discount_price",
             "old_discount_ends_at",
             "new_discount_ends_at",
+            "takes_effect_at",
             "created_at",
             "changed_by",
         ]

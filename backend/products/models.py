@@ -128,6 +128,10 @@ class Product(PricedMixin, models.Model):
     sale = models.ForeignKey(
         "Sale", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
+    # A paid model an administrator made free (products.free_switch): from this time (UTC) it is
+    # a free download, with no sign-in, until it is made paid again (cleared). Its prices stay
+    # stored, so making it paid again restores them. Its zip stays in the private bucket.
+    free_from = models.DateTimeField(null=True, blank=True)
     thumbnail = models.URLField(blank=True)
     preview_model = models.URLField(blank=True)
     # Triangles in the public preview, measured when it was stored. The preview must
@@ -240,8 +244,12 @@ class Product(PricedMixin, models.Model):
 
     @property
     def is_free(self) -> bool:
-        """A free model (price 0) is downloaded without checkout."""
-        return self.price is not None and self.price == 0
+        """A free model (price 0, or made free) is downloaded without checkout."""
+        return (self.price is not None and self.price == 0) or self.is_made_free()
+
+    def is_made_free(self, now=None) -> bool:
+        """A paid model an administrator made free, from its ``free_from`` time on."""
+        return self.free_from is not None and (now or timezone.now()) >= self.free_from
 
     @staticmethod
     def normalize_sku(value: str | None) -> str | None:
@@ -309,6 +317,8 @@ class ProductPriceChange(models.Model):
         SALE_ENDED = "sale_ended", "Sale ended"
         LIVE_EDIT = "live_edit", "Live price edit"
         SALE = "sale", "Sale"
+        MADE_FREE = "made_free", "Made free"
+        MADE_PAID = "made_paid", "Made paid again"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="price_changes")
@@ -333,6 +343,8 @@ class ProductPriceChange(models.Model):
     new_discount_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     old_discount_ends_at = models.DateTimeField(null=True, blank=True)
     new_discount_ends_at = models.DateTimeField(null=True, blank=True)
+    # When the change applies, if later than created_at (a model made free from a later time).
+    takes_effect_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:

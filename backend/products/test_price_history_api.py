@@ -38,6 +38,8 @@ EXPECTED_FIELDS = {
     "new_discount_price",
     "old_discount_ends_at",
     "new_discount_ends_at",
+    # When the change applies, if later than created_at (a model made free from a later time).
+    "takes_effect_at",
     "created_at",
     "changed_by",
 }
