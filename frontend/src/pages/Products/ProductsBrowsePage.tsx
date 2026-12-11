@@ -10,6 +10,7 @@ import { MarketplaceHero } from '../../components/MarketplaceHero'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '../../lib/seo'
+import { BROWSE_SERVICES, homeTrendingCategories, type BrowseService } from '../../lib/homeContent'
 import { HOME_SEO } from '../../lib/seoPages'
 import { trackCategoryClick } from '../../lib/trackCategoryClick'
 import { useAuthStore } from '../../store/authStore'
@@ -20,22 +21,6 @@ import '../../styles/home.css'
 import '../../styles/products-browse.css'
 
 const HUB_PREVIEW_SIZE = 6
-
-interface BrowseService {
-  title: string
-  description: string
-  path: string
-  buttonText: string
-  iconSrc: string
-  iconWidth: number
-  iconHeight: number
-}
-
-const CATEGORY_DISPLAY_ORDER = [
-  'furniture', 'products', 'toys', 'electronics', 'food-drink', 'character',
-  'industrial', '3d-printing', 'assets-props', 'interactive-webar',
-  'architectural-3d-models', 'interior-3d-models',
-]
 
 const FALLBACK_CATEGORIES: CategoryPublic[] = [
   ['furniture', 'Furniture'],
@@ -64,35 +49,6 @@ const FALLBACK_CATEGORIES: CategoryPublic[] = [
 // state instead of invented products when the API returns nothing or fails.
 const SHOW_DEMO_FALLBACK = import.meta.env.DEV
 
-const BROWSE_SERVICES: BrowseService[] = [
-  {
-    title: '3D Models',
-    description: 'Browse production-ready 3D models of furniture, interiors, lighting, plants and more.',
-    path: '/3d-models',
-    buttonText: 'Shop 3D Models',
-    iconSrc: '/images/home/icon-3d-models.webp',
-    iconWidth: 489,
-    iconHeight: 450,
-  },
-  {
-    title: 'Plugins & Tools',
-    description: 'Speed up your 3D workflow with Blender and Unreal plugins and tools.',
-    path: '/plugins',
-    buttonText: 'Explore Plugins',
-    iconSrc: '/images/home/icon-plugins.webp',
-    iconWidth: 476,
-    iconHeight: 535,
-  },
-  {
-    title: 'Inquiry Portal',
-    description: 'Need a custom 3D model, texture or render? Send your brief and our team will reply.',
-    path: '/custom-projects',
-    buttonText: 'Submit an Inquiry',
-    iconSrc: '/images/home/icon-inquiry.webp',
-    iconWidth: 483,
-    iconHeight: 464,
-  },
-]
 
 function useAutoScrollRail(
   railRef: RefObject<HTMLElement | null>,
@@ -413,13 +369,7 @@ export function ProductsBrowsePage() {
   const categoriesSource = trendingCategories.length
     ? trendingCategories
     : SHOW_DEMO_FALLBACK ? FALLBACK_CATEGORIES : []
-  const categories = [...categoriesSource].sort((a, b) => {
-    const rank = (slug: string) => {
-      const index = CATEGORY_DISPLAY_ORDER.indexOf(slug.trim().toLowerCase())
-      return index === -1 ? CATEGORY_DISPLAY_ORDER.length : index
-    }
-    return rank(a.slug) - rank(b.slug)
-  }).slice(0, 12)
+  const categories = homeTrendingCategories(categoriesSource)
   const plugins = pluginsData?.results ?? []
 
   useAutoScrollRail(productsRailRef, !isCatalogMode && !isLoading && filteredProducts.length > 1)

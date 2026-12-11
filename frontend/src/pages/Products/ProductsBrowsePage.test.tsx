@@ -11,6 +11,8 @@ import * as wishlistApi from '../../api/wishlistApi'
 import { createTestQueryClient, resetAuthStore, testUser } from '../../test/test-utils'
 import { useAuthStore } from '../../store/authStore'
 import { HOME_SEO } from '../../lib/seoPages'
+import { homeTrendingCategories } from '../../lib/homeContent'
+import { homeCategoriesHtml, homeServicesHtml } from '../../../worker/homeSections'
 import { ProductsBrowsePage } from './ProductsBrowsePage'
 
 vi.mock('../../api/productsApi', async () => {
@@ -513,5 +515,28 @@ describe('ProductsBrowsePage', () => {
         name: /add to wishlist for cyberpunk drone 3d/i,
       }),
     ).toBeInTheDocument()
+  })
+
+  // The Worker draws the same sections before the app loads (worker/homeSections.ts); any
+  // difference in elements, classes, words, links or pictures would show when the app takes over.
+  it('matches the service links and categories the Worker draws, element for element', async () => {
+    const trending = [
+      { ...samplePublicCategories.results[0], id: 'c-1', slug: 'mystery-items', name: 'Mystery & Items', image: 'https://media.example/c.webp' },
+      { ...samplePublicCategories.results[0], id: 'c-2', slug: 'furniture', name: 'Furniture', image: '' },
+      { ...samplePublicCategories.results[0], id: 'c-3', slug: 'toys', name: 'Toys', image: '' },
+    ]
+    vi.mocked(categoriesApi.listTrendingCategories).mockResolvedValue(trending)
+    const { container } = renderProductsBrowsePage()
+    await waitFor(() => expect(container.querySelectorAll('.browse-category-card')).toHaveLength(3))
+    const server = document.createElement('div')
+    server.innerHTML = homeServicesHtml() + homeCategoriesHtml(homeTrendingCategories(trending))
+    const shape = (root: Element | null) => Array.from(root?.querySelectorAll('*') ?? [], (el) => [
+      el.tagName,
+      ...['class', 'href', 'src', 'srcset', 'sizes', 'alt', 'aria-label', 'width', 'height', 'loading'].map((name) => el.getAttribute(name)),
+      Array.from(el.childNodes, (node) => (node.nodeType === Node.TEXT_NODE ? node.textContent : '')).join(''),
+    ].join('|'))
+    for (const section of ['.browse-service-cards', '.browse-rail-section--categories']) {
+      expect(shape(server.querySelector(section))).toEqual(shape(container.querySelector(section)))
+    }
   })
 })

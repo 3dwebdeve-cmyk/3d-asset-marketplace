@@ -88,13 +88,36 @@ describe('page content in the real preloader shell', () => {
     // A heading names the page, not the site: no "| AssetHive3D" from the title.
     expect(summary.querySelector('h1')?.textContent).toBe(path === '/' ? HOME_HEADING : 'About the Studio')
     expect(seo.title).toBe(path === '/' ? seo.title : 'About the Studio | AssetHive3D')
-    expect(summary.querySelector('p')?.textContent).toBe(seo.description)
-    // The homepage asks for the newest models and the categories.
-    expect(upstream).toHaveBeenCalledTimes(path === '/' ? 2 : 0)
+    expect(summary.querySelector('.site-page-summary__content > p')?.textContent).toBe(seo.description)
+    // The homepage asks for the newest models, the categories and the trending categories.
+    expect(upstream).toHaveBeenCalledTimes(path === '/' ? 3 : 0)
     // The home page opens with the app's hero, which holds its only h1.
     expect(summary.querySelectorAll('h1')).toHaveLength(1)
     expect(summary.classList.contains('site-page-summary--home')).toBe(path === '/')
     expect(summary.querySelector('.home-marketplace-hero h1')?.id).toBe(path === '/' ? 'page-summary-title' : undefined)
+  })
+
+  it('draws the home page in the app wrapper, with its stylesheets and trending categories', async () => {
+    // A built index.html lists the home page's stylesheets (scripts/homeStyles.ts).
+    const built = shell.replace('</head>', '<meta name="home-styles" content="/assets/home-a.css /assets/home-b.css" /></head>')
+    const builtEnv = (): WorkerEnv => ({ ...env(), ASSETS: { fetch: vi.fn(async () => new Response(built, { headers: { 'Content-Type': 'text/html' } })) } })
+    vi.stubGlobal('fetch', vi.fn(async (url: URL) => Response.json(String(url).includes('/categories/trending/')
+      ? [{ name: 'Toys', slug: 'toys' }, { name: 'Furniture', slug: 'furniture' }, { name: 'Bad', slug: 'no/slug' }]
+      : { results: [] })))
+    const home = parse(await (await worker.fetch(new Request(`${origin}/`), builtEnv())).text())
+    expect(Array.from(home.querySelectorAll('link[rel="stylesheet"]'), (link) => link.getAttribute('href')))
+      .toEqual(expect.arrayContaining(['/assets/home-a.css', '/assets/home-b.css']))
+    expect(home.querySelector('meta[name="home-styles"]')).toBeNull()
+    const hub = home.querySelector('#page-summary > .products-browse-page--hub')!
+    expect(Array.from(hub.children, (child) => child.classList[0])).toEqual([
+      'home-marketplace-hero', 'browse-service-cards', 'browse-rail-section',
+    ])
+    // The app's order puts furniture first; an unusable slug is left out.
+    expect(Array.from(hub.querySelectorAll('.browse-category-card__name'), (name) => name.textContent)).toEqual(['Furniture', 'Toys'])
+
+    const about = parse(await (await worker.fetch(new Request(`${origin}/about`), builtEnv())).text())
+    expect(about.querySelector('link[href="/assets/home-a.css"]')).toBeNull()
+    expect(about.querySelector('meta[name="home-styles"]')).toBeNull()
   })
 
   it('links the home hero to the catalog, so it works before the app loads', async () => {

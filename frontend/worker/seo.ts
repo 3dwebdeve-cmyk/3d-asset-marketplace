@@ -20,6 +20,7 @@ import type { PaginatedPublicProducts, PublicProduct, PublicProductDetail } from
 import { escapeHtml, scriptJson } from './html'
 import { modelCardsHtml, publicImageUrl, renderProductContent } from './productPage'
 import { homeHeroHtml } from './homeHero'
+import { homeCategoriesHtml, homeServicesHtml, type HomeCategory } from './homeSections'
 import { siteFooterHtml, siteHeaderHtml } from './siteChrome'
 
 export { escapeHtml } from './html'
@@ -44,6 +45,8 @@ export interface PageSeo {
   /** The Worker rendered this page's real content: the startup animation is left out, so the
    * content shows at once (src/main.tsx keeps it on screen until the app is ready). */
   serverRendered?: boolean
+  /** The home page's "Trending Categories", in the app's order (homeTrendingCategories). */
+  homeCategories?: HomeCategory[]
   modelsHeading?: string
   pagination?: { current: number; previous?: string; next?: string }
   title: string
@@ -246,11 +249,21 @@ function renderPageSummary(html: string, seo: PageSeo, path: string, origin: str
   // The home page opens with the app's hero (homeHero.ts), which holds the page's h1.
   const home = path === '/'
   const title = home ? '' : `<h1 id="page-summary-title">${escapeHtml(heading)}</h1>`
+  // The home page opens with the app's own top sections, in the app's page wrapper, so the home
+  // page's stylesheets (linked below) draw them exactly as the app does.
+  const homeTop = home
+    ? `<div class="products-browse-page products-browse-page--hub">${homeHeroHtml()}${homeServicesHtml()}${homeCategoriesHtml(seo.homeCategories ?? [])}</div>`
+    : ''
   const content = `<main id="page-summary" class="site-page-summary${home ? ' site-page-summary--home' : ''}" aria-labelledby="page-summary-title"${marker}>` +
-    siteHeaderHtml(path) + (home ? homeHeroHtml() : '') +
+    siteHeaderHtml(path) + homeTop +
     `<div class="site-page-summary__content">${crumbs}${title}${body}${models}${pagination}${seo.extraContent ?? ''}</div>` +
     `${siteFooterHtml()}</main>`
   let page = html
+  // index.html lists the home page code's stylesheets (scripts/homeStyles.ts); link them here only.
+  const homeStyles = /<meta name="home-styles" content="([^"]*)"\s*\/?>/
+  page = page.replace(homeStyles, (_tag, files: string) => home
+    ? files.split(' ').filter(Boolean).map((file) => `<link rel="stylesheet" crossorigin href="${escapeHtml(file)}">`).join('')
+    : '')
   if (seo.serverRendered) {
     page = page.replace(STATIC_PRELOADER, '')
   }

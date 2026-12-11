@@ -169,8 +169,8 @@ describe('server-rendered page head', () => {
     expect(document.head.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe('https://shop.example/static/og-banner.jpg')
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://shop.example/')
     expect(html).not.toContain('content="Default"')
-    // The newest models and the category list.
-    expect(upstream).toHaveBeenCalledTimes(2)
+    // The newest models, the category list and the trending categories.
+    expect(upstream).toHaveBeenCalledTimes(3)
   })
 
   it('uses SITE_URL for canonical URLs when it is configured', async () => {

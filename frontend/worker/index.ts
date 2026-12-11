@@ -32,6 +32,7 @@ import { isKnownAppPath } from './routes'
 import { applyCatalogSeo, catalogApiUrl, modelSummaries } from './catalogSeo'
 import { hasCatalogFilters, readCatalogPage } from '../src/lib/modelCatalogSeo'
 import { ALL_MODELS_SEO } from '../src/lib/categorySeo'
+import { homeTrendingCategories } from '../src/lib/homeContent'
 import { isAdminSpaPath } from '../src/config/adminPaths'
 import { watchBackend, type UptimeEnv } from './uptimeWatch'
 
@@ -401,8 +402,16 @@ async function resolvePageSeo(
       const backend = optionalBackendOrigin(env.BACKEND_ORIGIN)
       if (backend) {
         const recent = new URL('/api/v1/products/?page=1&page_size=6&ordering=-created_at', backend)
-        const [products, categories] = await Promise.all([fetchCatalogJson(recent, env), fetchCategories(env, backend)])
+        const trending = new URL('/api/v1/categories/trending/?limit=50', backend)
+        const [products, categories, trendingCategories] = await Promise.all([
+          fetchCatalogJson(recent, env), fetchCategories(env, backend), fetchCatalogJson(trending, env),
+        ])
         if (products.kind === 'ok') staticSeo.models = modelSummaries(products.body)
+        // The same list and order the app's "Trending Categories" shows (ProductsBrowsePage.tsx).
+        if (trendingCategories.kind === 'ok' && Array.isArray(trendingCategories.body)) {
+          staticSeo.homeCategories = homeTrendingCategories((trendingCategories.body as CategoryPublic[]).filter((item) =>
+            typeof item?.slug === 'string' && /^[a-z0-9_-]+$/i.test(item.slug) && typeof item.name === 'string'))
+        }
         if (categories?.length) staticSeo.extraContent = categoryLinksHtml(categories, siteOrigin, 'Browse by category')
         if (staticSeo.models?.length) staticSeo.serverRendered = true
       }
