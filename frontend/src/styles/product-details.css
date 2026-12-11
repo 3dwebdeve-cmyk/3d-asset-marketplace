@@ -1052,6 +1052,19 @@ button.product-detail-cta__link {
   color: var(--text-secondary);
 }
 
+/* What the zip holds: "1 MAX file · 2 FBX files · 14 textures (PNG)". */
+.package-options__contents {
+  margin: 0.3rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text-main);
+  overflow-wrap: anywhere;
+}
+
+.package-options__contents-label {
+  font-weight: 600;
+}
+
 .package-options__side {
   display: flex;
   flex-direction: column;

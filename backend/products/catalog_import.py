@@ -25,6 +25,7 @@ from config.media import (
     media_relative_path,
     package_object_exists,
 )
+from config.celery_utils import enqueue_after_commit
 from config.storages import build_public_media_url, get_public_storage
 from config.upload_security import (
     SCAN_MALWARE_FOUND,
@@ -43,6 +44,7 @@ from products.models import (
 )
 from products.packages import PACKAGE_KINDS, sync_summary_price
 from products.price_history import PriceState, record_price_change
+from products.tasks import scan_package_contents_task
 from products.services import (
     UPLOAD_KIND_FREE,
     ProductCreateData,
@@ -62,6 +64,15 @@ _PACKAGEABLE_EXPORTS = ("fbx", "obj", "max")
 # A package must hold at least one model format besides the web preview formats.
 _PREVIEW_ONLY_FORMATS = frozenset({"glb", "gltf"})
 _STORAGE_ERRORS = (OSError, ValueError, SuspiciousFileOperation, BotoCoreError, ClientError)
+# The Excel's Type words (letters only, lower case) and the model type each one is.
+_MODEL_TYPE_WORDS: dict[str, str] = {
+    "highpoly": Product.ModelType.HIGH_POLY,
+    "midpoly": Product.ModelType.MID_POLY,
+    "scene": Product.ModelType.SCENE,
+    "realtime": Product.ModelType.REAL_TIME,
+    "realtimeasset": Product.ModelType.REAL_TIME,
+    "realtimeassets": Product.ModelType.REAL_TIME,
+}
 # Pipeline renders can be larger than the admin form's 5 MB upload limit.
 _IMPORT_IMAGE_MAX_BYTES = 25 * 1024 * 1024
 # Copies older imports made under models/<sku>/: "<image name>-<12 hex>.webp" and
@@ -1058,6 +1069,70 @@ class CatalogImportService:
     def _sheet_short_description(item: dict[str, Any]) -> str:
         return strip_folder_listing(str(item.get("short_description") or ""))[:500]
 
+    @staticmethod
+    def _sheet_model_type(item: dict[str, Any]) -> str:
+        """The Excel's Type as a Product.ModelType ("HIGH POLY" -> high_poly); "" when absent
+        or a word the website does not know."""
+        raw = item.get("model_type")
+        if not isinstance(raw, str) or not raw.strip():
+            return ""
+        model_type = _MODEL_TYPE_WORDS.get(re.sub(r"[^a-z]", "", raw.casefold()), "")
+        if not model_type:
+            logger.info("catalog_import_model_type_unknown value=%r", raw[:64])
+        return model_type
+
+    @staticmethod
+    def _sheet_texture_type(item: dict[str, Any]) -> str:
+        """The Excel's Texture Type as typed ("PBR", "VRay Shader"), spaces tidied; "" when absent."""
+        raw = item.get("texture_type")
+        return " ".join(raw.split())[:64] if isinstance(raw, str) else ""
+
+    @staticmethod
+    def _sheet_count(item: dict[str, Any], key: str) -> int | None:
+        raw = item.get(key)
+        if isinstance(raw, int) and not isinstance(raw, bool) and 0 <= raw < 2**31:
+            return raw
+        return None
+
+    @staticmethod
+    def _sheet_words(item: dict[str, Any], key: str) -> list[str]:
+        """A list of short words (["Diffuse", "Normal"]): text only, tidied, each once."""
+        raw = item.get(key)
+        if not isinstance(raw, list):
+            return []
+        words = (" ".join(value.split())[:64] for value in raw if isinstance(value, str))
+        return list(dict.fromkeys(word for word in words if word))[:16]
+
+    @classmethod
+    def _apply_sheet_details(cls, product: Product, item: dict[str, Any], *, first_upload: bool) -> None:
+        """The model type, texture type and GLB stats the tool sends.
+
+        Type and texture type are like the other sheet ticks: the administrator owns them once
+        set, so a re-upload only fills them when empty. The stats describe the uploaded files,
+        so each one that is sent replaces the stored value; one that is not sent is kept.
+        """
+        changed: list[str] = []
+        for field_name, value in (
+            ("model_type", cls._sheet_model_type(item)),
+            ("texture_type", cls._sheet_texture_type(item)),
+        ):
+            if value and (first_upload or not getattr(product, field_name)):
+                if getattr(product, field_name) != value:
+                    setattr(product, field_name, value)
+                    changed.append(field_name)
+        for field_name in ("material_count", "vertex_count"):
+            count = cls._sheet_count(item, field_name)
+            if count is not None and getattr(product, field_name) != count:
+                setattr(product, field_name, count)
+                changed.append(field_name)
+        for field_name in ("texture_map_types", "texture_resolutions", "texture_file_formats"):
+            words = cls._sheet_words(item, field_name)
+            if words and getattr(product, field_name) != words:
+                setattr(product, field_name, words)
+                changed.append(field_name)
+        if changed:
+            product.save(update_fields=[*changed, "updated_at"])
+
     @classmethod
     def _sheet_text_differs(cls, product: Product, item: dict[str, Any]) -> bool:
         """True when the sheet's text differs from the product's, so the uploader's report
@@ -1118,6 +1193,7 @@ class CatalogImportService:
         if hours is not None:
             product.hours_spent = hours
             product.save(update_fields=["hours_spent", "updated_at"])
+        cls._apply_sheet_details(product, item, first_upload=True)
         return product
 
     @classmethod
@@ -1170,6 +1246,7 @@ class CatalogImportService:
         if hours is not None and updated.hours_spent is None:
             updated.hours_spent = hours
             updated.save(update_fields=["hours_spent", "updated_at"])
+        cls._apply_sheet_details(updated, item, first_upload=False)
         return updated
 
     @classmethod
@@ -1299,6 +1376,7 @@ class CatalogImportService:
         }
         new_kinds: list[str] = []
         changes: list[tuple[ProductFile, PriceState]] = []
+        saved_ids: list[str] = []
         for entry in packages:
             row = rows.get(entry["kind"])
             if row is not None:
@@ -1321,6 +1399,11 @@ class CatalogImportService:
             row.file_size = entry["file_size"]
             row.storage_path = entry["key"]
             row.save()
+            saved_ids.append(str(row.pk))
+        # What each zip holds is read after the import commits, in the background: the
+        # upload is not slowed down, and a re-uploaded zip is read again.
+        if saved_ids:
+            enqueue_after_commit(scan_package_contents_task, saved_ids)
         incoming = {entry["kind"] for entry in packages}
         for kind, row in rows.items():
             if kind not in incoming:

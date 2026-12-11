@@ -101,6 +101,9 @@ class ProductUpdateData:
     software_used: str | None = None
     pbr_ready: bool | None = None
     game_ready: bool | None = None
+    # "" clears the type / texture type; None keeps them.
+    model_type: str | None = None
+    texture_type: str | None = None
     license_type: str | None = None
     status: str | None = None
     sku: str | None = None
@@ -538,6 +541,16 @@ class ProductService(ProductMediaService):
             if value is not None:
                 setattr(product, field_name, value)
                 update_fields.append(field_name)
+
+        if data.model_type is not None:
+            if data.model_type and data.model_type not in Product.ModelType.values:
+                raise ProductError("Choose a model type from the list.", field="model_type")
+            product.model_type = data.model_type
+            update_fields.append("model_type")
+
+        if data.texture_type is not None:
+            product.texture_type = " ".join(data.texture_type.split())[:64]
+            update_fields.append("texture_type")
 
         if data.license_type is not None:
             product.license_type = cls._normalize_license(data.license_type)

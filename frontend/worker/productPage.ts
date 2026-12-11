@@ -15,6 +15,7 @@ import {
   productPath,
   productPriceSummary,
 } from '../src/lib/productPage'
+import { packageContentsText } from '../src/lib/modelDetails'
 import { productSpecifications } from '../src/lib/productSpecifications'
 import { categoryPath } from '../src/lib/categorySeo'
 import type { PublicProduct, PublicProductDetail } from '../src/types/product'
@@ -76,9 +77,12 @@ function priceHtml(product: PublicProductDetail): string {
       prices.original ? ` <s>${escapeHtml(formatMoney(prices.original, prices.currency))}</s>` : ''}`
   const sale = product.sale ? `<p>${escapeHtml(product.sale.name)}</p>` : ''
   const packages = !prices.isFree && product.packages?.length
-    ? `<ul class="site-page-summary__packages">${product.packages.map((item) =>
-      `<li><strong>${escapeHtml(item.label)}</strong>: ${escapeHtml(formatMoney(item.effective_price, product.currency))}${
-        item.description ? ` – ${escapeHtml(item.description)}` : ''}</li>`).join('')}</ul>`
+    ? `<ul class="site-page-summary__packages">${product.packages.map((item) => {
+      const contents = packageContentsText(item.contents)
+      return `<li><strong>${escapeHtml(item.label)}</strong>: ${escapeHtml(formatMoney(item.effective_price, product.currency))}${
+        item.description ? ` – ${escapeHtml(item.description)}` : ''}${
+        contents ? ` In the zip: ${escapeHtml(contents)}.` : ''}</li>`
+    }).join('')}</ul>`
     : ''
   const license = product.license_type || 'standard'
   return `<section aria-labelledby="summary-price-heading"><h2 id="summary-price-heading">Price</h2>` +

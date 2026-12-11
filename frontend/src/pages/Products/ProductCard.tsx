@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { WishlistToggle } from '../../components/wishlist/WishlistToggle'
+import { modelTypeCardLabel } from '../../lib/modelDetails'
 import { discountPercent } from '../../lib/pricing'
 import { productCardImageAlt, productCardPrice } from '../../lib/productPage'
 import { isFreeProduct } from '../../types/product'
@@ -30,6 +31,7 @@ export function ProductCard({ product }: ProductCardProps) {
   const formattedPrice = productCardPrice(product)
   const formattedOriginal = formatCardPrice(Number(product.price))
   const detailPath = `/products/${product.slug}`
+  const typeLabel = modelTypeCardLabel(product.model_type)
 
   return (
     <article className="product-card product-card--marketplace">
@@ -72,6 +74,12 @@ export function ProductCard({ product }: ProductCardProps) {
           productName={product.name}
           variant="icon"
         />
+
+        {typeLabel ? (
+          <span className="product-card__badge-type" title={`Model type: ${typeLabel}`}>
+            {typeLabel}
+          </span>
+        ) : null}
 
         {product.has_360 ? (
           <span className="product-card__badge-360" title="This model has a 360° view">

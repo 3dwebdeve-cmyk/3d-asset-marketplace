@@ -44,7 +44,8 @@ const chandelier = {
   ],
   formats: ['fbx', 'max'],
   packages: [
-    { kind: '3ds_max', label: '3ds Max', description: 'The 3ds Max scene files with the FBX, renders and textures.', file_size: 1, price: '2.00', discount_price: null, effective_price: '2.00', sale_ends_at: null },
+    { kind: '3ds_max', label: '3ds Max', description: 'The 3ds Max scene files with the FBX, renders and textures.', file_size: 1, price: '2.00', discount_price: null, effective_price: '2.00', sale_ends_at: null,
+      contents: { models: { MAX: 1, FBX: 1 }, textures: 12, texture_formats: ['PNG'], renders: 4 } },
     { kind: 'whole', label: 'Whole File', description: 'The complete model in one download.', file_size: 1, price: '1.00', discount_price: null, effective_price: '1.00', sale_ends_at: null },
   ],
   bundle: { eligible: false, reason: '', kinds: [], subtotal: '2.00', price: '2.00', discount_percent: '20' },
@@ -98,12 +99,16 @@ describe('product page in the first HTML response', () => {
     const specs = Object.fromEntries(Array.from(main.querySelectorAll('dl div'), (row) =>
       [row.querySelector('dt')!.textContent, row.querySelector('dd')!.textContent]))
     expect(specs).toMatchObject({
-      Category: 'Lights', Software: '3ds max', Formats: 'FBX, MAX', 'PBR materials': 'No',
+      Category: 'Lights', Software: '3ds max', Formats: 'FBX, MAX',
       License: 'Standard', Viewer: 'Image preview', 'Model ID': 'LIG-000024',
     })
+    // A "No" is never shown: the model has no PBR materials, so there is no PBR row.
+    expect(specs).not.toHaveProperty('PBR materials')
     expect(main.querySelector('dl a[href="/3d-models/lights"]')).not.toBeNull()
     expect(main.querySelector('.site-page-summary__price')?.textContent).toBe('From $1.00')
     expect(main.querySelector('.site-page-summary__packages')?.textContent).toContain('3ds Max: $2.00')
+    expect(main.querySelector('.site-page-summary__packages')?.textContent)
+      .toContain('In the zip: 1 MAX file · 1 FBX file · 12 textures (PNG) · 4 renders.')
     expect(main.querySelector('a[href="/license#standard"]')?.textContent).toBe('Standard License')
 
     const crumbs = Array.from(main.querySelectorAll('nav[aria-label="Breadcrumb"] ol a'), (link) =>

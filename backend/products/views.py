@@ -338,6 +338,8 @@ class AdminProductDetailView(APIView):
                     software_used=data.get("software_used"),
                     pbr_ready=data.get("pbr_ready"),
                     game_ready=data.get("game_ready"),
+                    model_type=data.get("model_type"),
+                    texture_type=data.get("texture_type"),
                     license_type=data.get("license_type"),
                     status=data.get("status"),
                     sku=data.get("sku"),
