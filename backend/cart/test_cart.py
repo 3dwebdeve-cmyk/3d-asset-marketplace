@@ -446,7 +446,7 @@ class OwnedItemTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("already own", str(response.data))
+        self.assertIn("can still download", str(response.data))
         self.assertFalse(CartItem.objects.filter(product_id=self.published_product.pk).exists())
 
     def test_checkout_drops_an_item_bought_after_it_was_added(self) -> None:

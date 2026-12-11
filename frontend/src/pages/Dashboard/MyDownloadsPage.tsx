@@ -20,12 +20,7 @@ import {
 import { useOrderDownloads } from '../../hooks/useOrderDownloads'
 import { entitlementsQuery as libraryQueryOptions } from '../../hooks/useOwnedItems'
 import { getApiErrorMessage } from '../../lib/apiError'
-import {
-  DOWNLOAD_WINDOW_DAYS,
-  DOWNLOADS_PER_PURCHASE,
-  downloadDeadlineLabel,
-  downloadWindowEnded,
-} from '../../lib/downloadTerms'
+import { DOWNLOAD_ACCESS_HOURS, downloadWindowEnded } from '../../lib/downloadTerms'
 import { isAdministrator } from '../../lib/roles'
 import { useAuthStore } from '../../store/authStore'
 import type { DownloadEntitlement, DownloadFile } from '../../types/download'
@@ -187,8 +182,8 @@ export function MyDownloadsPage() {
         </h1>
         <p className="dash-list-page__subtitle">
           Access purchased files, download history, and marketplace invoices. Each purchase can be
-          downloaded {DOWNLOADS_PER_PURCHASE} times within {DOWNLOAD_WINDOW_DAYS} days of its first
-          download; after that, buy it again to download more.
+          downloaded as often as you need for {DOWNLOAD_ACCESS_HOURS} hours after payment; after
+          that, buy it again to download it again.
         </p>
       </header>
 
@@ -299,7 +294,7 @@ export function MyDownloadsPage() {
                     <th scope="col">Version</th>
                     <th scope="col">Size</th>
                     <th scope="col">Last downloaded</th>
-                    <th scope="col">Downloads left</th>
+                    <th scope="col">Download until</th>
                     <th scope="col">Download</th>
                   </tr>
                 </thead>
@@ -315,21 +310,19 @@ export function MyDownloadsPage() {
                         <td>{formatFileSize(file.file_size)}</td>
                         <td>{formatDateTime(file.last_downloaded_at)}</td>
                         <td>
-                          {file.downloads_left > 0 ? (
+                          {file.can_download ? (
                             <>
-                              {file.downloads_left}
-                              <span className="dash-list-page__cell-note">
-                                {downloadDeadlineLabel(file.downloads_expire_at)}
-                              </span>
+                              {formatDateTime(file.downloads_expire_at)}
+                              <span className="dash-list-page__cell-note">As often as you need</span>
                             </>
                           ) : downloadWindowEnded(file.downloads_expire_at) ? (
                             'Expired'
                           ) : (
-                            'Used up'
+                            'Not available'
                           )}
                         </td>
                         <td>
-                          {file.downloads_left > 0 ? (
+                          {file.can_download ? (
                             <Button
                               type="button"
                               variant="secondary"

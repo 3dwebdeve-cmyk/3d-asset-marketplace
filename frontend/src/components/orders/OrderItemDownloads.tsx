@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import type { OrderItemDownloadFile } from '../../types/download'
 import type { CustomerOrderItem } from '../../types/order'
 
-/** Where a used-up purchase can be bought again (null without a slug). */
+/** Where an expired purchase can be bought again (null without a slug). */
 function buyAgainPath(item: CustomerOrderItem): string | null {
   if (!item.slug) return null
   if (item.product_type === 'plugin') return `/plugins/${item.slug}`
@@ -29,24 +29,18 @@ export function OrderItemDownloads({
 }: OrderItemDownloadsProps) {
   const buttonClass = `${classBlock}__download-btn`
 
-  if (item.downloads_used_up) {
+  if (item.downloads_expired) {
     const path = buyAgainPath(item)
     return path ? (
       <Link
         className={buttonClass}
         to={path}
-        title={
-          item.downloads_expired
-            ? `The ${item.download_window_days} days to download this purchase have ended`
-            : `All ${item.downloads_limit} downloads of this purchase are used`
-        }
+        title={`The ${item.download_access_hours} hours to download this purchase have ended`}
       >
         Buy again
       </Link>
     ) : (
-      <span className={`${classBlock}__muted`}>
-        {item.downloads_expired ? 'Download days ended' : 'Downloads used up'}
-      </span>
+      <span className={`${classBlock}__muted`}>Download hours ended</span>
     )
   }
 

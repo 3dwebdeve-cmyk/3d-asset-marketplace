@@ -530,6 +530,11 @@ class OrderService:
             )
             locked.payment_status = new_status
             locked.save(update_fields=["payment_status", "updated_at"])
+            if new_status == Order.PaymentStatus.PAID:
+                # The payment starts each line's download hours (orders.entitlements).
+                locked.items.filter(download_window_started_at__isnull=True).update(
+                    download_window_started_at=timezone.now()
+                )
         return cls.get(order.pk)
 
     @classmethod

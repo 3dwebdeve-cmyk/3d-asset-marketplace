@@ -27,49 +27,36 @@ def paid_order_lines() -> QuerySet[OrderItem]:
     ).exclude(order__payment__status="disputed")
 
 
-def downloads_per_purchase() -> int:
-    """Download links one paid purchase line gives (``DOWNLOADS_PER_PURCHASE``)."""
-    return max(1, int(getattr(settings, "DOWNLOADS_PER_PURCHASE", 5)))
+def download_access_hours() -> int:
+    """Hours a paid line can be downloaded, as often as needed, counted from its payment
+    (``DOWNLOAD_ACCESS_HOURS``)."""
+    return max(1, int(getattr(settings, "DOWNLOAD_ACCESS_HOURS", 10)))
 
 
-def download_window_days() -> int:
-    """Days a line's downloads last from its first download (``DOWNLOAD_WINDOW_DAYS``; 0 = no
-    time limit)."""
-    return max(0, int(getattr(settings, "DOWNLOAD_WINDOW_DAYS", 7)))
+def download_access_starts_at(line: OrderItem) -> datetime:
+    """When the line's download hours started: its payment (set by
+    ``OrderService.update_payment_status``), else the order's creation for a line paid some
+    other way."""
+    return line.download_window_started_at or line.order.created_at
 
 
-def download_window_ends_at(line: OrderItem) -> datetime | None:
-    """When this line's downloads end: None before its first download or with no time limit."""
-    days = download_window_days()
-    if not days or line.download_window_started_at is None:
-        return None
-    return line.download_window_started_at + timedelta(days=days)
+def download_window_ends_at(line: OrderItem) -> datetime:
+    """When this line's downloads end."""
+    return download_access_starts_at(line) + timedelta(hours=download_access_hours())
 
 
 def download_window_expired(line: OrderItem, now: datetime | None = None) -> bool:
-    ends_at = download_window_ends_at(line)
-    return ends_at is not None and (now or timezone.now()) >= ends_at
-
-
-def downloads_left(line: OrderItem) -> int:
-    """Links this line still gives: 0 once its count is used or its download window ended."""
-    if download_window_expired(line):
-        return 0
-    return max(0, downloads_per_purchase() - line.downloads_used)
+    return (now or timezone.now()) >= download_window_ends_at(line)
 
 
 def active_order_lines() -> QuerySet[OrderItem]:
-    """Paid lines with downloads left, inside their download window. A used-up or expired line
-    no longer counts as owned: no download, and the buyer may buy the item again. Reviews still
-    use every paid line."""
-    lines = paid_order_lines().filter(downloads_used__lt=downloads_per_purchase())
-    days = download_window_days()
-    if days:
-        lines = lines.filter(
-            Q(download_window_started_at__isnull=True)
-            | Q(download_window_started_at__gt=timezone.now() - timedelta(days=days))
-        )
-    return lines
+    """Paid lines inside their download hours. An expired line no longer counts as owned: no
+    download, and the buyer may buy the item again. Reviews still use every paid line."""
+    since = timezone.now() - timedelta(hours=download_access_hours())
+    return paid_order_lines().filter(
+        Q(download_window_started_at__gt=since)
+        | Q(download_window_started_at__isnull=True, order__created_at__gt=since)
+    )
 
 
 def kinds_of_line(kind: str) -> frozenset[str]:
@@ -88,7 +75,7 @@ def download_kinds_of_line(kind: str) -> frozenset[str]:
 
 def download_kinds_by_product(user: User, product_ids: Iterable[UUID]) -> dict[UUID, frozenset[str]]:
     """For each product, the file kinds the user may download now: the union over their paid
-    lines with downloads left."""
+    lines inside their download hours."""
     product_ids = set(product_ids)
     if not product_ids:
         return {}
@@ -105,9 +92,9 @@ def download_kinds_by_product(user: User, product_ids: Iterable[UUID]) -> dict[U
 
 def owned_package_kinds(user: User, product_ids: Iterable[UUID]) -> dict[UUID, frozenset[str]]:
     """For each product, the package kinds the user owns ("" = the files without a kind), in
-    one query: lines with downloads left, so a used-up package can be bought again. A product
-    the user owns nothing of is left out. Free models are not here: anyone downloads them from
-    the product page."""
+    one query: lines inside their download hours, so an expired package can be bought again. A
+    product the user owns nothing of is left out. Free models are not here: anyone downloads
+    them from the product page."""
     product_ids = set(product_ids)
     if not product_ids:
         return {}
@@ -128,7 +115,7 @@ def user_owns_catalog_item(
     product_id: UUID,
 ) -> bool:
     """The user bought the plugin, or at least one package of the model (enough to review it),
-    even if its downloads are used up. The cart and downloads check each package with
+    even if its download hours ended. The cart and downloads check each package with
     ``owned_package_kinds`` / ``active_order_lines``."""
     return paid_order_lines().filter(
         order__user=user,
@@ -139,7 +126,7 @@ def user_owns_catalog_item(
 
 def owned_line_keys(user: User, keys: Iterable[tuple[str, UUID, str]]) -> set[tuple[str, UUID, str]]:
     """Which of these cart lines, (product_type, product_id, package_kind), the user already
-    owns with downloads left: a package by ``owned_package_kinds``, a plugin by an active
+    owns inside its download hours: a package by ``owned_package_kinds``, a plugin by an active
     line. Two queries."""
     keys = set(keys)
     product_ids = {pk for kind, pk, _ in keys if kind == OrderItem.ProductType.PRODUCT}

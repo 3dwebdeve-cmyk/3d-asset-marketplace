@@ -12,9 +12,9 @@ export interface DownloadFile {
   version: string
   download_url: string
   last_downloaded_at?: string | null
-  /** Downloads left on this file over the buyer's purchases (0 = used up: buy it again). */
-  downloads_left: number
-  /** Supplied by the download service once the access window starts. */
+  /** A purchase still gives this file (false: its download hours ended, buy it again). */
+  can_download: boolean
+  /** When the last purchase's download hours end (in the past once they ended). */
   downloads_expire_at?: string | null
 }
 
@@ -25,8 +25,8 @@ export interface DownloadEntitlement {
   slug: string
   /** The packages of a model the user owns, in package order ([] for a plugin). */
   package_kinds: PackageKind[]
-  /** False once every download is used: the item can be bought again. */
-  has_downloads_left: boolean
+  /** False once the download hours of every purchase ended: the item can be bought again. */
+  can_download: boolean
   files: DownloadFile[]
 }
 

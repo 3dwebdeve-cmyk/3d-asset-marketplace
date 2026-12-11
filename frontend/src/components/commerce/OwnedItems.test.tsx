@@ -49,7 +49,7 @@ beforeEach(() => {
   })
   vi.mocked(downloadsApi.listDownloadEntitlements).mockReset()
   vi.mocked(downloadsApi.listDownloadEntitlements).mockResolvedValue([
-    { product_type: 'plugin', product_id: OWNED_ID, title: 'UV Tool', slug: 'uv-tool', package_kinds: [], has_downloads_left: true, files: [] },
+    { product_type: 'plugin', product_id: OWNED_ID, title: 'UV Tool', slug: 'uv-tool', package_kinds: [], can_download: true, files: [] },
   ])
 })
 
@@ -62,7 +62,9 @@ describe('items the customer already owns', () => {
 
     const download = await screen.findByRole('link', { name: 'Download' })
     expect(download).toHaveAttribute('href', '/dashboard/downloads')
-    expect(screen.getByText('You already own this plugin.')).toBeInTheDocument()
+    expect(
+      screen.getByText('You own this plugin · download it as often as you need for 10 hours after payment.'),
+    ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /buy now/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /add to cart/i })).not.toBeInTheDocument()
   })
@@ -85,7 +87,7 @@ describe('items the customer already owns', () => {
 
     expect(await screen.findByRole('button', { name: /buy now/i })).toBeInTheDocument()
     await vi.waitFor(() => expect(downloadsApi.listDownloadEntitlements).toHaveBeenCalled())
-    expect(screen.queryByText(/already own/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/You own this plugin/)).not.toBeInTheDocument()
   })
 
   it('are not looked up for visitors or administrators', async () => {
