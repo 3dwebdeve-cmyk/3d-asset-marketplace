@@ -203,6 +203,17 @@ add it there.
   Pricing page is never overwritten. A value that is not a positive number is ignored.
 - `polygon_count`: read from the **full model** in the package, never from the preview GLB.
   The import rejects a preview with more than 50% of this count (`preview_not_reduced`).
+- `model_type` (optional): the Excel's Type: `HIGH POLY`, `MID POLY`, `SCENE` or
+  `REAL TIME ASSET` (any capitals and spacing). The product page and the model card show it.
+  Another word is ignored. `texture_type` (optional): the Excel's Texture Type as typed
+  (`PBR`, `VRay Shader`), shown on the product page. Like `hours_spent`, both are set on a new
+  model and, on a re-upload, only when the model has none yet: an administrator's edit wins.
+- `material_count`, `vertex_count` (optional whole numbers) and `texture_map_types`,
+  `texture_resolutions`, `texture_file_formats` (optional lists of short words): the stats the
+  tool reads from the GLB with "Send stats" on. Each one sent replaces the stored value; one
+  left out is kept. A value of the wrong kind is ignored, never refusing the row.
+- What each package zip holds is not sent: after the import, the website reads each zip's own
+  list of files (only the last few kilobytes of the zip) and shows it in the packages popup.
 - `category`: the sheet's category name. A new model's category is found by the code in its
   Model ID; the name only links or names a category (see "Category"). There are no
   subcategories in the upload.

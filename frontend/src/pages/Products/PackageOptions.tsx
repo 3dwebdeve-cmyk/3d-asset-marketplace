@@ -12,6 +12,7 @@ import { useBuyNow } from '../../hooks/useBuyNow'
 import { useCart } from '../../hooks/useCart'
 import { useOwnedItems } from '../../hooks/useOwnedItems'
 import { formatDateTime, formatFileSize, formatMoney } from '../../lib/format'
+import { packageContentsText } from '../../lib/modelDetails'
 import type { LineKind, PackageKind } from '../../lib/packages'
 import { formatSaleEnd } from '../../lib/pricing'
 import type { DownloadFile } from '../../types/download'
@@ -149,6 +150,12 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
                     <span className="package-options__label">{item.label}</span>
                   )}
                   <p className="package-options__description">{item.description}</p>
+                  {packageContentsText(item.contents) ? (
+                    <p className="package-options__contents">
+                      <span className="package-options__contents-label">In the zip:</span>{' '}
+                      {packageContentsText(item.contents)}
+                    </p>
+                  ) : null}
                 </div>
               </div>
               <div className="package-options__side">

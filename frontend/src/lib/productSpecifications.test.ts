@@ -25,6 +25,35 @@ describe('verified model specifications', () => {
     expect(rows).not.toContainEqual(expect.objectContaining({ label: 'Game ready' }))
   })
 
+  it('never shows a No row', () => {
+    const rows = productSpecifications({ ...product, pbr_ready: false })
+    expect(rows).not.toContainEqual(expect.objectContaining({ value: 'No' }))
+    expect(rows).not.toContainEqual(expect.objectContaining({ label: 'PBR materials' }))
+  })
+
+  it('shows the type, texture type, maps and materials when the model has them', () => {
+    const rows = productSpecifications({
+      ...product,
+      model_type: 'real_time',
+      texture_type: 'VRay Shader',
+      texture_map_types: ['Diffuse', 'Normal'],
+      material_count: 4,
+    })
+    expect(rows).toContainEqual({ label: 'Type', value: 'Real-time asset' })
+    expect(rows).toContainEqual({ label: 'Texture type', value: 'VRay Shader' })
+    expect(rows).toContainEqual({ label: 'Texture maps', value: 'Diffuse, Normal' })
+    expect(rows).toContainEqual({ label: 'Materials', value: '4' })
+    // The texture type says what the PBR row would: it is not repeated.
+    expect(rows).not.toContainEqual(expect.objectContaining({ label: 'PBR materials' }))
+  })
+
+  it('leaves out a type it does not know and empty details', () => {
+    const rows = productSpecifications({ ...product, model_type: '', texture_type: '  ', texture_map_types: [], material_count: null })
+    for (const label of ['Type', 'Texture type', 'Texture maps', 'Materials']) {
+      expect(rows).not.toContainEqual(expect.objectContaining({ label }))
+    }
+  })
+
   it('does not claim formats from archive extensions or preview-only files', () => {
     const rows = productSpecifications({ ...product, formats: undefined, files: [
       ...product.files, { id: 'preview', file_name: 'preview.glb', file_format: 'glb', file_size: 100, version: '1', is_preview: true },

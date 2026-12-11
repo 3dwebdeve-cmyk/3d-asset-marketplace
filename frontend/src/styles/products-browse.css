@@ -852,6 +852,39 @@
   pointer-events: none;
 }
 
+/* The model type ("High poly", "Scene" ...) on frosted glass in the free top-left corner
+   (the heart and sale badge are top-right, the 360° badge bottom-left). */
+.product-card__badge-type {
+  position: absolute;
+  z-index: 2;
+  top: 0.75rem;
+  left: 0.75rem;
+  max-width: calc(100% - 4.5rem);
+  padding: 0.24rem 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+/* Browsers without backdrop blur get a solid, readable label instead. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .product-card__badge-type {
+    background: rgba(255, 255, 255, 0.9);
+  }
+}
+
 .product-card__body {
   padding: 1.25rem;
   display: flex;
@@ -1720,6 +1753,14 @@
     left: 0.4rem;
     padding: 0.15rem 0.4rem;
     font-size: 0.58rem;
+  }
+
+  .products-browse-page--hub .browse-rail-section--models > .browse-rail--cards .product-card__badge-type {
+    top: 0.4rem;
+    left: 0.4rem;
+    max-width: calc(100% - 3rem);
+    padding: 0.15rem 0.42rem;
+    font-size: 0.55rem;
   }
 
   /* 4. What we offer: 2 columns x 2 rows, whole image shown, buttons fit the card. */

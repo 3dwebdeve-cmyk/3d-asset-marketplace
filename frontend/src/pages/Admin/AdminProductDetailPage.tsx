@@ -24,9 +24,11 @@ import { getApiErrorMessage, isHttpNotFound } from '../../lib/apiError'
 import { toast } from '../../lib/toast'
 import { sortedPackages } from '../../lib/packages'
 import { PRODUCT_ARCHIVE_CONFIRMATION, PRODUCT_ARCHIVE_SUCCESS } from '../../lib/productArchive'
+import { MODEL_TYPE_LABELS } from '../../lib/modelDetails'
 import type {
   AdminProductUpdatePayload,
   ProductLicenseType,
+  ProductModelType,
   ProductStatus,
 } from '../../types/product'
 import { isLiveUpdate, productStatusLabel } from '../../types/product'
@@ -121,6 +123,8 @@ export function AdminProductDetailPage() {
       software_used: product.software_used,
       pbr_ready: product.pbr_ready,
       game_ready: product.game_ready,
+      model_type: product.model_type ?? '',
+      texture_type: product.texture_type ?? '',
       license_type: product.license_type,
       status: product.status,
     })
@@ -701,6 +705,38 @@ export function AdminProductDetailPage() {
                       <option value="rejected">Rejected</option>
                       <option value="archived">Archived</option>
                     </select>
+                  </FormField>
+                  <FormField id="detail-model-type" label="Model type">
+                    <select
+                      id="detail-model-type"
+                      className="ui-input"
+                      value={form.model_type ?? ''}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          model_type: event.target.value as ProductModelType | '',
+                        }))
+                      }
+                    >
+                      <option value="">Not set</option>
+                      {Object.entries(MODEL_TYPE_LABELS).map(([value, label]) => (
+                        <option key={value} value={value}>{label}</option>
+                      ))}
+                    </select>
+                  </FormField>
+                  <FormField id="detail-texture-type" label="Texture type">
+                    <Input
+                      id="detail-texture-type"
+                      placeholder="PBR, VRay Shader"
+                      maxLength={64}
+                      value={form.texture_type ?? ''}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          texture_type: event.target.value,
+                        }))
+                      }
+                    />
                   </FormField>
                   <fieldset className="admin-product-form__full admin-product-form__flags">
                     <legend className="form-field__label">Model features</legend>

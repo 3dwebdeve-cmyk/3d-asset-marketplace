@@ -1,4 +1,5 @@
 import type { PublicProductDetail } from '../types/product'
+import { modelTypeLabel } from './modelDetails'
 
 const ARCHIVE_FORMATS = ['ZIP', 'RAR', '7Z']
 
@@ -10,18 +11,33 @@ export function productFormats(product: Pick<PublicProductDetail, 'formats' | 'f
     .filter((format) => Boolean(format) && !ARCHIVE_FORMATS.includes(format)))]
 }
 
-/** Use the same verified facts in the browser and the first HTML response. */
+function isCount(count: unknown): count is number {
+  return typeof count === 'number' && Number.isFinite(count) && count >= 0
+}
+
+/**
+ * Use the same verified facts in the browser and the first HTML response. A row is shown only
+ * when the model has that detail: never a "No" or an empty value.
+ */
 export function productSpecifications(product: PublicProductDetail): { label: string; value: string }[] {
   const formats = productFormats(product)
   const rows = [{ label: 'Category', value: product.category.name }]
+  const type = modelTypeLabel(product.model_type)
+  if (type) rows.push({ label: 'Type', value: type })
   if (product.software_used?.trim()) rows.push({ label: 'Software', value: product.software_used })
   if (formats.length) rows.push({ label: 'Formats', value: formats.join(', ') })
-  for (const [label, count] of [['Polygons', product.polygon_count], ['Vertices', product.vertex_count]] as const) {
-    if (typeof count === 'number' && Number.isFinite(count) && count >= 0) {
-      rows.push({ label, value: count.toLocaleString('en-US') })
-    }
+  for (const [label, count] of [
+    ['Polygons', product.polygon_count],
+    ['Vertices', product.vertex_count],
+    ['Materials', product.material_count],
+  ] as const) {
+    if (isCount(count)) rows.push({ label, value: count.toLocaleString('en-US') })
   }
-  if (typeof product.pbr_ready === 'boolean') rows.push({ label: 'PBR materials', value: product.pbr_ready ? 'Yes' : 'No' })
+  const textureType = product.texture_type?.trim()
+  if (textureType) rows.push({ label: 'Texture type', value: textureType })
+  // The texture type already says PBR when it is: the row would repeat it.
+  else if (product.pbr_ready) rows.push({ label: 'PBR materials', value: 'Yes' })
+  if (product.texture_map_types?.length) rows.push({ label: 'Texture maps', value: product.texture_map_types.join(', ') })
   if (product.license_type) {
     rows.push({ label: 'License', value: product.license_type.charAt(0).toUpperCase() + product.license_type.slice(1) })
   }
