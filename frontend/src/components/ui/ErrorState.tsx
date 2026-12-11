@@ -50,7 +50,10 @@ export function ErrorState({ title, error, reference, description, onRetry, acti
   // be found. The same error in this page view keeps the same code (errorReporting.ts).
   const [reportedReference] = useState(() =>
     kind === 'bug' && !explanation?.reference ? sendErrorReport(error) : undefined)
-  const shownReference = explanation?.reference ?? reportedReference ?? (hasError ? undefined : reference)
+  // Offline, the report cannot be sent and the connection is the whole story: no code to quote.
+  const shownReference = kind === 'offline'
+    ? undefined
+    : explanation?.reference ?? reportedReference ?? (hasError ? undefined : reference)
 
   useEffect(() => {
     if (kind !== 'offline' || !onRetry) return

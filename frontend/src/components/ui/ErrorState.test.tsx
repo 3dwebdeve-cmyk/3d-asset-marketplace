@@ -33,6 +33,14 @@ describe('ErrorState', () => {
     vi.restoreAllMocks()
   })
 
+  it('shows no reference code while offline, even when the app-wide error page has one', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(<ErrorState error={new TypeError('Failed to fetch dynamically imported module: /a.js')} reference="E-AAAAAA" onRetry={() => {}} />)
+    expect(screen.getByRole('heading', { name: "You're offline" })).toBeInTheDocument()
+    expect(screen.queryByText('E-AAAAAA')).not.toBeInTheDocument()
+    vi.restoreAllMocks()
+  })
+
   it('opens sign-in when the visitor is signed out', () => {
     render(<ErrorState title="Could not load your wishlist" error={answered(401)} />)
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
