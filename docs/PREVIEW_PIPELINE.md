@@ -11,7 +11,7 @@ stealing. The paid package stays private and is only reachable through signed li
 | Preview triangles ≤ 50% of the product's `polygon_count`. When the count is unknown the check is skipped, and an import reports `warning: preview_unchecked` | Admin upload, catalog import, and again at approval |
 | Preview file ≤ 25 MB | Admin upload and catalog import |
 | Import previews must be `.glb` (self-contained; a `.gltf` with external buffers breaks when moved) | Catalog import |
-| Previews must **not** be Draco-compressed (they would not display; see below) | 3ds Max plugin refuses them |
+| Previews may be Draco-compressed; the triangle limit applies the same way (see below) | Admin upload and catalog import. The 3ds Max plugin still refuses them until it is updated |
 | A product with a known `polygon_count` cannot be approved with an unmeasured preview | Approval |
 
 The share is `PREVIEW_MAX_POLYGON_SHARE` in `backend/products/services.py`. Triangles are
@@ -30,10 +30,26 @@ npx @gltf-transform/cli resize step1.glb preview.glb --width 1024 --height 1024
 - `resize` caps textures at 1024 px; the package keeps the full-resolution maps.
 - Keep the file under 12 MB (the 3ds Max plugin's target; the hard limit is 25 MB).
 
-**Do not use Draco compression** (`draco`, or `optimize` without `--compress false`). The
-viewer (`useGLTF`) would load the Draco decoder from `www.gstatic.com`, which the site's
-Content Security Policy blocks, so a Draco preview does not display. The 3ds Max plugin
-refuses Draco GLBs.
+### Draco compression (optional)
+
+Draco makes the geometry of a preview much smaller, so it downloads faster:
+
+```
+npx @gltf-transform/cli draco preview.glb preview-draco.glb
+```
+
+- The viewer decodes it with the site's own copy of the Draco decoder, served from
+  `/draco/<three.js version>/` (`frontend/scripts/dracoDecoder.ts`). Never point the viewer at
+  Google's copy (`www.gstatic.com`): the Content Security Policy blocks it, and the preview
+  would not display.
+- A visitor downloads the decoder (about 250 KB) only when they open a Draco preview; it is
+  then cached for a year.
+- The triangle limit still applies: Draco keeps the triangle counts in the file, and the
+  server checks them without decoding the geometry.
+- Meshopt compression (`optimize --compress meshopt`) also works; its decoder is built into
+  the viewer.
+- The 3ds Max plugin refuses Draco GLBs until it is updated. Until then, upload Draco
+  previews through the admin product page.
 
 Check the result before uploading:
 
