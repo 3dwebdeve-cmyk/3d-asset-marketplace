@@ -69,7 +69,7 @@ function liveRow(id: string, name: string, overrides: Partial<PricingRow> = {}):
     hours_spent: '5.00', price: '45.00', currency: 'USD', discount_price: null, discount_ends_at: null,
     discount_active: false, buyer_pays: '45.00',
     packages: [{ kind: 'glb_only', label: 'GLB Only', price: '45.00', sale_price: null, sale_ends_at: null, buyer_pays: '45.00' }],
-    single_zip: false, sale: null, import_batch_id: 'b', created_at: '2026-11-01T00:00:00Z',
+    single_zip: false, sale: null, free_from: null, made_free: false, import_batch_id: 'b', created_at: '2026-11-01T00:00:00Z',
     ...overrides,
   }
 }

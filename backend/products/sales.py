@@ -196,6 +196,9 @@ def plan_row(
     if ProductService.upload_kind(product) == UPLOAD_KIND_FREE:
         row.error = "Free models cannot be put on sale."
         return row
+    if product.free_from is not None:
+        row.error = "This model was made free. Make it paid again first."
+        return row
     current = None if member else open_item(product, now)
     if current is not None:
         if sale is not None and current.sale_id == sale.pk:
@@ -488,6 +491,18 @@ def remove_models(sale_id: UUID, product_ids: list[UUID], *, actor) -> dict[str,
         item.removed_at = now
         item.save(update_fields=["removed_at"])
     return {"sale": sale_summary(sale, now), "removed": [str(pk) for pk in sorted(items)]}
+
+
+def take_off_sale(product: Product, *, actor, now: datetime) -> Sale | None:
+    """Take one model off its open sale, if it is in one (back to its normal prices at once).
+    Call inside a transaction with the model locked. Returns the sale it left."""
+    item = open_item(product, now)
+    if item is None:
+        return None
+    _clear(product, item.sale, actor)
+    item.removed_at = now
+    item.save(update_fields=["removed_at"])
+    return item.sale
 
 
 def _close(sale_id: UUID, *, status: str, actor) -> dict[str, Any]:

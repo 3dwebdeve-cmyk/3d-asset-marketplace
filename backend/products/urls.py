@@ -7,6 +7,8 @@ from products.pricing_views import (
     AdminPricingHoursView,
     AdminPricingListView,
     AdminPricingLiveEditView,
+    AdminPricingMakeFreeView,
+    AdminPricingMakePaidView,
     AdminPricingPublishView,
 )
 from products.sales_views import (
@@ -67,6 +69,8 @@ admin_urlpatterns = [
     path("pricing/publish/", AdminPricingPublishView.as_view(), name="admin-pricing-publish"),
     path("pricing/hours/", AdminPricingHoursView.as_view(), name="admin-pricing-hours"),
     path("pricing/live/", AdminPricingLiveEditView.as_view(), name="admin-pricing-live-edit"),
+    path("pricing/make-free/", AdminPricingMakeFreeView.as_view(), name="admin-pricing-make-free"),
+    path("pricing/make-paid/", AdminPricingMakePaidView.as_view(), name="admin-pricing-make-paid"),
     path("sales/", AdminSaleListCreateView.as_view(), name="admin-sales"),
     path("sales/preview/", AdminSalePreviewView.as_view(), name="admin-sales-preview"),
     path("sales/<uuid:sale_id>/", AdminSaleDetailView.as_view(), name="admin-sale-detail"),
