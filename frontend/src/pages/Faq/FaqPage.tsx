@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
-import { DOWNLOAD_WINDOW_DAYS, DOWNLOADS_PER_PURCHASE } from '../../lib/downloadTerms'
+import { DOWNLOAD_ACCESS_HOURS } from '../../lib/downloadTerms'
 import { FAQ_PATH, LICENSE_PATH, REFUND_POLICY_PATH } from '../../lib/legalDocuments'
 import { LINE_LABELS, PRICED_KINDS } from '../../lib/packages'
 import { FAQ_SEO } from '../../lib/seoPages'
@@ -42,8 +42,8 @@ const FAQ_GROUPS: { title: string; icon: string; items: { question: string; answ
         answer: <>Your download starts on the payment confirmation page, and every purchase stays in Dashboard → Downloads.</>,
       },
       {
-        question: 'How many times can I download a purchase?',
-        answer: <>Each package you buy can be downloaded {DOWNLOADS_PER_PURCHASE} times within {DOWNLOAD_WINDOW_DAYS} days of your first download. Until you download it the first time, there is no deadline. After the {DOWNLOAD_WINDOW_DAYS} days, or once the downloads are used, buy it again to download more; your license to use the files you already have never expires. A download link works only for a short time, so if one stops working, start the download again from your dashboard. If you run out of downloads, {link('/contact', 'contact us')}.</>,
+        question: 'How long can I download a purchase?',
+        answer: <>As often as you need for {DOWNLOAD_ACCESS_HOURS} hours after your payment, so download your files straight away. After the {DOWNLOAD_ACCESS_HOURS} hours, buy it again to download it again; your license to use the files you already have never expires. A download link works only for a short time, so if one stops working, start the download again from your dashboard. If something went wrong with a download, {link('/contact', 'contact us')}.</>,
       },
       {
         question: 'Which file formats and software are included?',

@@ -29,10 +29,10 @@ const WHOLE: PackageKind = 'whole'
 
 function DownloadsLeftNote({ file }: { file: DownloadFile | null }) {
   if (!file) return null
-  const left = file.downloads_left
+  if (!file.can_download) return null
   return (
     <span className="package-options__downloads-left">
-      {left} {left === 1 ? 'download' : 'downloads'} left
+      Download as often as you need
       {file.downloads_expire_at ? (
         <time dateTime={file.downloads_expire_at}>Until {formatDateTime(file.downloads_expire_at)}</time>
       ) : null}

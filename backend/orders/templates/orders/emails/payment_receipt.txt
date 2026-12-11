@@ -15,7 +15,9 @@ View your order:
 
 Download your assets:
 {{ downloads_link }}
-
+{% if download_until %}
+You can download them as often as you need for {{ download_hours }} hours, until {{ download_until }}. After that, buy an item again to download it again. Your licence to use the files never expires.
+{% endif %}
 Your invoice PDF is attached to this email.
 
 — 3D Asset Marketplace

@@ -145,18 +145,14 @@ export interface CustomerOrderItem {
   purchase_price: string
   line_total: string
   license_code: string | null
-  /** Paid, and this purchase still has downloads left. */
+  /** Paid, and this purchase is inside its download hours. */
   can_download: boolean
-  downloads_left: number
-  downloads_limit: number
-  /** Paid, but every download is used or the download days ended: buy it again for more. */
-  downloads_used_up: boolean
-  /** When this purchase's downloads end; null before its first download. */
+  /** When this purchase's download hours end; null for an order that gives no downloads. */
   downloads_expire_at: string | null
-  /** Paid, but the download days ended (downloads_used_up is also true). */
+  /** Paid, but the download hours ended: buy it again to download again. */
   downloads_expired: boolean
-  /** Days the downloads last from the first download (0 = no time limit). */
-  download_window_days: number
+  /** Hours a purchase downloads for, counted from its payment. */
+  download_access_hours: number
   files: OrderItemDownloadFile[]
   created_at: string
   updated_at: string

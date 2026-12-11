@@ -15,8 +15,9 @@ from django.core.mail import EmailMessage
 from config.celery_utils import enqueue_after_commit
 from config.mail import frontend_base_url, render_text_email, safe_email_text
 from mail_log.services import MailLogService
+from orders.entitlements import download_access_hours, download_window_ends_at
 from orders.invoice import build_invoice_pdf, invoice_pdf_filename
-from orders.models import Order
+from orders.models import Order, OrderItem
 from orders.services import OrderService
 
 logger = logging.getLogger("orders.notifications")
@@ -55,6 +56,15 @@ def deliver_payment_receipt(order: Order) -> None:
             f"{item.purchase_price} = {order.currency} {item.line_total}"
         )
     items_summary = "\n".join(item_lines) if item_lines else "- (no items)"
+    # Every line of one order starts its download hours at the payment, so they end together.
+    download_until = max(
+        (
+            download_window_ends_at(item)
+            for item in order.items.all()
+            if item.product_type != OrderItem.ProductType.CUSTOM_PROJECT
+        ),
+        default=None,
+    )
 
     base = frontend_base_url()
     order_link = f"{base}/dashboard/orders/{order.pk}"
@@ -69,6 +79,10 @@ def deliver_payment_receipt(order: Order) -> None:
             "total_amount": f"{order.currency} {order.total_amount}",
             "order_link": order_link,
             "downloads_link": downloads_link,
+            "download_hours": download_access_hours(),
+            "download_until": (
+                download_until.strftime("%d %b %Y, %H:%M UTC") if download_until else ""
+            ),
         },
     )
 

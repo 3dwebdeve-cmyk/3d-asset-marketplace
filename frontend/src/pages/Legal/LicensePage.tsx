@@ -55,9 +55,9 @@ export function LicensePage() {
             <ul>
               <li>The license never expires, applies worldwide, and is not exclusive: others may license the same item.</li>
               <li>
-                Downloads are limited: each purchase can be downloaded a set number of times within a set
-                number of days of its first download. When they end, your license to the files you
-                already downloaded does not: you only need to buy again to download again.
+                Downloads are limited in time: each purchase can be downloaded for a set number of hours
+                after payment. When they end, your license to the files you already downloaded does
+                not: you only need to buy again to download again.
               </li>
               <li>It covers the license type shown on the item&apos;s page when you got it, and the packages you bought.</li>
               <li>The licensee is the person or company named on the order. Staff of a company that buys an item may use it in that company&apos;s work.</li>

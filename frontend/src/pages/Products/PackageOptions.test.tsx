@@ -81,7 +81,7 @@ function cart(items: CartItem[] = []): Cart {
 }
 
 function entitlement(kinds: DownloadEntitlement['package_kinds']): DownloadEntitlement {
-  return { product_type: 'product', product_id: PRODUCT_ID, title: 'Oak Chair', slug: 'oak-chair', package_kinds: kinds, has_downloads_left: kinds.length > 0, files: [] }
+  return { product_type: 'product', product_id: PRODUCT_ID, title: 'Oak Chair', slug: 'oak-chair', package_kinds: kinds, can_download: kinds.length > 0, files: [] }
 }
 
 function signIn() {
@@ -377,7 +377,7 @@ describe('PackageOptions', () => {
         files: PACKAGES.map((item, index) => ({
           id: item.kind, package_kind: item.kind, package_label: item.label,
           file_name: `${item.kind}.zip`, file_format: 'ZIP', file_size: item.file_size,
-          version: '1', download_url: '/download', downloads_left: index === 0 ? 4 : 1,
+          version: '1', download_url: '/download', can_download: index !== 2,
           downloads_expire_at: index === 0 ? '2026-12-11T18:24:00Z' : null,
         })),
       },
@@ -387,10 +387,12 @@ describe('PackageOptions', () => {
     expect(await screen.findByText('You own every package of this model.')).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Download' })).toHaveLength(3)
     const rows = screen.getAllByRole('listitem')
-    expect(within(rows[0]).getByText('4 downloads left')).toBeInTheDocument()
+    expect(within(rows[0]).getByText('Download as often as you need')).toBeInTheDocument()
     expect(within(rows[0]).getByText(/^Until /)).toHaveAttribute('datetime', '2026-12-11T18:24:00Z')
-    expect(within(rows[1]).getByText('1 download left')).toBeInTheDocument()
+    expect(within(rows[1]).getByText('Download as often as you need')).toBeInTheDocument()
     expect(within(rows[1]).queryByText(/^Until /)).toBeNull()
+    // A file whose download hours ended shows no note.
+    expect(within(rows[2]).queryByText('Download as often as you need')).toBeNull()
     expect(screen.queryByText('All variations')).not.toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Buy now' })).not.toBeInTheDocument()
