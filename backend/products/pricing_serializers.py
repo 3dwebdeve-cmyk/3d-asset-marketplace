@@ -9,6 +9,7 @@ from rest_framework import serializers
 
 from products.models import Product
 from products.packages import is_single_zip
+from products.sales_serializers import AwareDateTimeField
 from products.pricing import (
     MAX_MODELS_PER_ACTION,
     PricingInput,
@@ -30,6 +31,8 @@ class PricingRowSerializer(serializers.ModelSerializer):
     single_zip = serializers.SerializerMethodField()
     # The scheduled or running sale the model is in, else null (products.sales).
     sale = serializers.SerializerMethodField()
+    # Made free by an administrator (products.free_switch): free now, or from free_from.
+    made_free = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -53,6 +56,8 @@ class PricingRowSerializer(serializers.ModelSerializer):
             "packages",
             "single_zip",
             "sale",
+            "free_from",
+            "made_free",
             "import_batch_id",
             "created_at",
         )
@@ -85,6 +90,10 @@ class PricingRowSerializer(serializers.ModelSerializer):
             return None
         return {"id": str(sale.pk), "name": sale.name, "percent": sale.percent, "status": sale.status(now)}
 
+    def get_made_free(self, obj: Product) -> bool:
+        """Free now (False while only scheduled: see free_from)."""
+        return obj.is_made_free(self.context.get("now"))
+
     def get_single_zip(self, obj: Product) -> bool:
         return is_single_zip(obj.files.all())
 
@@ -98,6 +107,8 @@ class PricingListQuerySerializer(serializers.Serializer):
     ordering = serializers.CharField(required=False, allow_blank=True, max_length=32)
     # The section: models with variations, or single-zip models (Whole File is their only zip).
     kind = serializers.ChoiceField(choices=("variations", "single_zip"), required=False)
+    # Only the models made free (now or scheduled).
+    made_free = serializers.BooleanField(required=False, default=False)
 
 
 class PricingCalculateSerializer(serializers.Serializer):
@@ -135,6 +146,21 @@ class PricingHoursSerializer(serializers.Serializer):
         if len(set(ids)) != len(ids):
             raise serializers.ValidationError("Each model may appear once.")
         return items
+
+
+class PricingMakeFreeSerializer(serializers.Serializer):
+    """Make live paid models free: now (no free_from) or from a later time with its zone."""
+
+    product_ids = serializers.ListField(
+        child=serializers.UUIDField(), allow_empty=False, max_length=MAX_MODELS_PER_ACTION
+    )
+    free_from = AwareDateTimeField(required=False, allow_null=True)
+
+
+class PricingMakePaidSerializer(serializers.Serializer):
+    product_ids = serializers.ListField(
+        child=serializers.UUIDField(), allow_empty=False, max_length=MAX_MODELS_PER_ACTION
+    )
 
 
 class PricingLiveEditSerializer(serializers.Serializer):

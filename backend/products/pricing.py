@@ -96,6 +96,7 @@ def list_models(
     import_batch_id: str | None = None,
     ordering: str | None = None,
     kind: str | None = None,
+    made_free: bool = False,
 ) -> QuerySet[Product]:
     """Models on the Pricing page. Waiting: paid models that passed QA. Live: paid models on
     the store (free models never have a price). ``kind`` keeps one section: single-zip models
@@ -112,6 +113,8 @@ def list_models(
     else:
         raise ProductError("Tab must be 'waiting' or 'live'.", field="tab")
     queryset = queryset.filter(free_upload=False)
+    if made_free:
+        queryset = queryset.filter(free_from__isnull=False)
 
     if kind is not None:
         if kind not in KINDS:

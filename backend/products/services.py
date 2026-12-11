@@ -5,7 +5,19 @@ from decimal import Decimal
 from uuid import UUID
 
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef, Prefetch, Q, QuerySet
+from django.db.models import (
+    Case,
+    Count,
+    DecimalField,
+    Exists,
+    F,
+    OuterRef,
+    Prefetch,
+    Q,
+    QuerySet,
+    Value,
+    When,
+)
 from django.utils import timezone
 
 from categories.models import Category
@@ -209,7 +221,18 @@ class ProductService(ProductMediaService):
         if game_ready is not None:
             queryset = queryset.filter(game_ready=game_ready)
 
-        return queryset.order_by(cls._resolve_ordering(ordering))
+        order = cls._resolve_ordering(ordering)
+        if order.lstrip("-") == "price":
+            # A model made free sorts as free (its stored price stays for when it is paid again).
+            queryset = queryset.annotate(
+                list_price=Case(
+                    When(free_from__lte=timezone.now(), then=Value(Decimal("0.00"))),
+                    default=F("price"),
+                    output_field=DecimalField(max_digits=10, decimal_places=2),
+                )
+            )
+            order = order.replace("price", "list_price")
+        return queryset.order_by(order)
 
     @classmethod
     def list_admin(

@@ -2,7 +2,8 @@ import logging
 from urllib.parse import quote
 from uuid import UUID
 
-from django.http import HttpResponse, HttpResponseRedirect
+from django.db.models import F
+from django.http import FileResponse, HttpResponse, HttpResponseRedirect
 
 from rest_framework import status
 from rest_framework.exceptions import NotFound, ValidationError
@@ -25,7 +26,12 @@ from accounts.throttles import (
     DownloadRateThrottle,
 )
 from config.api_helpers import domain_error_response, parse_uuid
-from config.media import is_free_model_path, media_relative_path
+from config.media import (
+    PrivateFileNotFound,
+    is_free_model_path,
+    media_relative_path,
+    resolve_private_download,
+)
 from config.storages import build_public_media_url
 from config.http_cache import PublicCatalogCacheMixin
 from plugins.ingest_adapter import add_other_rows, import_plugin_items, split_by_product_type
@@ -33,7 +39,7 @@ from products.catalog_import import CatalogImportService
 from products.file_check import check_product_files, summarize
 from products.import_reasons import describe_reason
 from products.models import Product
-from products.packages import PACKAGE_KINDS, PACKAGE_ORDER
+from products.packages import PACKAGE_KINDS, PACKAGE_ORDER, sold_package_rows
 from products.pagination import ProductPagination
 from products.purge import purge_archived_product
 from products.serializers import (
@@ -164,9 +170,11 @@ class ProductFreeDownloadView(APIView):
     ``package`` picks the package; without it, the first kind in PACKAGE_ORDER the model has.
     An unknown or missing kind is 404. Redirects to the public free-models/ object.
 
-    Only a model uploaded as free (its zips under free-models/) is served, and only a package
-    whose own price is 0. A price of 0 alone never makes a model free: a paid model shows 0
-    while it waits for its prices. A zip in the private bucket is never handed out here.
+    Served: a model uploaded as free (its zips under free-models/), only a package whose own
+    price is 0; and a paid model an administrator made free (products.free_switch), whose sold
+    package gets a short-lived signed link to the private bucket (streamed locally without R2).
+    A price of 0 alone never makes a model free: a paid model shows 0 while it waits for its
+    prices. Any other zip in the private bucket is never handed out here.
     """
 
     permission_classes = [AllowAny]
@@ -177,6 +185,8 @@ class ProductFreeDownloadView(APIView):
             product = ProductService.get_public_by_slug(slug)
         except ProductError as exc:
             raise NotFound(exc.message) from exc
+        if product.is_made_free() and ProductService.upload_kind(product) != UPLOAD_KIND_FREE:
+            return self._made_free(product, request.query_params.get("package"))
         if not product.is_free or ProductService.upload_kind(product) != UPLOAD_KIND_FREE:
             raise NotFound("This model is not a free download.")
         packages = {
@@ -196,6 +206,33 @@ class ProductFreeDownloadView(APIView):
         return HttpResponseRedirect(
             build_public_media_url(media_relative_path(package.storage_path))
         )
+
+    @staticmethod
+    def _made_free(product: Product, wanted: str | None) -> HttpResponse:
+        """A made-free model's sold zip: a signed private link (or the local file)."""
+        packages = {
+            row.package_kind: row
+            for row in sold_package_rows(product.files.all())
+            if row.price is not None
+        }
+        if wanted is None:
+            wanted = next((kind for kind in PACKAGE_ORDER if kind in packages), None)
+        package = packages.get(wanted) if wanted else None
+        if package is None:
+            raise NotFound("This model has no such package.")
+        try:
+            result = resolve_private_download(package.storage_path, file_name=package.file_name)
+        except PrivateFileNotFound as exc:
+            raise NotFound("File not found.") from exc
+        # total_downloads counts links issued, as for a purchase.
+        Product.objects.filter(pk=product.pk).update(total_downloads=F("total_downloads") + 1)
+        logger.info("made_free_download product_id=%s package=%s", product.pk, package.package_kind)
+        if isinstance(result, FileResponse):
+            return result
+        response = HttpResponseRedirect(result["download_url"])
+        # A signed link must not be cached or reused past its few minutes.
+        response["Cache-Control"] = "no-store"
+        return response
 
 
 class AdminProductCountsView(APIView):

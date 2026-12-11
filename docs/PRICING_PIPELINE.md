@@ -208,6 +208,32 @@ with the same kinds in both. Asks for the authenticator code (step-up), like pub
 Returns `id`, `batch_id` and `changed` (`kind`, `label`, `old_price`, `price`, `sale_price`).
 Audit entry `pricing_live_edit`.
 
+### Made free: `POST pricing/make-free/` and `POST pricing/make-paid/`
+
+An administrator can make a live paid model free; it stays free until made paid again
+(`products/free_switch.py`). Both ask for the authenticator code (step-up).
+
+- `make-free` body: `product_ids` (at most 200) and optional `free_from` (an ISO time with its
+  zone; none, or within 5 minutes of now, means now; otherwise a later time up to a year ahead).
+  Only `published` paid models with a price; a model already free is refused, a scheduled one gets
+  the new time. All or nothing: one refused model refuses the request, naming it.
+- It sets `Product.free_from`. From that time `Product.is_free` is true: the store, the cards, the
+  SEO price and price sorting treat the model as free (0), the cart refuses it, and
+  `GET /api/v1/products/<slug>/free-download/` hands out its sold zip with a short signed link to
+  the private bucket (streamed locally without R2), with no sign-in. The download rate limit
+  applies; `total_downloads` counts each link. The zip is never copied to `free-models/`.
+- Its package prices stay stored. The model leaves its open sale at once and cannot join a sale
+  while `free_from` is set.
+- `make-paid` body: `product_ids`. Clears `free_from` (a scheduled date is cancelled); the stored
+  prices apply again at once. It does not go back into a sale.
+- Price history: one model-level row per model, source `made_free` (old price -> 0,
+  `takes_effect_at` for a later start) or `made_paid` (0 -> price, or price -> price when only
+  scheduled). Audit entries `pricing_make_free` and `pricing_make_paid`.
+- People who bought the model keep their purchases as they are.
+- Pricing page, Live models tab: **Make free** (Now, or a date and time in IST; type FREE to
+  confirm), a "Free since" / "Free from" badge, **Make paid again** / **Cancel free date**, and a
+  **Made free only** filter (`?made_free=true`).
+
 
 ## Part 3: screens
 
