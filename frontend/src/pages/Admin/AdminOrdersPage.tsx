@@ -20,7 +20,7 @@ import { ErrorState } from '../../components/ui/ErrorState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
 import { Pagination } from '../../components/ui/Pagination'
-import { Spinner } from '../../components/ui/Spinner'
+import { TableSkeleton } from '../../components/ui/Skeleton'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { toast } from '../../lib/toast'
@@ -424,7 +424,7 @@ export function AdminOrdersPage() {
         </div>
 
         {ordersQuery.isLoading ? (
-          <Spinner label="Loading orders..." />
+          <TableSkeleton label="Loading orders..." />
         ) : ordersQuery.isError ? (
           <ErrorState
             title="Could not load orders"

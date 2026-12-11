@@ -13,7 +13,7 @@ import { ErrorState } from '../../components/ui/ErrorState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
 import { Pagination } from '../../components/ui/Pagination'
-import { Spinner } from '../../components/ui/Spinner'
+import { TableSkeleton } from '../../components/ui/Skeleton'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { toast } from '../../lib/toast'
@@ -153,7 +153,7 @@ export function AdminPluginCategoriesPage() {
           </select>
         </div>
 
-        {categoriesQuery.isLoading ? <Spinner label="Loading plugin categories..." /> :
+        {categoriesQuery.isLoading ? <TableSkeleton label="Loading plugin categories..." /> :
           categoriesQuery.isError ? (
             <ErrorState
               title="Could not load plugin categories"

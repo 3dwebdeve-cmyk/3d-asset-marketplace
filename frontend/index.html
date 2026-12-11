@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="google-site-verification" content="pXv2k3zAEugFzMhWr3Fy6fBQy2gy5RW_OJBoLr_4Yco" />
   <link rel="stylesheet" href="/src/styles/preloader.css" />
-  <link rel="preload" href="/images/assethive-preloader.webp" as="image" media="(prefers-reduced-motion: no-preference)" />
+  <link rel="stylesheet" href="/src/styles/skeleton.css" />
   <!-- Use PNG favicons for browsers and search engines; keep these URLs stable. -->
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
@@ -65,13 +65,31 @@
       </nav>
       </div>
     </main>
-    <section class="site-preloader" role="status" aria-label="Loading AssetHive3D" aria-live="polite" aria-busy="true">
-      <div class="site-preloader__stage" aria-hidden="true">
-        <img src="/images/assethive-preloader-still.webp" alt="" width="500" height="500" />
+    <!-- The page's shape while the app's code loads (styles/skeleton.css, components/ui/Skeleton.tsx);
+         the app's first screen replaces it. The Worker leaves it out of pages it renders in full. -->
+    <section class="site-preloader ui-skeleton-page" role="status" aria-label="Loading AssetHive3D" aria-live="polite" aria-busy="true">
+      <div aria-hidden="true">
+        <div class="ui-skeleton-header">
+          <div class="ui-skeleton ui-skeleton-header__logo"></div>
+          <div class="ui-skeleton-header__nav"><div class="ui-skeleton ui-skeleton--line"></div><div class="ui-skeleton ui-skeleton--line"></div><div class="ui-skeleton ui-skeleton--line"></div><div class="ui-skeleton ui-skeleton--line"></div></div>
+          <div class="ui-skeleton ui-skeleton-header__search"></div>
+          <div class="ui-skeleton ui-skeleton-header__icon"></div>
+          <div class="ui-skeleton ui-skeleton-header__icon"></div>
+        </div>
+        <div class="ui-skeleton-page__body">
+          <div class="ui-skeleton-page__intro"><div class="ui-skeleton ui-skeleton--line ui-skeleton--title" style="width:45%"></div><div class="ui-skeleton ui-skeleton--line" style="width:70%"></div></div>
+          <div class="ui-skeleton-grid"><div class="ui-skeleton-frame__shapes">
+          <div class="ui-skeleton-card"><div class="ui-skeleton ui-skeleton-card__media"></div><div class="ui-skeleton ui-skeleton--line" style="width:80%"></div><div class="ui-skeleton ui-skeleton--line" style="width:35%"></div></div>
+          <div class="ui-skeleton-card"><div class="ui-skeleton ui-skeleton-card__media"></div><div class="ui-skeleton ui-skeleton--line" style="width:80%"></div><div class="ui-skeleton ui-skeleton--line" style="width:35%"></div></div>
+          <div class="ui-skeleton-card"><div class="ui-skeleton ui-skeleton-card__media"></div><div class="ui-skeleton ui-skeleton--line" style="width:80%"></div><div class="ui-skeleton ui-skeleton--line" style="width:35%"></div></div>
+          <div class="ui-skeleton-card"><div class="ui-skeleton ui-skeleton-card__media"></div><div class="ui-skeleton ui-skeleton--line" style="width:80%"></div><div class="ui-skeleton ui-skeleton--line" style="width:35%"></div></div>
+          <div class="ui-skeleton-card"><div class="ui-skeleton ui-skeleton-card__media"></div><div class="ui-skeleton ui-skeleton--line" style="width:80%"></div><div class="ui-skeleton ui-skeleton--line" style="width:35%"></div></div>
+          <div class="ui-skeleton-card"><div class="ui-skeleton ui-skeleton-card__media"></div><div class="ui-skeleton ui-skeleton--line" style="width:80%"></div><div class="ui-skeleton ui-skeleton--line" style="width:35%"></div></div>
+          <div class="ui-skeleton-card"><div class="ui-skeleton ui-skeleton-card__media"></div><div class="ui-skeleton ui-skeleton--line" style="width:80%"></div><div class="ui-skeleton ui-skeleton--line" style="width:35%"></div></div>
+          <div class="ui-skeleton-card"><div class="ui-skeleton ui-skeleton-card__media"></div><div class="ui-skeleton ui-skeleton--line" style="width:80%"></div><div class="ui-skeleton ui-skeleton--line" style="width:35%"></div></div>
+          </div></div>
+        </div>
       </div>
-      <h2 class="site-preloader__title">AssetHive<span>3D</span></h2>
-      <p class="site-preloader__label">Preparing your creative space</p>
-      <div class="site-preloader__track" aria-hidden="true"></div>
     </section>
   </div>
   <script type="module" src="/src/main.tsx"></script>

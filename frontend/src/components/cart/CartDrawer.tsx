@@ -5,7 +5,7 @@ import { useCheckout } from '../../hooks/useCheckout'
 import { useCartUiStore } from '../../store/cartUiStore'
 import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
-import { Spinner } from '../ui/Spinner'
+import { ListSkeleton } from '../ui/Skeleton'
 import { CartLineItem } from './CartLineItem'
 import { WithdrawalWaiverNotice } from '../commerce/WithdrawalWaiver'
 import { formatMoney } from '../../lib/format'
@@ -66,7 +66,7 @@ export function CartDrawer() {
 
         <div className="cart-drawer__body">
           {isLoading ? (
-            <Spinner label="Loading your cart..." />
+            <ListSkeleton label="Loading your cart..." rows={3} />
           ) : isError ? (
             <ErrorState
               title="Could not load cart"

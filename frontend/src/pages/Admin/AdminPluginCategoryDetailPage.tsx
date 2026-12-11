@@ -13,7 +13,7 @@ import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
-import { Spinner } from '../../components/ui/Spinner'
+import { FormSkeleton } from '../../components/ui/Skeleton'
 import { getApiErrorMessage, isHttpNotFound } from '../../lib/apiError'
 import { toast } from '../../lib/toast'
 import type { PluginCategoryUpdatePayload } from '../../types/plugin'
@@ -123,7 +123,7 @@ export function AdminPluginCategoryDetailPage() {
             Back to plugin categories
           </Link>
         </div>
-        {categoryQuery.isLoading ? <Spinner label="Loading plugin category..." /> :
+        {categoryQuery.isLoading ? <FormSkeleton label="Loading plugin category..." /> :
           categoryQuery.isError ? (
             <ErrorState
               title="Could not load plugin category"
@@ -170,7 +170,7 @@ export function AdminPluginCategoryDetailPage() {
               </div>
             </form>
           ) : categoryQuery.isFetching ? (
-            <Spinner label="Loading plugin category..." />
+            <FormSkeleton label="Loading plugin category..." />
           ) : null}
       </section>
     </main>

@@ -8,7 +8,7 @@ import { AdminIcon, type AdminIconName } from '../../components/admin/AdminIcon'
 import { AdminPageShell } from '../../components/admin/AdminPageShell'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
-import { Spinner } from '../../components/ui/Spinner'
+import { StatsSkeleton } from '../../components/ui/Skeleton'
 import { formatMoney } from '../../lib/format'
 import { useAuthStore } from '../../store/authStore'
 import '../../styles/admin-dashboard.css'
@@ -81,7 +81,7 @@ export function AdminDashboardPage() {
         </Link>
       ) : null}
       {statsQuery.isLoading ? (
-        <Spinner label="Loading dashboard stats..." />
+        <StatsSkeleton label="Loading dashboard stats..." />
       ) : statsQuery.isError ? (
         <ErrorState
           title="Could not load dashboard stats"

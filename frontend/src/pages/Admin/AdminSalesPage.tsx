@@ -6,7 +6,7 @@ import { listSales } from '../../api/salesApi'
 import { AdminIcon } from '../../components/admin/AdminIcon'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
-import { Spinner } from '../../components/ui/Spinner'
+import { TableSkeleton } from '../../components/ui/Skeleton'
 import { formatIst } from '../../lib/saleTime'
 import type { SaleSkipped } from '../../types/sales'
 import { SaleCreatePanel } from './SaleCreatePanel'
@@ -72,7 +72,7 @@ export function AdminSalesPage() {
               <Button type="button" onClick={() => show({ new: '1' })}>New sale</Button>
             </div>
             <div className="admin-table-wrap">
-              {salesQuery.isLoading ? <Spinner label="Loading sales..." /> : salesQuery.isError ? (
+              {salesQuery.isLoading ? <TableSkeleton label="Loading sales..." rows={4} /> : salesQuery.isError ? (
                 <ErrorState
                   title="Could not load the sales"
                   error={salesQuery.error}

@@ -18,7 +18,7 @@ import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
-import { Spinner } from '../../components/ui/Spinner'
+import { TableSkeleton } from '../../components/ui/Skeleton'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { toast } from '../../lib/toast'
@@ -498,7 +498,7 @@ export function AdminPricingPage() {
             ) : null}
 
             <div className="admin-pricing__list">
-              {modelsQuery.isLoading ? <Spinner label="Loading models..." /> : modelsQuery.isError ? (
+              {modelsQuery.isLoading ? <TableSkeleton label="Loading models..." /> : modelsQuery.isError ? (
                 <ErrorState
                   title="Could not load models"
                   error={modelsQuery.error}
