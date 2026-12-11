@@ -140,8 +140,8 @@ describe('Cloudflare API proxy', () => {
     }
     const rule = (pattern: string) => readRules().find((r) => r.pattern === pattern)
 
-    it('keeps fingerprinted build files and fonts for a year, unchanged', () => {
-      for (const pattern of ['/assets/*', '/fonts/*']) {
+    it('keeps fingerprinted build files, fonts and the Draco decoder for a year, unchanged', () => {
+      for (const pattern of ['/assets/*', '/fonts/*', '/draco/*']) {
         expect(rule(pattern)?.headers['Cache-Control']).toBe('public, max-age=31536000, immutable')
       }
     })
@@ -211,6 +211,15 @@ describe('Cloudflare API proxy', () => {
       .find((directive) => directive.trim().startsWith('connect-src'))
 
     expect(connectSrc).toContain('https://media.assethive3d.com')
+  })
+
+  it("lets the 3D viewer run the site's own Draco decoder, not Google's copy", () => {
+    // The decoder (scripts/dracoDecoder.ts) compiles WebAssembly inside a blob: worker.
+    const directives = SECURITY_HEADERS['Content-Security-Policy'].split(';').map((part) => part.trim())
+    const directive = (name: string) => directives.find((part) => part.startsWith(`${name} `)) ?? ''
+    expect(directive('script-src')).toContain("'wasm-unsafe-eval'")
+    expect(directive('worker-src')).toContain('blob:')
+    expect(SECURITY_HEADERS['Content-Security-Policy']).not.toContain('www.gstatic.com')
   })
 
   it('forwards API paths and query strings to the configured backend', async () => {
