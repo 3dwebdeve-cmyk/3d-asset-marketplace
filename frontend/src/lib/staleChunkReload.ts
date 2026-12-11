@@ -26,6 +26,8 @@ export interface ReloadDeps {
   storage: Pick<Storage, 'getItem' | 'setItem'>
   reload: () => void
   now: () => number
+  /** False while the browser is offline: the file did not fail because of a deploy then. */
+  online?: () => boolean
 }
 
 /** Builds the handler; the browser pieces are swapped out in tests. */
@@ -35,7 +37,10 @@ export function createStaleChunkHandler(deps: () => ReloadDeps) {
   return (error: unknown): boolean => {
     if (!isStaleChunkError(error)) return false
     if (reloading) return true
-    const { storage, reload, now } = deps()
+    const { storage, reload, now, online } = deps()
+    // Offline, a reload only swaps the page for the browser's own offline screen. The error is
+    // shown instead, and the page tries again by itself when the connection is back (ErrorState).
+    if (online && !online()) return false
     try {
       const last = Number(storage.getItem(LAST_RELOAD_KEY) ?? 0)
       if (now() - last < RETRY_WINDOW_MS) return false
@@ -54,4 +59,5 @@ export const reloadForStaleChunk = createStaleChunkHandler(() => ({
   storage: window.sessionStorage,
   reload: () => window.location.reload(),
   now: () => Date.now(),
+  online: () => navigator.onLine !== false,
 }))

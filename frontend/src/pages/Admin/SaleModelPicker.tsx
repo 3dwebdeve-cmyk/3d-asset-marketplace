@@ -6,7 +6,7 @@ import { listPricingBatches, listPricingModels } from '../../api/pricingApi'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
-import { Spinner } from '../../components/ui/Spinner'
+import { TableSkeleton } from '../../components/ui/Skeleton'
 import { Button } from '../../components/ui/Button'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { MAX_MODELS_PER_ACTION, type PricingRow } from '../../types/pricing'
@@ -172,7 +172,7 @@ export function SaleModelPicker({
       {limitError ? <p className="admin-pricing__row-error" role="alert">{limitError}</p> : null}
 
       <div className="admin-table-wrap">
-        {modelsQuery.isLoading ? <Spinner label="Loading models..." /> : modelsQuery.isError ? (
+        {modelsQuery.isLoading ? <TableSkeleton label="Loading models..." rows={6} /> : modelsQuery.isError ? (
           <ErrorState
             title="Could not load models"
             error={modelsQuery.error}

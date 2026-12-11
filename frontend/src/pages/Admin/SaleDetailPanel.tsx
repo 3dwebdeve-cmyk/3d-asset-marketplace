@@ -15,7 +15,7 @@ import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
-import { Spinner } from '../../components/ui/Spinner'
+import { DetailSkeleton } from '../../components/ui/Skeleton'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { formatIst, istInputToIso, isoToIstInput } from '../../lib/saleTime'
 import { toast } from '../../lib/toast'
@@ -220,7 +220,7 @@ export function SaleDetailPanel({
     onError: (failure) => setError(getApiErrorMessage(failure, 'Could not add the models.')),
   })
 
-  if (saleQuery.isLoading) return <Spinner label="Loading sale..." />
+  if (saleQuery.isLoading) return <DetailSkeleton label="Loading sale..." />
   if (saleQuery.isError || !saleQuery.data) {
     return (
       <ErrorState

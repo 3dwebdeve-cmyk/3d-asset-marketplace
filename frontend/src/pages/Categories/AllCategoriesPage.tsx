@@ -2,7 +2,7 @@ import { CATEGORIES_SEO } from '../../lib/seoPages'
 import { useMemo } from 'react'
 import { CategoryTile } from '../../components/CategoryTile'
 import { ErrorState } from '../../components/ui/ErrorState'
-import { Spinner } from '../../components/ui/Spinner'
+import { CardGridSkeleton } from '../../components/ui/Skeleton'
 import { useAllCategories } from '../../hooks/useAllCategories'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import { buildBreadcrumbJsonLd, buildItemListJsonLd } from '../../lib/seo'
@@ -59,7 +59,7 @@ export function AllCategoriesPage() {
         </p>
       </header>
       {categoriesQuery.isPending ? (
-        <Spinner label="Loading categories..." />
+        <CardGridSkeleton label="Loading categories..." count={8} />
       ) : categoriesQuery.isError ? (
         <ErrorState
           title="Could not load categories"

@@ -13,15 +13,41 @@ from django.core.files.storage import default_storage
 from PIL import Image
 
 
-def make_glb_bytes(triangles: int = 0) -> bytes:
-    """Minimal valid GLB whose single mesh draws ``triangles`` triangles."""
+def make_glb_bytes(triangles: int = 0, *, draco: bool = False) -> bytes:
+    """Minimal valid GLB whose single mesh draws ``triangles`` triangles.
+
+    With ``draco`` the mesh is stored as KHR_draco_mesh_compression stores it: the accessors
+    keep their counts but have no bufferView, and the geometry is one compressed block in the
+    binary chunk (stand-in bytes: the server never decodes it).
+    """
     document: dict = {"asset": {"version": "2.0"}}
-    if triangles:
+    binary = b""
+    if triangles and draco:
+        binary = b"\x00" * 64
+        document["extensionsUsed"] = ["KHR_draco_mesh_compression"]
+        document["extensionsRequired"] = ["KHR_draco_mesh_compression"]
+        document["buffers"] = [{"byteLength": len(binary)}]
+        document["bufferViews"] = [{"buffer": 0, "byteLength": len(binary)}]
+        document["accessors"] = [
+            {"count": triangles * 3, "componentType": 5125, "type": "SCALAR"},
+            {"count": triangles + 2, "componentType": 5126, "type": "VEC3"},
+        ]
+        document["meshes"] = [{"primitives": [{
+            "attributes": {"POSITION": 1},
+            "indices": 0,
+            "extensions": {
+                "KHR_draco_mesh_compression": {"bufferView": 0, "attributes": {"POSITION": 0}},
+            },
+        }]}]
+    elif triangles:
         document["accessors"] = [{"count": triangles * 3, "componentType": 5125, "type": "SCALAR"}]
         document["meshes"] = [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 0}]}]
     payload = json.dumps(document, separators=(",", ":")).encode()
     payload += b" " * (-len(payload) % 4)
-    return struct.pack("<4sIIII", b"glTF", 2, 20 + len(payload), len(payload), 0x4E4F534A) + payload
+    chunks = struct.pack("<II", len(payload), 0x4E4F534A) + payload
+    if binary:
+        chunks += struct.pack("<II", len(binary), 0x004E4942) + binary
+    return struct.pack("<4sII", b"glTF", 2, 12 + len(chunks)) + chunks
 
 
 _IMAGE_FORMATS = {".jpg": "JPEG", ".jpeg": "JPEG", ".png": "PNG", ".webp": "WEBP"}

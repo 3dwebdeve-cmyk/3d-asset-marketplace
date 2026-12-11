@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { getAdminPayment } from '../../api/paymentsApi'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
-import { Spinner } from '../../components/ui/Spinner'
+import { DetailSkeleton } from '../../components/ui/Skeleton'
 import { isHttpNotFound } from '../../lib/apiError'
 import {
   PAYMENT_STATUS_LABELS,
@@ -25,7 +25,7 @@ export function AdminPaymentDetailPage() {
   if (paymentQuery.isLoading) {
     return (
       <main className="dashboard-page">
-        <Spinner fullPage label="Loading payment..." />
+        <DetailSkeleton label="Loading payment..." />
       </main>
     )
   }

@@ -12,7 +12,7 @@ import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
-import { Spinner } from '../../components/ui/Spinner'
+import { TableSkeleton } from '../../components/ui/Skeleton'
 import { AdminIcon } from '../../components/admin/AdminIcon'
 import type { AdminCategory } from '../../types/category'
 import '../../styles/admin-categories.css'
@@ -282,7 +282,7 @@ export function AdminCategoriesPage() {
         </div>
 
         {categoriesQuery.isLoading ? (
-          <Spinner label="Loading categories..." />
+          <TableSkeleton label="Loading categories..." />
         ) : categoriesQuery.isError ? (
           <ErrorState
             title="Could not load categories"

@@ -515,7 +515,7 @@ function App() {
   const isReady = useSessionBootstrap()
 
   if (!isReady) {
-    return <Preloader label="Restoring your session..." />
+    return <Preloader label="Restoring your session..." withHeader />
   }
 
   return (

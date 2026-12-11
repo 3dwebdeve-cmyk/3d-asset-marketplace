@@ -65,7 +65,8 @@ export function explainError(error: unknown, reference?: string): ErrorExplanati
   const explain = (kind: ErrorKind, message = ERROR_MESSAGES[kind], ref = reference) =>
     ref ? { kind, message, reference: ref } : { kind, message }
 
-  if (isStaleChunkError(error)) return explain('updated')
+  // A page file also fails to load when the connection is gone: that is not a new version.
+  if (isStaleChunkError(error)) return explain(isOffline() ? 'offline' : 'updated')
 
   if (!isAxiosError(error)) {
     if (isOffline()) return explain('offline')

@@ -5,7 +5,7 @@ import { useCartUiStore } from '../../store/cartUiStore'
 import { useAuthUiStore, type AuthUiMode } from '../../store/authUiStore'
 import { ErrorBoundary } from '../ErrorBoundary'
 import { Button } from '../ui/Button'
-import { Spinner } from '../ui/Spinner'
+import { FormSkeleton } from '../ui/Skeleton'
 import { loadAuthPanels, loadedAuthPanels } from './loadAuthPanels'
 
 function focusFirstField(dialog: HTMLElement | null) {
@@ -115,7 +115,7 @@ export function AuthModal() {
         <Suspense
           fallback={
             <div className="auth-modal__status">
-              <Spinner label="Loading sign in" />
+              <FormSkeleton label="Loading sign in" fields={2} />
             </div>
           }
         >

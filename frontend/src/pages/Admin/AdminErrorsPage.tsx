@@ -5,7 +5,7 @@ import { findSiteErrorsByReference, getSiteError, listSiteErrors, setSiteErrorSt
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { ErrorState } from '../../components/ui/ErrorState'
-import { Spinner } from '../../components/ui/Spinner'
+import { LinesSkeleton, TableSkeleton } from '../../components/ui/Skeleton'
 import { formatLocaleDateTime } from '../../lib/format'
 import '../../styles/admin-monitoring.css'
 
@@ -74,7 +74,7 @@ export function AdminErrorsPage() {
           <p className="home-page__subtitle" role="status">Errors filed under {reference}, open or fixed.</p>
         ) : null}
 
-        {errorsQuery.isLoading ? <Spinner label="Loading errors..." /> : null}
+        {errorsQuery.isLoading ? <TableSkeleton label="Loading errors..." rows={6} /> : null}
         {errorsQuery.isError ? (
           <ErrorState title="Could not load errors" error={errorsQuery.error}
             onRetry={() => void errorsQuery.refetch()} />
@@ -123,7 +123,7 @@ export function AdminErrorsPage() {
 
         {openId !== null ? (
           <section className="admin-monitoring__detail" aria-label="Error details">
-            {detailQuery.isLoading ? <Spinner label="Loading details..." /> : null}
+            {detailQuery.isLoading ? <LinesSkeleton label="Loading details..." lines={6} /> : null}
             {detailQuery.data ? <pre>{detailQuery.data.sample || 'No technical details were recorded.'}</pre> : null}
           </section>
         ) : null}

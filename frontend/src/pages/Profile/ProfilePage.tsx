@@ -7,7 +7,7 @@ import { getProfile } from '../../api/authApi'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
-import { Spinner } from '../../components/ui/Spinner'
+import { FormSkeleton } from '../../components/ui/Skeleton'
 import { useChangePasswordForm } from '../Dashboard/useChangePasswordForm'
 import { AccountDataSection } from './AccountDataSection'
 import { AVATAR_ALLOWED_EXTENSIONS, AVATAR_MAX_BYTES } from './avatarRules'
@@ -87,7 +87,7 @@ export function ProfilePage() {
       </h1>
 
       {profileQuery.isLoading ? (
-        <Spinner label="Loading your profile..." />
+        <FormSkeleton label="Loading your profile..." fields={4} />
       ) : profileQuery.isError ? (
         <ErrorState
           title="Could not load your profile"

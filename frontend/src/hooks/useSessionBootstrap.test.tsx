@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { AxiosError, type AxiosResponse } from 'axios'
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getCurrentUser, refreshAccessToken } from '../api/authApi'
 import { toast } from '../lib/toast'
@@ -127,6 +127,69 @@ describe('useSessionBootstrap', () => {
 
     await waitFor(() => expect(result.current).toBe(true))
     expect(useAuthStore.getState().sessionHint).toBe(false)
+  })
+
+  describe('when the refresh limit answers 429', () => {
+    function rateLimited(retryAfter?: string) {
+      return new AxiosError('Too Many Requests', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 429,
+        headers: retryAfter ? { 'retry-after': retryAfter } : {},
+      } as AxiosResponse)
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('waits as long as Retry-After asks, then restores the session', async () => {
+      mockedRefreshAccessToken
+        .mockRejectedValueOnce(rateLimited('2'))
+        .mockResolvedValueOnce({ access: 'after-limit' })
+      mockedGetCurrentUser.mockResolvedValue(testUser)
+
+      const { result } = renderHook(() => useSessionBootstrap(), { wrapper: createWrapper() })
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(1999) })
+      expect(mockedRefreshAccessToken).toHaveBeenCalledTimes(1)
+      await act(async () => { await vi.advanceTimersByTimeAsync(1) })
+      expect(mockedRefreshAccessToken).toHaveBeenCalledTimes(2)
+      await act(async () => { await vi.advanceTimersByTimeAsync(100) })
+      expect(result.current).toBe(true)
+      // A rate-limited refresh is not a signed-out visitor (the e2e admin was sent to the login page).
+      expect(useAuthStore.getState().accessToken).toBe('after-limit')
+      expect(useAuthStore.getState().isAuthenticated).toBe(true)
+    })
+
+    it('waits 5 seconds when the browser cannot read Retry-After (API on another address)', async () => {
+      mockedRefreshAccessToken
+        .mockRejectedValueOnce(rateLimited())
+        .mockResolvedValueOnce({ access: 'after-limit' })
+      mockedGetCurrentUser.mockResolvedValue(testUser)
+
+      renderHook(() => useSessionBootstrap(), { wrapper: createWrapper() })
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(4999) })
+      expect(mockedRefreshAccessToken).toHaveBeenCalledTimes(1)
+      await act(async () => { await vi.advanceTimersByTimeAsync(1) })
+      expect(mockedRefreshAccessToken).toHaveBeenCalledTimes(2)
+    })
+
+    it('keeps the hint when the limit lasts, so the next page tries again', async () => {
+      mockedRefreshAccessToken.mockRejectedValue(rateLimited('600'))
+
+      const { result } = renderHook(() => useSessionBootstrap(), { wrapper: createWrapper() })
+
+      // Each wait is cut to 15 seconds; three waits, then the page stops asking.
+      await act(async () => { await vi.advanceTimersByTimeAsync(3 * 15_000 + 100) })
+      expect(mockedRefreshAccessToken).toHaveBeenCalledTimes(4)
+      expect(result.current).toBe(true)
+      expect(useAuthStore.getState().isAuthenticated).toBe(false)
+      expect(useAuthStore.getState().sessionHint).toBe(true)
+    })
   })
 
   it('retries once when a parallel rotation already consumed the refresh cookie', async () => {

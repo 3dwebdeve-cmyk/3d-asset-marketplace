@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { endAdminSession, getAdminSessions, signOutOtherAdminSessions } from '../../api/authApi'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
-import { Spinner } from '../../components/ui/Spinner'
+import { TableSkeleton } from '../../components/ui/Skeleton'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { browserLabel } from '../../lib/browserLabel'
 import { formatDateTime } from '../../lib/format'
@@ -73,7 +73,7 @@ export function AdminSessionsSection() {
         </Button>
       </div>
 
-      {sessionsQuery.isLoading ? <Spinner label="Loading signed-in browsers..." /> : null}
+      {sessionsQuery.isLoading ? <TableSkeleton label="Loading signed-in browsers..." rows={3} columns={4} /> : null}
       {sessionsQuery.isError ? (
         <ErrorState
           title="Could not load signed-in browsers"

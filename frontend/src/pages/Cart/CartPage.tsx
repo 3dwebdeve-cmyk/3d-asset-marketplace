@@ -6,7 +6,7 @@ import { useCart } from '../../hooks/useCart'
 import { useCheckout } from '../../hooks/useCheckout'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
-import { Spinner } from '../../components/ui/Spinner'
+import { ListSkeleton } from '../../components/ui/Skeleton'
 import { CartLineItem } from '../../components/cart/CartLineItem'
 import { WithdrawalWaiverNotice } from '../../components/commerce/WithdrawalWaiver'
 import { formatMoney } from '../../lib/format'
@@ -93,7 +93,7 @@ export function CartPage() {
         ) : null}
 
         {isLoading ? (
-          <Spinner label="Loading your cart..." />
+          <ListSkeleton label="Loading your cart..." rows={3} />
         ) : isError ? (
           <ErrorState
             title="Could not load your cart"

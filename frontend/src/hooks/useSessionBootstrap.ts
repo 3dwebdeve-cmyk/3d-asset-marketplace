@@ -19,13 +19,52 @@ function isRotatedRefreshRejection(error: unknown): boolean {
   return data?.code === 'token_not_valid'
 }
 
-/** No response or a 5xx: the server could not answer, which says nothing about the session. */
+/**
+ * The refresh limit answered (429: `auth_token_refresh`, counted per network address). Every
+ * full page load refreshes, so a visitor opening many pages at once, or several people behind
+ * one office address, can reach it. It says nothing about the session.
+ */
+function isRateLimited(error: unknown): boolean {
+  return isAxiosError(error) && error.response?.status === 429
+}
+
+/**
+ * No response, a 5xx or the rate limit: the server could not answer now, which says nothing
+ * about the session.
+ */
 function isTransientFailure(error: unknown): boolean {
   if (!isAxiosError(error)) {
     return false
   }
   const status = error.response?.status
-  return status === undefined || status >= 500
+  return status === undefined || status >= 500 || status === 429
+}
+
+// Waiting out the refresh limit. In production the API is on another address and the browser
+// cannot read its Retry-After header, so without one the page waits a few seconds; a long
+// Retry-After is cut short, and the page then asks again.
+const RATE_LIMIT_RETRIES = 3
+const RATE_LIMIT_DEFAULT_WAIT_MS = 5_000
+const RATE_LIMIT_MAX_WAIT_MS = 15_000
+
+function rateLimitWaitMs(error: unknown): number {
+  const seconds = isAxiosError(error) ? Number(error.response?.headers?.['retry-after']) : Number.NaN
+  const wait = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : RATE_LIMIT_DEFAULT_WAIT_MS
+  return Math.min(wait, RATE_LIMIT_MAX_WAIT_MS)
+}
+
+/** Refresh, and when the rate limit answers, wait and ask again instead of signing out. */
+async function refreshWaitingOutRateLimit(): ReturnType<typeof refreshAccessToken> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await refreshAccessToken()
+    } catch (error) {
+      if (!isRateLimited(error) || attempt >= RATE_LIMIT_RETRIES) {
+        throw error
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, rateLimitWaitMs(error)))
+    }
+  }
 }
 
 type RefreshOutcome =
@@ -39,11 +78,12 @@ function failedRefresh(error: unknown): RefreshOutcome {
 
 /**
  * One retry covers a refresh cookie that was just rotated by a parallel
- * request (checkout return). A missing cookie is not retried.
+ * request (checkout return). A missing cookie is not retried. The rate limit
+ * is waited out (refreshWaitingOutRateLimit).
  */
 async function readAccessFromRefreshCookie(): Promise<RefreshOutcome> {
   try {
-    const { access } = await refreshAccessToken()
+    const { access } = await refreshWaitingOutRateLimit()
     return { kind: 'restored', access }
   } catch (error) {
     if (isSessionReplaced(error)) {
@@ -55,7 +95,7 @@ async function readAccessFromRefreshCookie(): Promise<RefreshOutcome> {
   }
 
   try {
-    const { access } = await refreshAccessToken()
+    const { access } = await refreshWaitingOutRateLimit()
     return { kind: 'restored', access }
   } catch (error) {
     return failedRefresh(error)

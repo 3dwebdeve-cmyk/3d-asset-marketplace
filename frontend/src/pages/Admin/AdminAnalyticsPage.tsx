@@ -8,7 +8,7 @@ import { AdminIcon } from '../../components/admin/AdminIcon'
 import '../../styles/admin-analytics.css'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Input } from '../../components/ui/Input'
-import { Spinner } from '../../components/ui/Spinner'
+import { StatsSkeleton } from '../../components/ui/Skeleton'
 import type { AdminAnalyticsFunnelStep, AdminAnalyticsTopItem } from '../../types/analytics'
 import { formatMoney } from '../../lib/format'
 
@@ -181,7 +181,7 @@ export function AdminAnalyticsPage() {
         </div>
 
         {analyticsQuery.isLoading ? (
-          <Spinner label="Loading analytics..." />
+          <StatsSkeleton label="Loading analytics..." />
         ) : analyticsQuery.isError ? (
           <ErrorState
             title="Could not load analytics"

@@ -7,6 +7,7 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import { ErrorBoundary } from '../ErrorBoundary'
 import { adjustEnvironment, DEFAULT_ENVIRONMENT_ADJUSTMENTS, type EnvironmentAdjustments } from './adjustEnvironment'
 import { applyWireframe } from './applyWireframe'
+import { DRACO_DECODER_PATH } from './dracoDecoderPath'
 import { fitPreviewScene } from './fitPreviewScene'
 import { clampPreviewZoom, framePreviewCamera, PREVIEW_CAMERA_POSITION } from './framePreviewCamera'
 import { DEFAULT_HDRI_ENVIRONMENT_ID, HDRI_ENVIRONMENTS } from './hdriEnvironments'
@@ -91,7 +92,8 @@ function PreviewModel({
   contactShadowOpacity?: number
   cameraPosition?: [number, number, number]
 }) {
-  const { scene } = useGLTF(url)
+  // Draco-compressed GLBs decode with the site's own decoder (see dracoDecoderPath.ts).
+  const { scene } = useGLTF(url, DRACO_DECODER_PATH)
   const modelGroup = useRef<THREE.Group>(null)
   const shadowLight = useRef<THREE.DirectionalLight>(null)
   const [entranceComplete, setEntranceComplete] = useState(false)

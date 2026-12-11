@@ -8,7 +8,7 @@ import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Pagination } from '../../components/ui/Pagination'
-import { Spinner } from '../../components/ui/Spinner'
+import { ListSkeleton } from '../../components/ui/Skeleton'
 import {
   OrderPaymentStatusBadge,
   OrderStatusBadge,
@@ -98,7 +98,7 @@ export function MyOrdersPage() {
         </section>
       ) : ordersQuery.isLoading ? (
         <section className="dash-list-page__card">
-          <Spinner label="Loading your orders..." />
+          <ListSkeleton label="Loading your orders..." thumbnail={false} />
         </section>
       ) : ordersQuery.isError ? (
         <section className="dash-list-page__card">

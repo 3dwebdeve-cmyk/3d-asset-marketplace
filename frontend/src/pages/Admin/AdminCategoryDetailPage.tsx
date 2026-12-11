@@ -14,7 +14,7 @@ import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
-import { Spinner } from '../../components/ui/Spinner'
+import { FormSkeleton } from '../../components/ui/Skeleton'
 import { getApiErrorMessage, isHttpNotFound } from '../../lib/apiError'
 import { toast } from '../../lib/toast'
 import type { AdminCategoryUpdatePayload } from '../../types/category'
@@ -118,7 +118,7 @@ export function AdminCategoryDetailPage() {
         </div>
 
         {categoryQuery.isLoading ? (
-          <Spinner label="Loading category..." />
+          <FormSkeleton label="Loading category..." />
         ) : categoryQuery.isError ? (
           <ErrorState
             title="Could not load this category"

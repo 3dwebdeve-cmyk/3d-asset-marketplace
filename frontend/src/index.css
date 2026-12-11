@@ -311,9 +311,17 @@ button.home-page__cta--secondary {
 }
 
 .ui-state__reference code {
+  /* Inline in the sentence: the site's code chip padding left a gap before the full stop. */
+  display: inline;
+  padding: 0 0.15em;
+  font-size: inherit;
   font-weight: 600;
   letter-spacing: 0.04em;
   user-select: all;
+}
+
+.ui-state__reference a {
+  color: var(--primary-accent);
 }
 
 .ui-state-page {

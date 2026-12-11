@@ -9,7 +9,7 @@ import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
 import { FormField } from '../ui/FormField'
 import { Pagination } from '../ui/Pagination'
-import { Spinner } from '../ui/Spinner'
+import { LinesSkeleton, ListSkeleton } from '../ui/Skeleton'
 import { useReviews, type ReviewOrdering } from '../../hooks/useReviews'
 import { useAuthStore } from '../../store/authStore'
 import type { ReviewProductType } from '../../types/review'
@@ -260,7 +260,7 @@ export function ReviewsSection({
             Add a comment...
           </AuthEntryButton>
         ) : isEligibilityLoading ? (
-          <Spinner label="Checking review eligibility..." />
+          <LinesSkeleton label="Checking review eligibility..." lines={2} />
         ) : (
           <form className="product-detail-reviews__compact-form" onSubmit={onSubmit} noValidate>
             <label className="visually-hidden" htmlFor="review-text">
@@ -313,7 +313,7 @@ export function ReviewsSection({
           </AuthEntryButton>
         </div>
       ) : isEligibilityLoading ? (
-        <Spinner label="Checking review eligibility..." />
+        <LinesSkeleton label="Checking review eligibility..." lines={2} />
       ) : (
         <form className="product-detail-reviews__form" onSubmit={onSubmit} noValidate>
           {isHub ? (
@@ -437,7 +437,7 @@ export function ReviewsSection({
   const listPanel = (
     <>
       {isLoading ? (
-        <Spinner label="Loading reviews..." />
+        <ListSkeleton label="Loading reviews..." rows={3} thumbnail={false} />
       ) : isError ? (
         <ErrorState
           title="Could not load reviews"

@@ -11,7 +11,7 @@ import { AdminIcon, type AdminIconName } from '../../components/admin/AdminIcon'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
-import { Spinner } from '../../components/ui/Spinner'
+import { DetailSkeleton } from '../../components/ui/Skeleton'
 import { getApiErrorMessage, isHttpNotFound } from '../../lib/apiError'
 import { toast } from '../../lib/toast'
 import {
@@ -80,7 +80,7 @@ export function AdminOrderDetailPage() {
   if (orderQuery.isLoading) {
     return (
       <main className="dashboard-page">
-        <Spinner fullPage label="Loading order..." />
+        <DetailSkeleton label="Loading order..." />
       </main>
     )
   }

@@ -8,7 +8,7 @@ import '../../styles/admin-payments.css'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Input } from '../../components/ui/Input'
 import { Pagination } from '../../components/ui/Pagination'
-import { Spinner } from '../../components/ui/Spinner'
+import { TableSkeleton } from '../../components/ui/Skeleton'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import {
   PAYMENT_STATUS_LABELS,
@@ -142,7 +142,7 @@ export function AdminPaymentsPage() {
         </div>
 
         {paymentsQuery.isLoading ? (
-          <Spinner label="Loading payments..." />
+          <TableSkeleton label="Loading payments..." />
         ) : paymentsQuery.isError ? (
           <ErrorState
             title="Could not load payments"

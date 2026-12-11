@@ -13,7 +13,7 @@ import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
-import { Spinner } from '../../components/ui/Spinner'
+import { TableSkeleton } from '../../components/ui/Skeleton'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { toast } from '../../lib/toast'
 import type { AdminUserCreatePayload } from '../../types/auth'
@@ -190,7 +190,7 @@ export function AdminUsersPage() {
         </div>
 
         {usersQuery.isLoading ? (
-          <Spinner label="Loading users..." />
+          <TableSkeleton label="Loading users..." />
         ) : usersQuery.isError ? (
           <ErrorState
             title="Could not load users"

@@ -7,6 +7,7 @@ import { getPublicPlugin } from '../../api/pluginsApi'
 import { getPublicProduct } from '../../api/productsApi'
 import { CUSTOM_PROJECTS_HERO_IMAGE_SRC, SiteHeroImage } from '../../components/SiteHeroImage'
 import { ErrorState } from '../../components/ui/ErrorState'
+import { FormSkeleton } from '../../components/ui/Skeleton'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import { getApiErrorMessage, isHttpNotFound } from '../../lib/apiError'
 import { productGalleryImages } from '../../lib/productPage'
@@ -193,7 +194,7 @@ export function CustomiseEnquiryPage({ kind }: { kind: CustomiseKind }) {
       />
     )
   } else if (!item) {
-    content = <p className="customise-enquiry__loading" role="status">Loading…</p>
+    content = <FormSkeleton label={`Loading this ${kind}...`} fields={4} media />
   } else if (confirmation) {
     content = <ProjectEnquirySuccess confirmation={confirmation} />
   } else {

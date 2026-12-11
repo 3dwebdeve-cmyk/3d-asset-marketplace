@@ -111,8 +111,10 @@ export function modelCardsHtml(models: readonly PublicProduct[], origin: string,
     const picture = image
       ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(productCardImageAlt(model.name))}" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" loading="lazy" decoding="async" />`
       : ''
-    const price = typeof model.price === 'string' ? `<p>${escapeHtml(productCardPrice(model))}</p>` : ''
-    return `<li><a href="${escapeHtml(productPath(model.slug))}">${picture}${escapeHtml(model.name)}</a>${price}</li>`
+    const price = typeof model.price === 'string' ? `<p class="site-page-summary__card-price">${escapeHtml(productCardPrice(model))}</p>` : ''
+    // Shaped like the app's model card (ProductCard.tsx): picture, then name and price.
+    return `<li class="site-page-summary__card"><a href="${escapeHtml(productPath(model.slug))}">${picture}` +
+      `<span class="site-page-summary__card-title">${escapeHtml(model.name)}</span></a>${price}</li>`
   })
   return `<section aria-label="${escapeHtml(heading)}"><h${headingLevel}>${escapeHtml(heading)}</h${headingLevel}>` +
     `<ul class="site-page-summary__cards">${items.join('')}</ul></section>`
