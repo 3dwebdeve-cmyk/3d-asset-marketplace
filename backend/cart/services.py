@@ -141,11 +141,11 @@ class CartService:
         _, currency = cls._validate_catalog_item(normalized_type, product_id, package_kind, owned=owned)
         from orders.entitlements import owned_line_keys
 
-        # Owned with downloads left: download it instead. Once they are used up it can be
+        # Owned inside its download hours: download it instead. Once they end it can be
         # bought again (orders.entitlements.active_order_lines).
         if owned_line_keys(user, [(normalized_type, product_id, package_kind)]):
             raise CartError(
-                "You already own this and still have downloads left. "
+                "You bought this recently and can still download it. "
                 "Download it from Dashboard → Downloads.",
                 field="product_id",
             )

@@ -68,12 +68,9 @@ const paidOrder: CustomerOrder = {
       line_total: '39.99',
       license_code: null,
       can_download: true,
-      downloads_left: 5,
-      downloads_limit: 5,
-      downloads_used_up: false,
       downloads_expire_at: null,
       downloads_expired: false,
-      download_window_days: 7,
+      download_access_hours: 10,
       files: [
         {
           id: 'dddddddd-dddd-dddd-dddd-dddddddddddd',
@@ -203,7 +200,7 @@ describe('CheckoutSuccessPage', () => {
       'hero-sword.glb',
       true,
     )
-    expect(screen.getByText('5 downloads left · 7 days from your first download')).toBeInTheDocument()
+    expect(screen.getByText('Download as often as you need for 10 hours after payment')).toBeInTheDocument()
 
     // A refresh of the page must not use another download.
     first.unmount()
@@ -222,37 +219,15 @@ describe('CheckoutSuccessPage', () => {
     expect(downloadsApi.downloadCatalogFileByUrl).not.toHaveBeenCalled()
   })
 
-  it('says when the download days have ended', async () => {
+  it('says when the download hours have ended, and offers Buy again', async () => {
     vi.mocked(ordersApi.getCustomerOrder).mockResolvedValue({
       ...paidOrder,
       items: [
         {
           ...paidOrder.items[0],
           can_download: false,
-          downloads_left: 0,
-          downloads_used_up: true,
           downloads_expired: true,
           downloads_expire_at: '2026-11-01T10:00:00Z',
-          files: [],
-        },
-      ],
-    })
-    renderCheckoutSuccessPage()
-
-    const downloads = await screen.findByRole('region', { name: /your downloads/i })
-    expect(within(downloads).getByRole('link', { name: /buy again/i })).toBeInTheDocument()
-    expect(within(downloads).getByText('The 7 days to download ended')).toBeInTheDocument()
-  })
-
-  it('offers Buy again when every download of the purchase is used', async () => {
-    vi.mocked(ordersApi.getCustomerOrder).mockResolvedValue({
-      ...paidOrder,
-      items: [
-        {
-          ...paidOrder.items[0],
-          can_download: false,
-          downloads_left: 0,
-          downloads_used_up: true,
           files: [],
         },
       ],
@@ -264,7 +239,7 @@ describe('CheckoutSuccessPage', () => {
       'href',
       '/products/hero-sword',
     )
-    expect(within(downloads).getByText('All 5 downloads used')).toBeInTheDocument()
+    expect(within(downloads).getByText('The 10 hours to download ended')).toBeInTheDocument()
     expect(downloadsApi.downloadCatalogFileByUrl).not.toHaveBeenCalled()
   })
 

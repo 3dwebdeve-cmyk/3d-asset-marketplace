@@ -9,8 +9,7 @@ from uuid import UUID
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import F, QuerySet, Value
-from django.db.models.functions import Coalesce
+from django.db.models import F, QuerySet
 from django.http import FileResponse
 from django.utils import timezone
 
@@ -18,12 +17,10 @@ from config.media import PrivateFileNotFound, resolve_private_download
 from config.sentry import capture_download_spike
 from downloads.models import DownloadHistory
 from orders.entitlements import (
+    download_access_hours,
     download_kinds_of_line,
-    download_window_days,
     download_window_ends_at,
     download_window_expired,
-    downloads_left,
-    downloads_per_purchase,
     owned_package_kinds,
     paid_order_lines,
 )
@@ -64,24 +61,17 @@ class DownloadError(Exception):
         super().__init__(message)
 
 
-# DownloadError.code when the purchase has no downloads left (the view answers 403).
-USED_UP = "downloads_used_up"
-# DownloadError.code when the purchase's download window has ended (the view answers 403).
+# DownloadError.code when the purchase's download hours have ended (the view answers 403).
 EXPIRED = "downloads_expired"
 
-# (package_kind, downloads left, when those downloads end or None) of one paid line.
-LineLeft = tuple[str, int, Any]
+# (package_kind, still downloads, when its downloads end) of one paid line.
+LineLeft = tuple[str, bool, Any]
 
 
 def _window_end(lines: list[LineLeft]) -> Any:
-    """When the last of these lines' downloads end: None if any line with downloads left has no
-    deadline yet (never downloaded, or no time limit). With none left, the latest deadline
-    (in the past when the window ended, so the page says Expired rather than Used up)."""
-    active = [ends_at for _, left, ends_at in lines if left > 0]
-    if active:
-        return None if any(ends_at is None for ends_at in active) else max(active)
-    ended = [ends_at for _, _, ends_at in lines if ends_at is not None]
-    return max(ended) if ended else None
+    """When the last of these lines' downloads end (in the past once they all ended), or None
+    without a line."""
+    return max((ends_at for _, _, ends_at in lines), default=None)
 
 
 class DownloadService:
@@ -134,8 +124,8 @@ class DownloadService:
 
     @classmethod
     def list_entitlements(cls, user: User) -> list[dict[str, Any]]:
-        """Every paid item, with the downloads left on each file. A used-up item stays in the
-        list (``has_downloads_left`` False) so the page can offer to buy it again."""
+        """Every paid item, with whether each file still downloads and until when. An expired
+        item stays in the list (``can_download`` False) so the page can offer to buy it again."""
         keys = cls.list_owned_catalog_keys(user)
         if not keys:
             return []
@@ -153,7 +143,7 @@ class DownloadService:
         }
 
         product_files = cls.downloadable_product_files(product_ids)
-        # Packages with downloads left: a product page shows Download for these.
+        # Packages inside their download hours: a product page shows Download for these.
         owned_kinds = owned_package_kinds(user, product_ids)
         lines_by_item = cls._paid_lines_by_item(user)
 
@@ -191,8 +181,8 @@ class DownloadService:
 
             if catalog is None:
                 continue
-            left_by_file = {
-                file_id: sum(left for _, left, _ in file_lines)
+            open_by_file = {
+                file_id: any(active for _, active, _ in file_lines)
                 for file_id, file_lines in lines_by_file.items()
             }
 
@@ -202,16 +192,16 @@ class DownloadService:
                     "product_id": product_id,
                     "title": catalog.name,
                     "slug": catalog.slug,
-                    # The packages owned with downloads left (so a product page shows Download).
+                    # The packages inside their download hours (a product page shows Download).
                     "package_kinds": package_kinds,
-                    "has_downloads_left": any(left > 0 for left in left_by_file.values()),
+                    "can_download": any(open_by_file.values()),
                     "files": [
                         cls._serialize_file_metadata(
                             product_type=product_type,
                             product_id=product_id,
                             file_row=file_row,
                             last_downloaded_at=last_downloads.get(file_row.id),
-                            downloads_left=left_by_file.get(file_row.id, 0),
+                            can_download=open_by_file.get(file_row.id, False),
                             downloads_expire_at=_window_end(lines_by_file.get(file_row.id, [])),
                         )
                         for file_row in files
@@ -224,19 +214,29 @@ class DownloadService:
 
     @classmethod
     def _paid_lines_by_item(cls, user: User) -> dict[tuple[str, UUID], list[LineLeft]]:
-        """(package_kind, downloads left, when they end) of each paid line, per (product_type,
-        product_id). An expired line has 0 left."""
+        """(package_kind, still downloads, when its downloads end) of each paid line, per
+        (product_type, product_id)."""
         lines: dict[tuple[str, UUID], list[LineLeft]] = {}
-        rows = paid_order_lines().filter(order__user=user).only(
-            "product_type",
-            "product_id",
-            "package_kind",
-            "downloads_used",
-            "download_window_started_at",
+        rows = (
+            paid_order_lines()
+            .filter(order__user=user)
+            .select_related("order")
+            .only(
+                "product_type",
+                "product_id",
+                "package_kind",
+                "download_window_started_at",
+                "order__created_at",
+            )
         )
+        now = timezone.now()
         for line in rows:
             lines.setdefault((line.product_type, line.product_id), []).append(
-                (line.package_kind, downloads_left(line), download_window_ends_at(line))
+                (
+                    line.package_kind,
+                    not download_window_expired(line, now),
+                    download_window_ends_at(line),
+                )
             )
         return lines
 
@@ -391,7 +391,7 @@ class DownloadService:
         product_id: UUID,
         file_row: ProductFile | PluginFile,
         last_downloaded_at,
-        downloads_left: int,
+        can_download: bool,
         downloads_expire_at=None,
     ) -> dict[str, Any]:
         package_kind = getattr(file_row, "package_kind", "")
@@ -406,8 +406,8 @@ class DownloadService:
             "version": file_row.version,
             "download_url": cls.build_download_path(product_type, product_id, file_row.id),
             "last_downloaded_at": last_downloaded_at,
-            "downloads_left": downloads_left,
-            # When these downloads end; None before the first download (no deadline yet).
+            # Inside the download hours of a paid line, and when the last of them ends.
+            "can_download": can_download,
             "downloads_expire_at": downloads_expire_at,
         }
 
@@ -454,38 +454,23 @@ class DownloadService:
         line_id: UUID | None,
     ) -> OrderItem:
         """Lock and return the line this download counts against: ``line_id`` when given (the
-        order page's link), otherwise a covering line with downloads left inside its window,
-        one whose window already runs first (so a second purchase's clock does not start while
-        the first still has downloads), then newest first. Call inside a transaction; the
-        caller records the download in it."""
+        order page's link), otherwise the newest covering line inside its download hours. Call
+        inside a transaction; the caller records the download in it."""
         candidates = cls._covering_lines(user, product_type, product_id, package_kind)
         if line_id is not None:
             candidates = candidates.filter(pk=line_id)
-        limit = downloads_per_purchase()
-        rows = list(candidates.values_list("pk", "download_window_started_at"))
-        # Stable sort: started windows first, keeping newest first within each group.
-        rows.sort(key=lambda row: row[1] is None)
+        pks = list(candidates.values_list("pk", flat=True))
         now = timezone.now()
-        expired = False
-        for pk, _started in rows:
-            # Lock the one row (no joins, so the lock is allowed on every database), then read
-            # it again: a second tab may have taken the last download meanwhile.
+        for pk in pks:
+            # Lock the one row (no joins, so the lock is allowed on every database).
             line = OrderItem.objects.select_for_update().get(pk=pk)
-            if download_window_expired(line, now):
-                expired = True
-            elif line.downloads_used < limit:
+            if not download_window_expired(line, now):
                 return line
-        if rows and expired:
+        if pks:
             raise DownloadError(
-                f"The {download_window_days()} days to download this purchase have ended. "
+                f"Your {download_access_hours()} hours to download this purchase have ended. "
                 "Buy it again to download it.",
                 code=EXPIRED,
-            )
-        if rows:
-            raise DownloadError(
-                f"You have used all {limit} downloads of this purchase. "
-                "Buy it again to download it more times.",
-                code=USED_UP,
             )
         # Never bought: the same answer as a file that does not exist.
         raise DownloadError("File not found.")
@@ -501,13 +486,7 @@ class DownloadService:
         file_id: UUID,
         file_name: str,
     ) -> None:
-        # The first download starts the line's download window.
-        OrderItem.objects.filter(pk=line.pk).update(
-            downloads_used=F("downloads_used") + 1,
-            download_window_started_at=Coalesce(
-                F("download_window_started_at"), Value(timezone.now())
-            ),
-        )
+        OrderItem.objects.filter(pk=line.pk).update(downloads_used=F("downloads_used") + 1)
         DownloadHistory.objects.create(
             user=user,
             product_type=product_type,
@@ -557,7 +536,7 @@ class DownloadService:
         package_kind: str = "",
         line_id: UUID | None = None,
     ) -> FileResponse | dict[str, Any]:
-        """Count one download against a paid line with downloads left, then hand out the
+        """Count one download against a paid line inside its download hours, then hand out the
         signed link (or the local file). A missing file counts nothing."""
         with transaction.atomic():
             line = cls._claim_download(user, product_type, product_id, package_kind, line_id)
