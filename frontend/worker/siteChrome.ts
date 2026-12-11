@@ -82,6 +82,6 @@ export function siteFooterHtml(): string {
     '<img src="/images/AssetHive%203D.svg?v=2" alt="AssetHive3D" width="176" height="30" /></a>' +
     '<p class="site-footer__blurb">AssetHive3D is a marketplace for furniture and interior 3D models, with Blender and ' +
     'Unreal plugins and custom 3D work for studios and creators.</p></div>' +
-    `<nav class="site-footer__columns" aria-label="Footer">${columns}</nav></div>` +
-    '<div class="site-footer__bottom"><p class="site-footer__copy">&copy; AssetHive3D. All rights reserved.</p></div></footer>'
+    `<nav class="site-footer__columns" aria-label="Footer">${columns}</nav>` +
+    '<div class="site-footer__bottom"><p class="site-footer__copy">&copy; AssetHive3D. All rights reserved.</p></div></div></footer>'
 }

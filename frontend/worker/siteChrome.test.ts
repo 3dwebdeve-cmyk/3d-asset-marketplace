@@ -46,5 +46,7 @@ describe('siteFooterHtml', () => {
     expect(doc.querySelectorAll('.site-footer__link')).toHaveLength(17)
     expect(doc.querySelector('a[href="/terms"]')?.textContent).toBe('Terms of Service')
     expect(doc.querySelector('.site-footer__copy')?.textContent).toBe('© AssetHive3D. All rights reserved.')
+    // Inside the grid, as in SiteFooter.tsx: outside it, the last legal link runs into the line.
+    expect(doc.querySelector('.site-footer__inner > .site-footer__bottom')).not.toBeNull()
   })
 })
