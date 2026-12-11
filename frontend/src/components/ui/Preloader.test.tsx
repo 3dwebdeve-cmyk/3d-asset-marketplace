@@ -116,10 +116,10 @@ describe('StartupPreloader with server-rendered content', () => {
     expect(screen.getByText('Product page')).toBeVisible()
   })
 
-  it('keeps the real page on screen while the app loads, but not forever', () => {
+  it('keeps the real page on screen while the app loads, for 8 seconds at most', () => {
     const content = serverContent()
     render(<StartupPreloader serverContent={content}><Preloader label="Loading account..." /></StartupPreloader>)
-    advance(6000)
+    advance(7900)
     expect(content.isConnected).toBe(true)
     advance(200)
     expect(content.isConnected).toBe(false)
