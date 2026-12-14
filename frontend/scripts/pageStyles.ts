@@ -4,6 +4,7 @@ import type { Plugin } from 'vite'
 const PAGES: ReadonlyArray<readonly [name: string, module: RegExp]> = [
   ['home-styles', /[\\/]src[\\/]pages[\\/]Products[\\/]ProductsBrowsePage\.tsx$/],
   ['product-styles', /[\\/]src[\\/]pages[\\/]Products[\\/]ProductDetailsPage\.tsx$/],
+  ['models-styles', /[\\/]src[\\/]pages[\\/]Models[\\/]ModelsBrowsePage\.tsx$/],
 ]
 
 type BundleChunk = {
@@ -15,10 +16,11 @@ type BundleChunk = {
 
 /**
  * Writes the stylesheets of the home page's and the model page's code into index.html as
- * <meta name="home-styles" content="/assets/a.css /assets/b.css"> (and product-styles).
+ * <meta name="home-styles" content="/assets/a.css /assets/b.css"> (and product-styles,
+ * models-styles).
  *
  * The app loads these only once that page's code has arrived. The Worker draws the same page
- * before that (worker/homeHero.ts, worker/productDetail.ts and the rest), so it links that
+ * before that (worker/homeHero.ts, worker/productDetail.ts, worker/modelsBrowse.ts and the rest), so it links that
  * page's files to look the same from the first paint and drops the other tags (worker/seo.ts).
  * The app does not fetch a stylesheet twice: Vite skips one already linked in the page.
  */

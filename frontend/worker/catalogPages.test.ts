@@ -28,8 +28,10 @@ describe('crawlable model collections', () => {
       const response = await worker.fetch(new Request(`${origin}${path}?page=2`), env)
       const doc = parse(await response.text())
       expect(response.status).toBe(200)
-      expect(doc.querySelector('a[href="/products/oak-chair"]')).not.toBeNull()
-      expect(doc.querySelector('img[src="https://assethive3d.com/images/chair.webp"]')?.getAttribute('alt')).toContain('Oak Chair')
+      // In the app's own markup (modelsBrowse.ts), under the page's banner.
+      expect(doc.querySelector('.models-browse .product-card__title-link')?.getAttribute('href')).toBe('/products/oak-chair')
+      expect(doc.querySelector('.product-card img[src="/images/chair.webp"]')?.getAttribute('alt')).toContain('Oak Chair')
+      expect(doc.querySelector('.plugins-browse-hero__title')?.id).toBe('page-summary-title')
       expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${origin}${path}?page=2`)
       const pagination = doc.querySelector('nav[aria-label="Catalog pagination"]')!
       expect(pagination.querySelector(`a[href="${path}?page=3"]`)?.textContent).toBe('Next page')
@@ -124,13 +126,41 @@ describe('crawlable model collections', () => {
     expect(doc.querySelector('#page-summary script')).toBeNull()
   })
 
+  it('draws a category page with its stylesheets and serves the app the same catalog', async () => {
+    // A built index.html lists each drawn page's stylesheets (scripts/pageStyles.ts).
+    const built = shell.replace('</head>', '<meta name="models-styles" content="/assets/models-a.css" /><meta name="product-styles" content="/assets/product-a.css" /></head>')
+    const builtEnv = { ...env, ASSETS: { fetch: async () => new Response(built, { headers: { 'Content-Type': 'text/html' } }) } }
+    const categories = { count: 2, next: null, results: [{ id: 'cat-1', name: 'Furniture', slug: 'furniture' }, { id: 'cat-2', name: 'Toys', slug: 'toys' }] }
+    const listing = { count: 1, next: null, results: [{ ...chair, id: 'm-1', formats: ['blend'] }] }
+    vi.stubGlobal('fetch', vi.fn(async (url: URL) => Response.json(url.pathname === '/api/v1/categories/' ? categories : listing)))
+    const doc = parse(await (await worker.fetch(new Request(`${origin}/3d-models/furniture`), builtEnv)).text())
+    expect(doc.querySelector('link[rel="stylesheet"][href="/assets/models-a.css"]')).not.toBeNull()
+    expect(doc.querySelector('link[href="/assets/product-a.css"]')).toBeNull()
+    expect(doc.querySelector('meta[name="models-styles"]')).toBeNull()
+    expect(doc.querySelector('.plugins-browse-hero--furniture .plugins-browse-hero__title')?.textContent).toBeTruthy()
+    expect(doc.querySelector('.custom-select-label')?.textContent).toBe('Furniture')
+    expect(doc.querySelector('.plugins-filters__option-count')?.textContent).toBe('1')
+    const data = JSON.parse(doc.querySelector('#initial-data')!.textContent!)
+    expect(data.categories).toEqual(categories)
+    expect(data.catalog).toEqual({ categoryId: 'cat-1', products: listing })
+
+    // A catalog on more than one page is not the app's whole list: it loads that itself.
+    vi.stubGlobal('fetch', vi.fn(async (url: URL) => Response.json(url.pathname === '/api/v1/categories/'
+      ? categories : { ...listing, count: 150, next: '/api/v1/products/?page=2' })))
+    const paged = parse(await (await worker.fetch(new Request(`${origin}/3d-models`), builtEnv)).text())
+    expect(JSON.parse(paged.querySelector('#initial-data')!.textContent!).catalog).toBeUndefined()
+    expect(paged.querySelector('.plugins-browse-hero__title')?.textContent).toBeTruthy()
+    expect(paged.querySelector('.models-browse__load-more')).not.toBeNull()
+  })
+
   it('escapes model content and rejects unsafe image URLs', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ results: [{
       ...chair, name: '<script>alert(1)</script>', thumbnail: 'javascript:alert(1)', short_description: '<img src=x onerror=alert(1)>',
     }], next: null })))
     const doc = parse(await (await worker.fetch(new Request(`${origin}/3d-models`), env)).text())
-    expect(doc.querySelector('a[href="/products/oak-chair"]')?.textContent).toBe('<script>alert(1)</script>')
+    expect(doc.querySelector('.product-card__title-link[href="/products/oak-chair"]')?.textContent).toBe('<script>alert(1)</script>')
     expect(doc.querySelector('img[src^="javascript:"]')).toBeNull()
     expect(doc.querySelector('[onerror]')).toBeNull()
+    expect(doc.querySelector('#page-summary script')).toBeNull()
   })
 })

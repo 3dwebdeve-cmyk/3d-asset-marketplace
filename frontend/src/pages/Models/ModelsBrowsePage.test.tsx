@@ -8,6 +8,10 @@ import * as categoriesApi from '../../api/categoriesApi'
 import * as productsApi from '../../api/productsApi'
 import { createTestQueryClient } from '../../test/test-utils'
 import { ModelsBrowsePage } from './ModelsBrowsePage'
+import { modelsBrowseHtml } from '../../../worker/modelsBrowse'
+import { resetInitialData } from '../../lib/initialData'
+import type { CategoryPublic } from '../../types/category'
+import type { PublicProduct } from '../../types/product'
 
 vi.mock('../../api/productsApi', async () => {
   const actual = await vi.importActual<typeof import('../../api/productsApi')>(
@@ -725,5 +729,95 @@ describe('ModelsBrowsePage', () => {
     })
 
     expect(screen.getAllByRole('button', { name: /clear filters/i }).length).toBeGreaterThan(0)
+  })
+})
+
+describe('ModelsBrowsePage and the Worker\'s 3D models page', () => {
+  // Free, on sale, from a package price, with and without a picture, 360° and a model type.
+  const catalog = Array.from({ length: 30 }, (_, index) => ({
+    ...samplePublicProducts.results[0],
+    id: `model-${index + 1}`,
+    name: `Model ${index + 1}`,
+    slug: `model-${index + 1}`,
+    price: index % 5 === 0 ? '0.00' : '29.99',
+    discount_price: index % 3 === 0 ? '19.99' : null,
+    price_from: index % 7 === 0 ? '9.00' : null,
+    thumbnail: index % 2 ? `https://cdn.example.com/model-${index + 1}.webp` : '',
+    has_360: index % 4 === 0,
+    model_type: index % 6 === 0 ? 'whole' : null,
+    formats: index % 2 ? ['blend', 'fbx'] : ['glb', 'max'],
+  })) as unknown as PublicProduct[]
+  const categories = sampleCategories.results as unknown as CategoryPublic[]
+  const variants: Record<string, { path: string; products: PublicProduct[]; category?: CategoryPublic }> = {
+    'all models, with Load more': { path: '/3d-models', products: catalog },
+    'a category with its own banner': { path: '/3d-models/furniture', products: catalog.slice(0, 4), category: categories[0] },
+    'an empty category': { path: '/3d-models/character', products: [], category: categories[2] },
+  }
+
+  // Signed-out wishlist hearts are sign-in links on the server page where the app has buttons.
+  function shape(root: Element) {
+    return Array.from(root.querySelectorAll('*'), (el) => {
+      const auth = el.classList.contains('product-card__wishlist')
+      return [
+        auth ? 'AUTH' : el.tagName,
+        ...['class', 'href', 'src', 'srcset', 'sizes', 'width', 'height', 'fetchpriority', 'alt', 'id', 'aria-label', 'aria-labelledby',
+          'aria-hidden', 'aria-expanded', 'aria-haspopup', 'aria-busy', 'role', 'title', 'type', 'tabindex', 'min', 'max', 'value']
+          .map((name) => (auth && (name === 'href' || name === 'type') ? null : el.getAttribute(name))),
+        (el as HTMLElement).style?.cssText ?? '',
+        Array.from(el.childNodes, (node) => (node.nodeType === Node.TEXT_NODE ? node.textContent : '')).join(''),
+      ].join('|')
+    })
+  }
+
+  for (const [name, variant] of Object.entries(variants)) {
+    it(`draws the same page: ${name}`, async () => {
+      vi.mocked(productsApi.listPublicProducts).mockResolvedValue({ count: variant.products.length, next: null, previous: null, results: variant.products })
+      const { container } = renderModelsBrowsePage(variant.path)
+      if (variant.products.length) await screen.findByText(variant.products[0].name)
+      else await screen.findByText('No 3D Models Found')
+      // Software counts show once the models are in.
+      await waitFor(() => expect(container.querySelector('.plugins-filters__option-count')?.textContent).not.toBe('\u2014'))
+      const app = container.querySelector('.models-browse')!
+
+      const server = document.createElement('div')
+      server.innerHTML = modelsBrowseHtml({
+        category: variant.category, categories, products: variant.products,
+        total: variant.products.length, page: 1, complete: true,
+      })
+      // The heading names the server page (aria-labelledby on #page-summary).
+      server.querySelector('h1')!.removeAttribute('id')
+      expect(shape(server.querySelector('.models-browse')!)).toEqual(shape(app))
+    })
+  }
+
+  it('starts from the catalog served with the page, so it takes over with the same cards', () => {
+    const served = document.createElement('script')
+    served.id = 'initial-data'
+    served.type = 'application/json'
+    served.textContent = JSON.stringify({
+      categories: sampleCategories,
+      catalog: { categoryId, products: { count: 2, next: null, previous: null, results: catalog.slice(0, 2) } },
+    })
+    document.body.append(served)
+    resetInitialData()
+    try {
+      renderModelsBrowsePage('/3d-models/furniture')
+      // Drawn in the first render: no loading cards, and no request for what came with the page.
+      expect(screen.getByText('Model 1')).toBeInTheDocument()
+      expect(screen.queryByLabelText('Loading 3D models')).toBeNull()
+      expect(productsApi.listPublicProducts).not.toHaveBeenCalled()
+      expect(categoriesApi.listPublicCategories).not.toHaveBeenCalled()
+    } finally {
+      served.remove()
+      resetInitialData()
+    }
+  })
+
+  it('shows dashes for the software counts until it has every model, as the app does while loading', () => {
+    const server = document.createElement('div')
+    server.innerHTML = modelsBrowseHtml({ categories, products: catalog, total: 300, page: 1, complete: false, pagination: { next: '/3d-models?page=2' } })
+    expect([...server.querySelectorAll('.plugins-filters__option-count')].map((el) => el.textContent)).toEqual(Array(5).fill('\u2014'))
+    expect(server.querySelector('nav[aria-label="Catalog pagination"] a')?.getAttribute('href')).toBe('/3d-models?page=2')
+    expect(server.querySelectorAll('.product-card')).toHaveLength(25)
   })
 })

@@ -310,7 +310,14 @@ async function resolveDetailSeo(
 
 /** The public categories, following the API's pages on our own origin. undefined: no answer. */
 async function fetchCategories(env: WorkerEnv, backend: URL): Promise<CategoryPublic[] | undefined> {
+  return (await fetchCategoryPages(env, backend))?.categories
+}
+
+/** The public categories, and the API's first page of them as it answered (the one the app asks
+ * for, firstCategoriesPageQuery). undefined: no answer. */
+async function fetchCategoryPages(env: WorkerEnv, backend: URL): Promise<{ categories: CategoryPublic[]; firstPage: unknown } | undefined> {
   const categories: CategoryPublic[] = []
+  let firstPage: unknown
   for (let page = 1; page <= 20; page += 1) {
     const url = new URL('/api/v1/categories/', backend)
     url.searchParams.set('page_size', '100')
@@ -319,11 +326,12 @@ async function fetchCategories(env: WorkerEnv, backend: URL): Promise<CategoryPu
     if (result.kind !== 'ok' || typeof result.body !== 'object' || !result.body) return undefined
     const body = result.body as { results?: CategoryPublic[]; next?: unknown }
     if (!Array.isArray(body.results)) return undefined
+    if (page === 1) firstPage = body
     categories.push(...body.results.filter((item) =>
       typeof item?.slug === 'string' && /^[a-z0-9_-]+$/i.test(item.slug) && typeof item.name === 'string'))
-    if (!body.next) return categories
+    if (!body.next) return { categories, firstPage }
   }
-  return categories
+  return { categories, firstPage }
 }
 
 /** Category links with their pictures, as crawlable HTML. */
@@ -358,9 +366,13 @@ async function resolvePageSeo(
       const backend = optionalBackendOrigin(env.BACKEND_ORIGIN)
       if (backend) {
         if (hasCatalogFilters(params)) return applyCatalogSeo(staticSeo, null, path, params, siteOrigin)
-        const result = await fetchCatalogJson(catalogApiUrl(backend, params), env)
+        // The categories fill the page's category filter, as in the app.
+        const [result, categories] = await Promise.all([
+          fetchCatalogJson(catalogApiUrl(backend, params), env), fetchCategoryPages(env, backend),
+        ])
         if (result.kind === 'missing' && readCatalogPage(params) > 1) return getNotFoundPageSeo('Page')
-        return applyCatalogSeo(staticSeo, result.kind === 'ok' ? result.body : null, path, params, siteOrigin)
+        return applyCatalogSeo(staticSeo, result.kind === 'ok' ? result.body : null, path, params, siteOrigin,
+          { categoriesPage: categories?.firstPage })
       }
     }
     if (path === '/plugins') {
@@ -438,9 +450,9 @@ async function resolvePageSeo(
     const backend = optionalBackendOrigin(env.BACKEND_ORIGIN)
     if (!backend) return undefined
     const slug = categoryMatch[1].toLowerCase()
-    const categories = await fetchCategories(env, backend)
-    if (!categories) return undefined
-    const category = categories.find((item) => item.slug === slug)
+    const pages = await fetchCategoryPages(env, backend)
+    if (!pages) return undefined
+    const category = pages.categories.find((item) => item.slug === slug)
     if (!category) {
       return { title: 'Category not found | AssetHive3D', description: 'The requested category could not be found.', ogType: 'website', status: 404, robots: 'noindex, nofollow' }
     }
@@ -462,7 +474,8 @@ async function resolvePageSeo(
       canonicalPath: categoryPath(slug),
       robots: !copy.indexable || empty ? 'noindex, follow' : undefined,
       structuredData: graphEntity(buildBreadcrumbJsonLd(crumbs, siteOrigin)),
-    }, products.kind === 'ok' ? products.body : null, categoryPath(slug), params, siteOrigin)
+    }, products.kind === 'ok' ? products.body : null, categoryPath(slug), params, siteOrigin,
+    { category, categoriesPage: pages.firstPage })
   }
 
   const match = DETAIL_ROUTE.exec(path)

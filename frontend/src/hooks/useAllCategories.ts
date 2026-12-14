@@ -1,5 +1,6 @@
 import { queryOptions, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { listPublicCategories } from '../api/categoriesApi'
+import { initialCategoriesPage, initialDataTime } from '../lib/initialData'
 import type { CategoryPublic } from '../types/category'
 
 const CATEGORY_PAGE_SIZE = 100
@@ -12,6 +13,9 @@ export const firstCategoriesPageQuery = queryOptions({
   queryKey: ['public-categories-list', { page_size: CATEGORY_PAGE_SIZE }],
   queryFn: () => listPublicCategories({ page_size: CATEGORY_PAGE_SIZE }),
   staleTime: 1000 * 60 * 5,
+  // The 3D models pages come with this page (worker/catalogSeo.ts).
+  initialData: () => initialCategoriesPage(),
+  initialDataUpdatedAt: initialDataTime,
 })
 
 async function loadAllCategories(queryClient: QueryClient): Promise<CategoryPublic[]> {
