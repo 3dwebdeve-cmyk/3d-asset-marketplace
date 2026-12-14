@@ -278,11 +278,14 @@
   background: #ffffff;
 }
 
+/* The service pictures have different shapes (3:2, 1:1, 1.9:1), so the box never matches
+   them all. Show each one whole inside the box instead of cutting its edges off; the card
+   is white, so the spare space is not visible. */
 .hub-offer__thumb {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
 }
 
