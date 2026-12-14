@@ -4,7 +4,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
-import { listAdminCategories } from '../../api/categoriesApi'
 import {
   approveAdminProduct,
   archiveAdminProduct,
@@ -37,6 +36,7 @@ import { ProductPriceHistoryPanel } from './ProductPriceHistoryPanel'
 import { PendingCategoryActions } from './PendingCategoryActions'
 import { ProductMediaSection } from './ProductMediaSection'
 import { NotFoundPage } from '../NotFound/NotFoundPage'
+import { adminCategoryLabel, loadSelectableAdminCategories } from '../../lib/adminCategoryOptions'
 import '../../styles/admin-product-detail.css'
 
 export function AdminProductDetailPage() {
@@ -88,7 +88,7 @@ export function AdminProductDetailPage() {
 
   const categoriesQuery = useQuery({
     queryKey: ['admin', 'categories', 'product-form'],
-    queryFn: () => listAdminCategories({ is_active: true, page_size: 100 }),
+    queryFn: loadSelectableAdminCategories,
   })
 
   // Hydrate the form once per product. Refetches after media uploads or QA actions
@@ -510,7 +510,7 @@ export function AdminProductDetailPage() {
                     >
                       {categoryOptions.map((category) => (
                         <option key={category.id} value={category.id}>
-                          {category.name}
+                          {adminCategoryLabel(category)}
                         </option>
                       ))}
                     </select>

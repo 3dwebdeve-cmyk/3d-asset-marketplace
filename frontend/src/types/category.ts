@@ -56,6 +56,8 @@ export interface AdminCategoryListParams {
   page_size?: number
   is_active?: boolean
   pending_approval?: boolean
+  /** Live categories plus the ones an upload created that wait for approval. */
+  selectable?: boolean
   parent_id?: string
   search?: string
 }

@@ -88,8 +88,14 @@ class CategoryService:
         pending_approval: bool | None = None,
         parent_id: UUID | None = None,
         search: str | None = None,
+        selectable: bool = False,
     ) -> QuerySet[Category]:
+        """selectable: only the categories a model can be filed under or found by: the live ones
+        and the ones an upload created that wait for approval (see ProductService._resolve_category)."""
         queryset = cls._admin_queryset()
+
+        if selectable:
+            queryset = queryset.filter(Q(is_active=True) | Q(pending_approval=True))
 
         if is_active is not None:
             queryset = queryset.filter(is_active=is_active)
