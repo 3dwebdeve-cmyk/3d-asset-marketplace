@@ -778,6 +778,11 @@ FRONTEND_BASE_URL = config("FRONTEND_BASE_URL", default="http://localhost:5173")
 # goes. Off while blank. The key is public by design: the same value must be served at
 # <FRONTEND_BASE_URL>/<key>.txt (frontend/public). See docs/INDEXNOW.md.
 INDEXNOW_KEY = config("INDEXNOW_KEY", default="").strip()
+# Edge cache purge (config/edge_cache.py): after a model, plugin or category changes, ask Cloudflare
+# to drop the Worker's stored copy of the catalog so the change shows at once. Off while either is
+# blank. The token needs only the "Zone > Cache Purge > Purge" permission on this one zone.
+CLOUDFLARE_ZONE_ID = config("CLOUDFLARE_ZONE_ID", default="").strip()
+CLOUDFLARE_CACHE_PURGE_TOKEN = config("CLOUDFLARE_CACHE_PURGE_TOKEN", default="").strip()
 GOOGLE_OAUTH_CLIENT_ID = config("GOOGLE_OAUTH_CLIENT_ID", default="")
 # Production verification/password-reset emails must not point at localhost.
 # Local Compose with DEBUG=False may set ALLOW_LOCALHOST_FRONTEND=True.

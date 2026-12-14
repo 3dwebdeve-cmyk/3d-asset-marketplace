@@ -87,3 +87,43 @@ def connect_indexnow_signals() -> None:
 
     pre_save.connect(_indexnow_before_save, sender=Product, dispatch_uid="indexnow-before-product")
     post_save.connect(_indexnow_after_save, sender=Product, dispatch_uid="indexnow-after-product")
+
+
+# Saves that touch only these fields are staff notes, never shown to visitors.
+_PRIVATE_ONLY_FIELDS = frozenset({"qa_notes", "pending_update", "updated_at"})
+
+
+def _purge_edge_cache_after_save(sender, update_fields=None, raw=False, **kwargs) -> None:
+    """A change to what visitors see: drop the Worker's stored copy of the catalog."""
+    if raw:
+        return
+    if update_fields is not None and set(update_fields) <= _PRIVATE_ONLY_FIELDS:
+        return
+    from config.edge_cache import request_purge
+
+    request_purge()
+
+
+def _purge_edge_cache(sender, **kwargs) -> None:
+    from config.edge_cache import request_purge
+
+    request_purge()
+
+
+def connect_edge_cache_signals() -> None:
+    """Every model whose rows the public catalog shows (see config/edge_cache.py)."""
+    from categories.models import Category
+    from plugins.models import Plugin, PluginCategory, PluginFile, PluginImage
+    from products.models import Product, ProductFile, ProductImage, Sale, SaleItem
+
+    models = (
+        Product, ProductImage, ProductFile, Sale, SaleItem,
+        Category, Plugin, PluginCategory, PluginImage, PluginFile,
+    )
+    for model in models:
+        post_save.connect(
+            _purge_edge_cache_after_save, sender=model, dispatch_uid=f"edge-cache-save-{model.__name__}"
+        )
+        post_delete.connect(
+            _purge_edge_cache, sender=model, dispatch_uid=f"edge-cache-delete-{model.__name__}"
+        )
