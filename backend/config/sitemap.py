@@ -32,7 +32,19 @@ MAX_PAGES = 20
 MAX_IMAGES_PER_URL = 50
 
 # Pages that always exist. Account, cart, checkout and admin pages are deliberately absent.
-STATIC_PATHS = ("/", "/3d-models", "/plugins", "/categories", "/custom-projects", "/about", "/contact", "/faq", "/license")
+# The buying guides (frontend/src/lib/guides.ts). A frontend test fails when the two lists differ.
+GUIDE_SLUGS = (
+    "glb-vs-fbx-vs-obj",
+    "low-poly-vs-high-poly-3d-models",
+    "pbr-textures-explained",
+    "import-3d-model-into-blender",
+    "3d-furniture-models-for-interior-visualization",
+)
+
+STATIC_PATHS = (
+    "/", "/3d-models", "/plugins", "/categories", "/custom-projects", "/about", "/contact", "/faq", "/license",
+    "/guides", *(f"/guides/{slug}" for slug in GUIDE_SLUGS),
+)
 
 URLSET_OPEN = (
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '

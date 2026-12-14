@@ -63,7 +63,7 @@ describe('siteFooterHtml', () => {
     expect(Array.from(doc.querySelectorAll('.site-footer__heading'), (h) => h.textContent)).toEqual([
       'Marketplace', '3D Model Categories', 'Company', 'Legal & Trust',
     ])
-    expect(doc.querySelectorAll('.site-footer__link')).toHaveLength(17)
+    expect(doc.querySelectorAll('.site-footer__link')).toHaveLength(18)
     expect(doc.querySelector('a[href="/terms"]')?.textContent).toBe('Terms of Service')
     expect(doc.querySelector('.site-footer__copy')?.textContent).toBe('© AssetHive3D. All rights reserved.')
     // Inside the grid, as in SiteFooter.tsx: outside it, the last legal link runs into the line.
