@@ -34,3 +34,56 @@ def connect_sitemap_signals() -> None:
     for model in (Product, ProductImage, Category, Plugin):
         post_save.connect(_clear_if_listed_fields, sender=model, dispatch_uid=f"sitemap-save-{model.__name__}")
         post_delete.connect(_clear, sender=model, dispatch_uid=f"sitemap-delete-{model.__name__}")
+
+
+# Saves that touch only other fields (prices, counters, QA notes...) change nothing a search engine shows.
+_INDEXNOW_FIELDS = frozenset(
+    {"slug", "status", "category", "category_id", "name", "description", "short_description", "thumbnail"}
+)
+
+
+def _indexnow_before_save(sender, instance, update_fields=None, raw=False, **kwargs) -> None:
+    """Remember what the model's public address and status were, for the after-save check."""
+    from products.indexnow import is_enabled
+
+    instance._indexnow_before = None
+    if raw or not is_enabled() or instance._state.adding or instance.pk is None:
+        return
+    if update_fields is not None and not _INDEXNOW_FIELDS.intersection(update_fields):
+        return
+    instance._indexnow_before = (
+        sender.objects.filter(pk=instance.pk).values_list("status", "slug").first()
+    )
+
+
+def _indexnow_after_save(sender, instance, created=False, update_fields=None, raw=False, **kwargs) -> None:
+    """Queue an IndexNow ping when a model goes live, changes while live, or stops being live."""
+    from config.celery_utils import enqueue_after_commit
+    from products.indexnow import fresh_urls, is_enabled, product_urls
+    from products.tasks import indexnow_submit_task
+
+    if raw or not is_enabled():
+        return
+    if update_fields is not None and not _INDEXNOW_FIELDS.intersection(update_fields):
+        return
+    published = sender.Status.PUBLISHED
+    before = getattr(instance, "_indexnow_before", None)
+    was_live = before is not None and before[0] == published
+    if instance.status != published and not was_live:
+        return  # a draft or hidden model that was never live: nothing to tell anyone
+    category = instance.category
+    urls = fresh_urls(product_urls(instance.slug, category.slug, category.is_active))
+    if before is not None and before[1] and before[1] != instance.slug:
+        # The old address now redirects; a rename is rare, so it is never held back as a repeat.
+        urls += product_urls(before[1], category.slug, category.is_active)[:1]
+    if urls:
+        enqueue_after_commit(indexnow_submit_task, urls)
+
+
+def connect_indexnow_signals() -> None:
+    from django.db.models.signals import post_save, pre_save
+
+    from products.models import Product
+
+    pre_save.connect(_indexnow_before_save, sender=Product, dispatch_uid="indexnow-before-product")
+    post_save.connect(_indexnow_after_save, sender=Product, dispatch_uid="indexnow-after-product")
