@@ -99,7 +99,7 @@ describe('page content in the real preloader shell', () => {
   })
 
   it('draws the home page in the app wrapper, with its stylesheets and trending categories', async () => {
-    // A built index.html lists the home page's stylesheets (scripts/homeStyles.ts).
+    // A built index.html lists the home page's stylesheets (scripts/pageStyles.ts).
     const built = shell.replace('</head>', '<meta name="home-styles" content="/assets/home-a.css /assets/home-b.css" /></head>')
     const builtEnv = (): WorkerEnv => ({ ...env(), ASSETS: { fetch: vi.fn(async () => new Response(built, { headers: { 'Content-Type': 'text/html' } })) } })
     vi.stubGlobal('fetch', vi.fn(async (url: URL) => Response.json(String(url).includes('/categories/trending/')
@@ -145,7 +145,7 @@ describe('page content in the real preloader shell', () => {
     expect(response.status).toBe(200)
     // Same heading the product page renders: the name alone.
     expect(summary.querySelector('h1')?.textContent).toBe(product.name)
-    expect(summary.querySelector('.site-page-summary__description')?.textContent).toBe(product.short_description)
+    expect(summary.querySelector('.product-hub-detail__description-copy')?.textContent).toBe(product.short_description)
     expect(summary.textContent).not.toContain(HOME_HEADING)
   })
 

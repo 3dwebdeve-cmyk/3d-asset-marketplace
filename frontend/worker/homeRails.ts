@@ -58,7 +58,8 @@ function thumbnailHtml(value: string | null | undefined, alt: string, placeholde
     : placeholder
 }
 
-function productCardHtml(product: PublicProduct, copy: boolean): string {
+/** ProductCard.tsx for a model, as a signed-out visitor sees it. */
+export function productCardHtml(product: PublicProduct, copy: boolean): string {
   const free = isFreeProduct(product)
   const onSale = !free && Boolean(product.discount_price && Number(product.discount_price) < Number(product.price))
   const salePercent = onSale && product.discount_price ? discountPercent(product.price, product.discount_price) : null

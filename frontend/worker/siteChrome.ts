@@ -19,7 +19,8 @@ const MENU_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 
 const PRIMARY_LINKS: ReadonlyArray<readonly [string, string, (path: string) => boolean]> = [
   ['/', 'Home', (path) => path === '/' || path === '/home'],
-  ['/3d-models', '3D Models', (path) => path.startsWith('/3d-models') || path.startsWith('/products')],
+  // A model page marks no link, as in the app (Navbar.tsx's isModelsRoute).
+  ['/3d-models', '3D Models', (path) => path.startsWith('/3d-models')],
   ['/plugins', 'Plugins', (path) => path.startsWith('/plugins')],
   ['/custom-projects', 'Custom Projects', (path) => path.startsWith('/custom-projects')],
   ['/about', 'About', (path) => path === '/about'],
@@ -44,6 +45,9 @@ export function siteHeaderHtml(path: string): string {
   const searchPath = path.startsWith('/plugins') ? '/plugins' : '/3d-models'
   const search = marketplaceHeader ? '' :
     `<form class="navbar__search" role="search" action="${searchPath}" method="get">` +
+    // Narrow screens: the category picker before the box (shown by src/styles/preloader.css).
+    '<div class="navbar__search-cat"><button type="button" id="navbar-category-select" class="navbar__search-cat-trigger" aria-expanded="false" aria-haspopup="menu" aria-label="All Categories">' +
+    '<span class="navbar__search-cat-trigger-label">All Categories</span><span class="navbar__search-cat-trigger-chevron" aria-hidden="true"></span></button></div>' +
     `<input type="search" name="search" maxlength="100" class="navbar__search-input" placeholder="Search 3D models, plugins, creators..." aria-label="${searchPath === '/plugins' ? 'Search plugins' : 'Search 3D models'}" />` +
     `<button type="submit" class="navbar__search-submit" aria-label="Search">${SEARCH_ICON}</button></form>`
   // The app's home page names the models link "3D Model" (Navbar.tsx); every other page "3D Models".

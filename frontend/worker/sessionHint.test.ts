@@ -57,10 +57,13 @@ describe('session hint script', () => {
     expect(runScript('not json')).toBeNull()
   })
 
-  it('runs in the server page before the header is drawn', () => {
+  it('runs first in the head: before the header is drawn, and before any stylesheet', () => {
     const html = renderSeoHead(shell, getStaticPageSeo('/about')!, { origin: 'https://assethive3d.com', path: '/about' })
     const script = html.indexOf(`<script>${SESSION_HINT_SCRIPT}</script>`)
-    expect(script).toBeGreaterThan(-1)
+    expect(script).toBeGreaterThan(html.indexOf('<meta charset'))
+    // A script after a stylesheet waits for every stylesheet, and the page waits for the script.
+    expect(script).toBeLessThan(html.indexOf('<link rel="stylesheet"'))
     expect(script).toBeLessThan(html.indexOf('site-page-summary__navbar'))
+    expect(html.split(SESSION_HINT_SCRIPT)).toHaveLength(2)
   })
 })

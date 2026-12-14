@@ -19,7 +19,8 @@ import { SESSION_HINT_SCRIPT } from '../src/lib/sessionHint'
 import type { PublicPlugin, PublicPluginDetail } from '../src/types/plugin'
 import type { PaginatedPublicProducts, PublicProduct, PublicProductDetail } from '../src/types/product'
 import { escapeHtml, scriptJson } from './html'
-import { modelCardsHtml, publicImageUrl, renderProductContent } from './productPage'
+import { productDetailHtml } from './productDetail'
+import { modelCardsHtml, publicImageUrl } from './productPage'
 import { homeHeroHtml } from './homeHero'
 import { homeModelsRailHtml, homeOffersHtml, homePluginsRailHtml } from './homeRails'
 import { homeCategoriesHtml, homeServicesHtml, type HomeCategory } from './homeSections'
@@ -32,14 +33,22 @@ import { HOME_HEADING } from '../src/lib/homeContent'
 /** Head content for one HTML response. Mirrors what useDocumentSeo sets in the browser. */
 export type ModelSummary = PublicProduct
 
+/** Which page's stylesheets the Worker links (scripts/pageStyles.ts): the home page or the model page. */
+export type PageStyles = 'home' | 'product'
+
 export interface PageSeo {
   heading?: string
   /** Visible trail above the heading; the same list goes into the page's BreadcrumbList. */
   breadcrumbs?: BreadcrumbLink[]
   /** Visible paragraph under the heading. Defaults to the meta description. */
   intro?: string
-  /** Ready-made, escaped HTML for everything under the heading (the product page). */
+  /** Ready-made, escaped HTML for everything under the heading. */
   content?: string
+  /**
+   * Ready-made, escaped HTML for the whole page under the site header, drawn with the app's own
+   * markup (the model page, worker/productDetail.ts): it takes the place of the heading and content.
+   */
+  appPage?: { html: string; styles: PageStyles }
   /** Extra escaped HTML after the models, such as the category list. */
   extraContent?: string
   /** Public catalog JSON the app starts from (src/lib/initialData.ts). */
@@ -172,7 +181,7 @@ export function getProductPageSeo(
         buildBreadcrumbJsonLd(breadcrumbs, siteOrigin),
       ].map(({ '@context': _context, ...entity }) => entity),
     },
-    content: renderProductContent(product, related, siteOrigin),
+    appPage: { html: productDetailHtml(product, related), styles: 'product' },
     initialData: { product, ...(relatedListing ? { related: relatedListing } : {}) },
     serverRendered: true,
     status: 200,
@@ -260,15 +269,21 @@ function renderPageSummary(html: string, seo: PageSeo, path: string, origin: str
     ? `<div class="products-browse-page products-browse-page--hub">${homeHeroHtml()}${homeServicesHtml()}${homeCategoriesHtml(seo.homeCategories ?? [])}` +
       `${homeModelsRailHtml(seo.models ?? [])}${homePluginsRailHtml(seo.homePlugins ?? [])}${homeOffersHtml()}</div>`
     : ''
+  const main = seo.appPage
+    ? seo.appPage.html
+    : `<div class="site-page-summary__content">${crumbs}${title}${body}${models}${pagination}${seo.extraContent ?? ''}</div>`
   const content = `<main id="page-summary" class="site-page-summary${home ? ' site-page-summary--home' : ''}" aria-labelledby="page-summary-title"${marker}>` +
-    // Marks <html> as signed in before the header below is drawn (src/lib/sessionHint.ts).
-    `<script>${SESSION_HINT_SCRIPT}</script>` + siteHeaderHtml(path) + homeTop +
-    `<div class="site-page-summary__content">${crumbs}${title}${body}${models}${pagination}${seo.extraContent ?? ''}</div>` +
+    siteHeaderHtml(path) + homeTop + main +
     `${siteFooterHtml()}</main>`
   let page = html
-  // index.html lists the home page code's stylesheets (scripts/homeStyles.ts); link them here only.
-  const homeStyles = /<meta name="home-styles" content="([^"]*)"\s*\/?>/
-  page = page.replace(homeStyles, (_tag, files: string) => home
+  // Marks <html> as signed in before the header is drawn (src/lib/sessionHint.ts). It goes first
+  // in the head, before any stylesheet: a script after one makes the browser stop reading the
+  // page until every stylesheet has arrived, which held back the content on slow phones.
+  page = page.replace(/<meta charset="[^"]*"\s*\/?>/i, (tag) => `${tag}\n  <script>${SESSION_HINT_SCRIPT}</script>`)
+  // index.html lists the stylesheets of the pages the Worker draws in the app's own markup
+  // (scripts/pageStyles.ts); each page links its own and drops the rest.
+  const styles: PageStyles | undefined = home ? 'home' : seo.appPage?.styles
+  page = page.replace(/<meta name="(home|product)-styles" content="([^"]*)"\s*\/?>/g, (_tag, name: string, files: string) => name === styles
     ? files.split(' ').filter(Boolean).map((file) => `<link rel="stylesheet" crossorigin href="${escapeHtml(file)}">`).join('')
     : '')
   if (seo.serverRendered) {
