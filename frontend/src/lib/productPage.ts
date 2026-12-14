@@ -11,6 +11,12 @@ export interface BreadcrumbLink {
   path: string
 }
 
+/** A free model's zip, on the site's own address; ``packageKind`` picks the package (else the first one). */
+export function freeDownloadPath(slug: string, packageKind?: string): string {
+  const base = `/api/v1/products/${encodeURIComponent(slug)}/free-download/`
+  return packageKind ? `${base}?package=${encodeURIComponent(packageKind)}` : base
+}
+
 export function productPath(slug: string): string {
   return `/products/${encodeURIComponent(slug)}`
 }

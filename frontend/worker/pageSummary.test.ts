@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { HOME_HEADING } from '../src/lib/homeContent'
+import { SESSION_HINT_SCRIPT } from '../src/lib/sessionHint'
 import type { PublicProductDetail } from '../src/types/product'
 import worker, { type WorkerEnv } from './index'
 import { getProductPageSeo, getStaticPageSeo, renderSeoHead } from './seo'
@@ -88,9 +89,53 @@ describe('page content in the real preloader shell', () => {
     // A heading names the page, not the site: no "| AssetHive3D" from the title.
     expect(summary.querySelector('h1')?.textContent).toBe(path === '/' ? HOME_HEADING : 'About the Studio')
     expect(seo.title).toBe(path === '/' ? seo.title : 'About the Studio | AssetHive3D')
-    expect(summary.querySelector('p')?.textContent).toBe(seo.description)
-    // The homepage asks for the newest models and the categories.
-    expect(upstream).toHaveBeenCalledTimes(path === '/' ? 2 : 0)
+    expect(summary.querySelector('.site-page-summary__content > p')?.textContent).toBe(seo.description)
+    // The homepage asks for the newest models, the categories, the trending categories and the plugins.
+    expect(upstream).toHaveBeenCalledTimes(path === '/' ? 4 : 0)
+    // The home page opens with the app's hero, which holds its only h1.
+    expect(summary.querySelectorAll('h1')).toHaveLength(1)
+    expect(summary.classList.contains('site-page-summary--home')).toBe(path === '/')
+    expect(summary.querySelector('.home-marketplace-hero h1')?.id).toBe(path === '/' ? 'page-summary-title' : undefined)
+  })
+
+  it('draws the home page in the app wrapper, with its stylesheets and trending categories', async () => {
+    // A built index.html lists the home page's stylesheets (scripts/pageStyles.ts).
+    const built = shell.replace('</head>', '<meta name="home-styles" content="/assets/home-a.css /assets/home-b.css" /></head>')
+    const builtEnv = (): WorkerEnv => ({ ...env(), ASSETS: { fetch: vi.fn(async () => new Response(built, { headers: { 'Content-Type': 'text/html' } })) } })
+    vi.stubGlobal('fetch', vi.fn(async (url: URL) => Response.json(String(url).includes('/categories/trending/')
+      ? [{ name: 'Toys', slug: 'toys' }, { name: 'Furniture', slug: 'furniture' }, { name: 'Bad', slug: 'no/slug' }]
+      : { results: [] })))
+    const home = parse(await (await worker.fetch(new Request(`${origin}/`), builtEnv())).text())
+    expect(Array.from(home.querySelectorAll('link[rel="stylesheet"]'), (link) => link.getAttribute('href')))
+      .toEqual(expect.arrayContaining(['/assets/home-a.css', '/assets/home-b.css']))
+    expect(home.querySelector('meta[name="home-styles"]')).toBeNull()
+    const hub = home.querySelector('#page-summary > .products-browse-page--hub')!
+    expect(Array.from(hub.children, (child) => child.getAttribute('aria-labelledby') ?? child.classList[0])).toEqual([
+      'home-marketplace-hero', 'marketplace-services-heading', 'trending-categories-heading',
+      'shop-models-heading', 'explore-plugins-heading', 'what-we-offer-heading',
+    ])
+    // The models are in the app's rail, not also in the plain list under it.
+    expect(home.querySelector('.site-page-summary__content .site-page-summary__cards')).toBeNull()
+    // The app's order puts furniture first; an unusable slug is left out.
+    expect(Array.from(hub.querySelectorAll('.browse-category-card__name'), (name) => name.textContent)).toEqual(['Furniture', 'Toys'])
+
+    const about = parse(await (await worker.fetch(new Request(`${origin}/about`), builtEnv())).text())
+    expect(about.querySelector('link[href="/assets/home-a.css"]')).toBeNull()
+    expect(about.querySelector('meta[name="home-styles"]')).toBeNull()
+  })
+
+  it('links the home hero to the catalog, so it works before the app loads', async () => {
+    vi.stubGlobal('fetch', vi.fn())
+    const response = await worker.fetch(new Request(`${origin}/`), env())
+    const hero = parse(await response.text()).querySelector('.home-marketplace-hero')!
+    const form = hero.querySelector('form')!
+    expect(form.getAttribute('action')).toBe('/3d-models')
+    expect(form.querySelector('input[name="search"]')).not.toBeNull()
+    expect(Array.from(hero.querySelectorAll('a'), (a) => a.getAttribute('href'))).toEqual([
+      '/3d-models', '/3d-models?search=Furniture', '/3d-models?search=Interior', '/3d-models?search=Lighting',
+      '/3d-models?search=Plants', '/3d-models?ordering=-created_at', '/3d-models?ordering=-total_downloads',
+      '/3d-models?ordering=-review_count',
+    ])
   })
 
   it('replaces the fallback with the public product content before any client script runs', async () => {
@@ -100,7 +145,7 @@ describe('page content in the real preloader shell', () => {
     expect(response.status).toBe(200)
     // Same heading the product page renders: the name alone.
     expect(summary.querySelector('h1')?.textContent).toBe(product.name)
-    expect(summary.querySelector('.site-page-summary__description')?.textContent).toBe(product.short_description)
+    expect(summary.querySelector('.product-hub-detail__description-copy')?.textContent).toBe(product.short_description)
     expect(summary.textContent).not.toContain(HOME_HEADING)
   })
 
@@ -134,7 +179,9 @@ describe('page content in the real preloader shell', () => {
     const doc = parse(renderSeoHead(shell, seo, { origin, path: `/products/${product.slug}` }))
     const summary = expectReadableSummary(doc, { preloader: false })
     expect(summary.querySelector('h1')?.textContent).toBe(seo.heading ?? seo.title)
-    expect(summary.querySelector('script, [onerror]')).toBeNull()
-    expect(doc.querySelector('script:not([src]):not([type="application/ld+json"]):not([type="application/json"])')).toBeNull()
+    expect(summary.querySelector('[onerror]')).toBeNull()
+    // The only inline script is the session hint (src/lib/sessionHint.ts), which the policy allows by its hash.
+    const inline = doc.querySelectorAll('script:not([src]):not([type="application/ld+json"]):not([type="application/json"])')
+    expect(Array.from(inline, (script) => script.textContent)).toEqual([SESSION_HINT_SCRIPT])
   })
 })

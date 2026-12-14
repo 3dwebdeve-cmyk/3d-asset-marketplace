@@ -10,7 +10,7 @@ import { initFrontendSentry, reactRootErrorHandlers } from './lib/sentry'
 import { installGlobalErrorHandlers } from './lib/errorReporting'
 import { loadCloudflareAnalytics } from './lib/cloudflareAnalytics'
 import { LegalVersionBootstrap } from './components/LegalVersionBootstrap'
-import { SERVER_CONTENT_WAITING_CLASS, StartupPreloader } from './components/ui/Preloader'
+import { SERVER_CONTENT_START_CLASS, SERVER_CONTENT_WAITING_CLASS, StartupPreloader } from './components/ui/Preloader'
 import { useAuthStore } from './store/authStore'
 
 initFrontendSentry()
@@ -44,7 +44,7 @@ const rootElement = document.getElementById('root')!
 const serverContent = rootElement.querySelector<HTMLElement>('#page-summary[data-ssr]')
 if (serverContent) {
   rootElement.before(serverContent)
-  document.documentElement.classList.add(SERVER_CONTENT_WAITING_CLASS)
+  document.documentElement.classList.add(SERVER_CONTENT_WAITING_CLASS, SERVER_CONTENT_START_CLASS)
 }
 
 createRoot(rootElement, reactRootErrorHandlers()).render(

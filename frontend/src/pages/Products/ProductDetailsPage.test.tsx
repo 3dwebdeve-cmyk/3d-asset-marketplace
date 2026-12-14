@@ -22,6 +22,7 @@ import { useAuthUiStore } from '../../store/authUiStore'
 import type { PublicProductDetail } from '../../types/product'
 import { ProductDetailsPage } from './ProductDetailsPage'
 import { Toaster } from '../../components/ui/Toaster'
+import { productDetailHtml } from '../../../worker/productDetail'
 
 vi.mock('../../api/productsApi', async () => {
   const actual = await vi.importActual<typeof import('../../api/productsApi')>(
@@ -890,5 +891,116 @@ describe('ProductDetailsPage sale end', () => {
 
     await screen.findByRole('heading', { level: 1, name: /cyberpunk drone 3d/i })
     expect(screen.queryByText(/^sale ends /i)).not.toBeInTheDocument()
+  })
+})
+
+// The Worker draws the model page with the app's markup before the app starts
+// (worker/productDetail.ts): element for element the same, so nothing moves when the app takes over.
+describe('ProductDetailsPage and the Worker\'s model page', () => {
+  const spin = Array.from({ length: 36 }, (_, index) => `https://cdn.example.com/360_${String(index + 1).padStart(2, '0')}.jpg`)
+  const variants: Record<string, PublicProductDetail> = {
+    'on sale, with a 3D preview': { ...sampleDetail, review_count: 0, discount_ends_at: '2027-01-05T10:00:00Z' } as PublicProductDetail,
+    'several packages, a 360° view and an All variations offer': {
+      ...sampleDetail,
+      review_count: 0,
+      average_rating: '0.00',
+      preview_model: '',
+      discount_price: null,
+      spin_images: spin,
+      sale: { name: 'Winter Sale' },
+      images: sampleDetail.images.map((image) => ({ ...image, aspect_ratio: 1.5, edge_colors: { left: '#e9e8e7', right: '#f3f3f2' } })),
+      packages: [
+        { ...sampleDetail.packages[0], kind: '3ds_max', label: '3ds Max', discount_price: '9.00', price: '12.00', effective_price: '9.00', sale_ends_at: '2027-01-05T10:00:00Z',
+          contents: { models: { MAX: 1, FBX: 1 }, textures: 12, texture_formats: ['PNG'], renders: 4 } },
+        { ...sampleDetail.packages[0], kind: 'blender', label: 'Blender', discount_price: null, price: '10.00', effective_price: '10.00' },
+      ],
+      bundle: { eligible: true, reason: '', kinds: ['3ds_max', 'blender'], subtotal: '19.00', price: '15.20', discount_percent: '20' },
+    } as unknown as PublicProductDetail,
+    free: {
+      ...sampleDetail,
+      review_count: 0,
+      price: '0.00',
+      discount_price: null,
+      is_free: true,
+      license_type: 'extended',
+      packages: [
+        { ...sampleDetail.packages[0], kind: 'whole', label: 'Whole File', price: '0.00', discount_price: null, effective_price: '0.00' },
+        { ...sampleDetail.packages[0], kind: 'blender', label: 'Blender', price: '0.00', discount_price: null, effective_price: '0.00' },
+      ],
+    } as unknown as PublicProductDetail,
+    'no pictures at all': { ...sampleDetail, review_count: 0, thumbnail: '', images: [], preview_model: '' },
+  }
+
+  // Signed-out actions are sign-in links on the server page where the app has buttons; the app's
+  // picture shape, element ids and loading hints are set apart; all else must be equal.
+  const authEntries = ['product-card__wishlist', 'product-detail-reviews__composer-trigger', 'package-options__sign-in']
+  function shape(root: Element | null) {
+    return Array.from(root?.querySelectorAll('*') ?? [], (el) => {
+      const auth = authEntries.some((name) => el.classList.contains(name))
+      return [
+        auth ? 'AUTH' : el.tagName,
+        ...['class', 'href', 'src', 'alt', 'aria-label', 'aria-hidden', 'aria-current', 'aria-expanded', 'aria-haspopup', 'role', 'title', 'type', 'tabindex', 'disabled']
+          .map((name) => (auth && (name === 'href' || name === 'type') ? null : el.getAttribute(name))),
+        Array.from(el.childNodes, (node) => (node.nodeType === Node.TEXT_NODE ? node.textContent : '')).join(''),
+      ].join('|')
+    })
+  }
+  // A model with a 3D preview opens on the viewer in the app; the server page shows the first
+  // picture in its place until the viewer takes over. Everything around the stage stays equal.
+  function withoutSuggestions(root: Element, withoutStage = false): Element {
+    const copy = root.cloneNode(true) as Element
+    copy.querySelectorAll('.product-hub-detail__suggestions, .product-hub-detail__suggestions-below, [hidden]').forEach((el) => el.remove())
+    if (withoutStage) {
+      copy.querySelector('.product-detail-stage > :first-child')?.remove()
+      copy.querySelector('.product-detail-stage')?.classList.remove('product-detail-stage--image')
+    }
+    return copy
+  }
+  function cards(root: Element, selector: string) {
+    return shape(root.querySelector(selector)).length ? Array.from(root.querySelectorAll(`${selector} .product-card`), (card) => shape(card)) : []
+  }
+
+  for (const [name, product] of Object.entries(variants)) {
+    it(`draws the same page: ${name}`, async () => {
+      vi.mocked(productsApi.getPublicProduct).mockResolvedValue(product)
+      const { container } = renderProductDetails()
+      await screen.findByText('No reviews or comments yet.')
+      await screen.findByRole('heading', { name: /neon hoverbike/i })
+      const app = container.querySelector('.product-hub-detail')!
+
+      const server = document.createElement('div')
+      server.innerHTML = productDetailHtml(product, relatedList.results.filter((item) => item.id !== product.id) as never)
+      // The packages button's words follow the saved session hint (src/lib/sessionHint.ts).
+      server.querySelectorAll('[data-session="signed-in"]').forEach((el) => el.remove())
+      server.querySelectorAll('[data-session="guest"]').forEach((el) => el.replaceWith(el.textContent ?? ''))
+      // Wide screens get the app's own pictures; narrow ones lighter stand-ins (the <picture> wrappers).
+      server.querySelectorAll('picture').forEach((picture) => {
+        const img = picture.querySelector('img')!
+        img.setAttribute('src', picture.querySelector('source')!.getAttribute('srcset')!)
+        picture.replaceWith(img)
+      })
+      server.normalize()
+      const drawn = server.querySelector('.product-hub-detail')!
+
+      const viewer = app.querySelector('.product-detail-stage__viewer') !== null
+      expect(viewer).toBe(Boolean(product.preview_model))
+      if (viewer) {
+        expect(drawn.querySelector('.product-detail-stage > :first-child img')?.getAttribute('src')).toBe(product.images[0].image_url)
+      }
+      expect(shape(withoutSuggestions(drawn, viewer))).toEqual(shape(withoutSuggestions(app, viewer)))
+      // The similar models: the app places them beside or under the page; the server page has them in both.
+      const appCards = [...cards(app, '.product-hub-detail__suggestions'), ...cards(app, '.product-hub-detail__suggestions-below')]
+      expect(cards(drawn, '.product-hub-detail__suggestions')).toEqual(appCards)
+      expect(cards(drawn, '.product-hub-detail__suggestions-below')).toEqual(appCards)
+    })
+  }
+
+  it('starts the server page at the shape the app measures, with the picture\'s edge colours', () => {
+    const product = variants['several packages, a 360° view and an All variations offer']
+    const server = document.createElement('div')
+    server.innerHTML = productDetailHtml(product, [])
+    expect(server.querySelector<HTMLElement>('.product-detail-gallery')!.style.getPropertyValue('--stage-ratio')).toBe('1.5')
+    expect(server.querySelector<HTMLElement>('.product-detail-stage__image')!.style.backgroundImage)
+      .toBe('linear-gradient(to right, rgb(233, 232, 231), rgb(243, 243, 242))')
   })
 })

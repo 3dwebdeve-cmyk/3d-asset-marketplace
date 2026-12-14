@@ -32,6 +32,7 @@ import { isKnownAppPath } from './routes'
 import { applyCatalogSeo, catalogApiUrl, modelSummaries } from './catalogSeo'
 import { hasCatalogFilters, readCatalogPage } from '../src/lib/modelCatalogSeo'
 import { ALL_MODELS_SEO } from '../src/lib/categorySeo'
+import { HOME_RAIL_SIZE, homeTrendingCategories } from '../src/lib/homeContent'
 import { isAdminSpaPath } from '../src/config/adminPaths'
 import { watchBackend, type UptimeEnv } from './uptimeWatch'
 
@@ -92,7 +93,7 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
   'Content-Security-Policy':
-    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' blob: https://cloudflareinsights.com https://accounts.google.com https://*.googleapis.com https://*.sentry.io https://*.ingest.sentry.io https://media.assethive3d.com https://pub-a20fb6d206fc47a1b1e5e247e82838e0.r2.dev https://0d3f756f61c3239ec77f9941c82c20c3.r2.cloudflarestorage.com; worker-src 'self' blob:; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri /api/v1/security/csp-report/",
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-zE9D5WxRTI78NIqAUKe913DUbW7J4X9G6Ee96tzfu/U=' https://accounts.google.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' blob: https://cloudflareinsights.com https://accounts.google.com https://*.googleapis.com https://*.sentry.io https://*.ingest.sentry.io https://media.assethive3d.com https://pub-a20fb6d206fc47a1b1e5e247e82838e0.r2.dev https://0d3f756f61c3239ec77f9941c82c20c3.r2.cloudflarestorage.com; worker-src 'self' blob:; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri /api/v1/security/csp-report/",
 }
 
 // The administrator console is never kept by a browser or the edge, so Back after sign-out or
@@ -400,9 +401,31 @@ async function resolvePageSeo(
     if (path === '/') {
       const backend = optionalBackendOrigin(env.BACKEND_ORIGIN)
       if (backend) {
-        const recent = new URL('/api/v1/products/?page=1&page_size=6&ordering=-created_at', backend)
-        const [products, categories] = await Promise.all([fetchCatalogJson(recent, env), fetchCategories(env, backend)])
+        const recent = new URL(`/api/v1/products/?page=1&page_size=${HOME_RAIL_SIZE}&ordering=-created_at`, backend)
+        const trending = new URL('/api/v1/categories/trending/?limit=50', backend)
+        // The same newest plugins the app's "Explore Plugins" rail asks for.
+        const newestPlugins = new URL(`/api/v1/plugins/?page=1&page_size=${HOME_RAIL_SIZE}&ordering=-created_at`, backend)
+        const [products, categories, trendingCategories, plugins] = await Promise.all([
+          fetchCatalogJson(recent, env), fetchCategories(env, backend), fetchCatalogJson(trending, env),
+          fetchCatalogJson(newestPlugins, env),
+        ])
+        // The app starts from the same answers (src/lib/initialData.ts), so it shows these cards.
+        staticSeo.initialData = { home: {
+          products: products.kind === 'ok' ? products.body : undefined,
+          plugins: plugins.kind === 'ok' ? plugins.body : undefined,
+          trendingCategories: trendingCategories.kind === 'ok' ? trendingCategories.body : undefined,
+        } }
+        const pluginList = plugins.kind === 'ok' ? (plugins.body as { results?: unknown } | null)?.results : undefined
+        if (Array.isArray(pluginList)) {
+          staticSeo.homePlugins = (pluginList as PublicPlugin[]).filter((item) =>
+            typeof item?.id === 'string' && typeof item.name === 'string' && typeof item.slug === 'string' && SLUG_PATTERN.test(item.slug))
+        }
         if (products.kind === 'ok') staticSeo.models = modelSummaries(products.body)
+        // The same list and order the app's "Trending Categories" shows (ProductsBrowsePage.tsx).
+        if (trendingCategories.kind === 'ok' && Array.isArray(trendingCategories.body)) {
+          staticSeo.homeCategories = homeTrendingCategories((trendingCategories.body as CategoryPublic[]).filter((item) =>
+            typeof item?.slug === 'string' && /^[a-z0-9_-]+$/i.test(item.slug) && typeof item.name === 'string'))
+        }
         if (categories?.length) staticSeo.extraContent = categoryLinksHtml(categories, siteOrigin, 'Browse by category')
         if (staticSeo.models?.length) staticSeo.serverRendered = true
       }

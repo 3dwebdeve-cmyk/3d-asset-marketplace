@@ -125,6 +125,51 @@
   margin-top: 1.5rem;
 }
 
+/* The header's Login and Sign Up are links here and buttons in the app (Navbar.tsx); a button
+   does not take the page's letter spacing, so neither do these. */
+.site-page-summary__navbar .navbar__guest-auth-pill > a {
+  letter-spacing: normal;
+}
+
+/* The server page holds both the signed-out and the signed-in versions of a few parts (the
+   header's actions, worker/siteChrome.ts; the model page's packages button, worker/productDetail.ts);
+   the saved session hint on <html> picks one (src/lib/sessionHint.ts). Administrators have no
+   cart, as in the app. */
+html:not([data-session-hint]) .site-page-summary [data-session="signed-in"],
+html:not([data-session-hint="customer"]) .site-page-summary__navbar .navbar__cart-button,
+html[data-session-hint] .site-page-summary [data-session="guest"] {
+  display: none;
+}
+
+/* The model page's pictures sit in <picture> wrappers on the server page (worker/productDetail.ts
+   picks lighter ones for narrow screens); the app has bare <img>s. Lay them out alike. */
+.site-page-summary picture {
+  display: contents;
+}
+
+/* The search box's category picker is part of the app's header on narrow screens only
+   (Navbar.tsx's isCompactNav); the server header holds it always (worker/siteChrome.ts). */
+@media (min-width: 1201px) {
+  .site-page-summary__navbar .navbar__search-cat {
+    display: none;
+  }
+}
+
+/* The model page's similar models are in the server page twice (worker/productDetail.ts): beside
+   the gallery for a two-column page, under it for one column, as the app places them. On one
+   column the side list stays, empty, as in the app (it keeps its gap in the column). */
+@media (min-width: 960px) {
+  .site-page-summary .product-hub-detail__suggestions-below {
+    display: none;
+  }
+}
+
+@media (max-width: 959px) {
+  .site-page-summary .product-hub-detail__suggestions > * {
+    display: none;
+  }
+}
+
 /* While the app starts, the page's server-rendered content stays on screen (src/main.tsx moves
    it out of #root). It lies over the top of the page, out of the flow: the app below it is laid
    out but transparent (next rule), and when the app is revealed and this is removed, nothing

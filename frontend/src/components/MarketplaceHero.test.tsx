@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { homeHeroHtml } from '../../worker/homeHero'
 import { MarketplaceHero } from './MarketplaceHero'
+import { SERVER_CONTENT_START_CLASS } from './ui/Preloader'
 
 afterEach(() => {
   cleanup()
@@ -146,5 +148,30 @@ describe('MarketplaceHero', () => {
 
     expect(screen.queryByRole('combobox', { name: /Search category/i })).not.toBeInTheDocument()
     expect(screen.getByTestId('location-probe').textContent).toContain('/3d-models?search=spaceship')
+  })
+
+  // The Worker draws the same hero before the app loads (worker/homeHero.ts); any difference in
+  // its elements, classes or words would show as a jump when the app takes over.
+  it('matches the hero the Worker draws, element for element', () => {
+    const { container } = render(<MemoryRouter><MarketplaceHero /></MemoryRouter>)
+    const server = document.createElement('div')
+    server.innerHTML = homeHeroHtml()
+    // The Worker uses links where the app has buttons, and gives the h1 the summary's id.
+    const shape = (root: Element) => Array.from(root.querySelectorAll('*'), (el) => [
+      el.tagName === 'A' ? 'BUTTON' : el.tagName,
+      el.getAttribute('class'),
+      Array.from(el.childNodes, (node) => (node.nodeType === Node.TEXT_NODE ? node.textContent : '')).join(''),
+      el.getAttribute('placeholder'),
+    ].join('|'))
+    expect(shape(server)).toEqual(shape(container))
+    expect(server.querySelector('h1')?.id).toBe('page-summary-title')
+  })
+
+  it('skips its arrive animation only until it first leaves the page', () => {
+    document.documentElement.classList.add(SERVER_CONTENT_START_CLASS)
+    const view = render(<MemoryRouter><MarketplaceHero /></MemoryRouter>)
+    expect(document.documentElement.classList.contains(SERVER_CONTENT_START_CLASS)).toBe(true)
+    view.unmount()
+    expect(document.documentElement.classList.contains(SERVER_CONTENT_START_CLASS)).toBe(false)
   })
 })

@@ -82,7 +82,7 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Keep the original type scale on the public Home page. */
+/* Keep the original type scale on the public Home page (also the Worker's copy, worker/seo.ts). */
 :root:has(.products-browse-page--hub) {
   font-size: clamp(15px, 0.28vw + 14.1px, 19px);
 }

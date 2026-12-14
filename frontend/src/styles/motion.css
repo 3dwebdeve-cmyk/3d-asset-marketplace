@@ -15,7 +15,11 @@
     animation: content-arrive 700ms var(--motion-ease);
   }
 
-  .app-shell .browse-rail-section { animation: none; }
+  /* The home hero that takes over from the server's identical copy appears without moving. */
+  .server-content-start .app-shell .home-marketplace-hero__content { animation: none; }
+
+  /* Also on the Worker's copy of the home page (worker/homeSections.ts), which must not move. */
+  :is(.app-shell, .site-page-summary) .browse-rail-section { animation: none; }
 
   :where(button, .home-page__cta, .browse-service-card__btn, .checkout-success-page__btn) {
     transition: scale 200ms ease-out, background-color 200ms ease,

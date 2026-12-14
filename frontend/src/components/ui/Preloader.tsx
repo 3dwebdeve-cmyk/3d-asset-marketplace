@@ -14,6 +14,9 @@ const SERVER_CONTENT_SETTLE_MS = 50
 const SERVER_CONTENT_LIMIT_MS = 8000
 /** On <html> while the server content is on screen: the app waits unseen (preloader.css). */
 export const SERVER_CONTENT_WAITING_CLASS = 'server-content-waiting'
+/** On <html> from a start with server content until the home hero first leaves the page: that
+ * hero takes over from the server's identical copy, so it must not play its arrive animation. */
+export const SERVER_CONTENT_START_CLASS = 'server-content-start'
 
 /**
  * Cover the app's startup work (legal versions, session, the page's code). Normally each step

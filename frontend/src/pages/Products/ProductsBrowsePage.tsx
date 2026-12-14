@@ -8,8 +8,13 @@ import { listPublicProducts } from '../../api/productsApi'
 import { CategoryTile } from '../../components/CategoryTile'
 import { MarketplaceHero } from '../../components/MarketplaceHero'
 import { ErrorState } from '../../components/ui/ErrorState'
+import { SERVER_CONTENT_WAITING_CLASS } from '../../components/ui/Preloader'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '../../lib/seo'
+import {
+  BROWSE_SERVICES, HOME_RAIL_SIZE, OFFER_SERVICES, homeTrendingCategories, railDisplayItems, type BrowseService, type OfferIconName,
+} from '../../lib/homeContent'
+import { initialDataTime, initialHome } from '../../lib/initialData'
 import { HOME_SEO } from '../../lib/seoPages'
 import { trackCategoryClick } from '../../lib/trackCategoryClick'
 import { useAuthStore } from '../../store/authStore'
@@ -19,23 +24,6 @@ import { ProductCard } from './ProductCard'
 import '../../styles/home.css'
 import '../../styles/products-browse.css'
 
-const HUB_PREVIEW_SIZE = 6
-
-interface BrowseService {
-  title: string
-  description: string
-  path: string
-  buttonText: string
-  iconSrc: string
-  iconWidth: number
-  iconHeight: number
-}
-
-const CATEGORY_DISPLAY_ORDER = [
-  'furniture', 'products', 'toys', 'electronics', 'food-drink', 'character',
-  'industrial', '3d-printing', 'assets-props', 'interactive-webar',
-  'architectural-3d-models', 'interior-3d-models',
-]
 
 const FALLBACK_CATEGORIES: CategoryPublic[] = [
   ['furniture', 'Furniture'],
@@ -64,35 +52,6 @@ const FALLBACK_CATEGORIES: CategoryPublic[] = [
 // state instead of invented products when the API returns nothing or fails.
 const SHOW_DEMO_FALLBACK = import.meta.env.DEV
 
-const BROWSE_SERVICES: BrowseService[] = [
-  {
-    title: '3D Models',
-    description: 'Browse production-ready 3D models of furniture, interiors, lighting, plants and more.',
-    path: '/3d-models',
-    buttonText: 'Shop 3D Models',
-    iconSrc: '/images/home/icon-3d-models.webp',
-    iconWidth: 489,
-    iconHeight: 450,
-  },
-  {
-    title: 'Plugins & Tools',
-    description: 'Speed up your 3D workflow with Blender and Unreal plugins and tools.',
-    path: '/plugins',
-    buttonText: 'Explore Plugins',
-    iconSrc: '/images/home/icon-plugins.webp',
-    iconWidth: 476,
-    iconHeight: 535,
-  },
-  {
-    title: 'Inquiry Portal',
-    description: 'Need a custom 3D model, texture or render? Send your brief and our team will reply.',
-    path: '/custom-projects',
-    buttonText: 'Submit an Inquiry',
-    iconSrc: '/images/home/icon-inquiry.webp',
-    iconWidth: 483,
-    iconHeight: 464,
-  },
-]
 
 function useAutoScrollRail(
   railRef: RefObject<HTMLElement | null>,
@@ -111,7 +70,10 @@ function useAutoScrollRail(
     const tick = (now: number) => {
       const dt = Math.min((now - last) / 1000, 0.05)
       last = now
-      if (!paused && rail.scrollWidth > rail.clientWidth + 1) {
+      // While the server's copy of the page is still on screen (main.tsx), stay at the start
+      // like that copy does, so the rail does not jump when the app takes over.
+      const waiting = document.documentElement.classList.contains(SERVER_CONTENT_WAITING_CLASS)
+      if (!paused && !waiting && rail.scrollWidth > rail.clientWidth + 1) {
         const firstDup = rail.querySelector('[data-cycle="1"]') as HTMLElement | null
         const firstChild = rail.firstElementChild as HTMLElement | null
         if (firstDup && firstChild) {
@@ -193,89 +155,7 @@ function useRailCopiesOutOfTabOrder(railRef: RefObject<HTMLElement | null>, item
   }, [railRef, items])
 }
 
-function getRailDisplayItems<T extends { id: string }>(items: T[]) {
-  if (items.length <= 1) {
-    return items.map((item) => ({ item, cycle: 0, key: item.id }))
-  }
-  const minTarget = 8
-  const repetitions = Math.max(2, Math.ceil(minTarget / items.length))
-  const list: { item: T; cycle: number; key: string }[] = []
-  for (let cycle = 0; cycle < repetitions; cycle++) {
-    for (const item of items) {
-      list.push({
-        item,
-        cycle,
-        key: cycle === 0 ? item.id : `${item.id}-cycle-${cycle}`,
-      })
-    }
-  }
-  return list
-}
-
-const OFFER_SERVICES = [
-  {
-    title: 'Custom 3D Model',
-    cta: 'Get Custom Model',
-    icon: 'cube',
-    image: '/images/custom-3Dmodel.webp',
-    imageWidth: 1536,
-    imageHeight: 1024,
-    summary: 'Custom 3D models for furniture, products and interiors, built precisely for your project.',
-    points: [
-      'Furniture, product & game-ready models',
-      'Interiors, props & environments',
-      'Clean & optimized topology',
-      'Fully customized designs',
-    ],
-  },
-  {
-    title: 'Custom Plugin',
-    cta: 'Get Custom Plugin',
-    icon: 'plugin',
-    image: '/images/custom-plugin.webp',
-    imageWidth: 1536,
-    imageHeight: 1024,
-    summary: 'Powerful Blender add-ons and tools to supercharge your workflow.',
-    points: [
-      'Custom Blender add-ons',
-      'Workflow automation',
-      'Time-saving tools',
-      'Seamless integration',
-    ],
-  },
-  {
-    title: 'Custom Texturing',
-    cta: 'Get Custom Texture',
-    icon: 'pencil',
-    image: '/images/custom-texture.webp',
-    imageWidth: 1254,
-    imageHeight: 1254,
-    summary: 'Realistic and stylized textures that bring your 3D models to life.',
-    points: [
-      'PBR & stylized texturing',
-      'Custom material creation',
-      'UV mapping & optimization',
-      'Game-ready textures',
-    ],
-  },
-  {
-    title: 'Custom Rendering',
-    cta: 'Get Custom Render',
-    icon: 'camera',
-    image: '/images/custom-render.webp',
-    imageWidth: 1717,
-    imageHeight: 916,
-    summary: 'High-quality renders with perfect lighting, composition and detail.',
-    points: [
-      'Photorealistic renders',
-      'Custom lighting & setup',
-      'Camera composition',
-      'High-resolution output',
-    ],
-  },
-] as const
-
-function OfferIcon({ name }: { name: (typeof OFFER_SERVICES)[number]['icon'] }) {
+function OfferIcon({ name }: { name: OfferIconName }) {
   switch (name) {
     case 'cube':
       return (
@@ -366,6 +246,10 @@ export function ProductsBrowsePage() {
     queryKey: ['public-categories-trending', { limit: 50 }],
     queryFn: () => listTrendingCategories(50),
     staleTime: 1000 * 60,
+    // The Worker served the page with the same answers (worker/index.ts); starting from them
+    // shows the cards it drew, so nothing changes when the app takes over.
+    initialData: () => initialHome().trendingCategories,
+    initialDataUpdatedAt: initialDataTime,
   })
 
   const {
@@ -379,10 +263,12 @@ export function ProductsBrowsePage() {
     queryFn: () =>
       listPublicProducts({
         page: 1,
-        page_size: HUB_PREVIEW_SIZE,
+        page_size: HOME_RAIL_SIZE,
         ordering: '-created_at',
       }),
     placeholderData: keepPreviousData,
+    initialData: () => initialHome().products,
+    initialDataUpdatedAt: initialDataTime,
     enabled: !isCatalogMode,
   })
 
@@ -397,10 +283,12 @@ export function ProductsBrowsePage() {
     queryFn: () =>
       listPublicPlugins({
         page: 1,
-        page_size: HUB_PREVIEW_SIZE,
+        page_size: HOME_RAIL_SIZE,
         ordering: '-created_at',
       }),
     staleTime: 1000 * 60 * 5,
+    initialData: () => initialHome().plugins,
+    initialDataUpdatedAt: initialDataTime,
     enabled: !isCatalogMode,
   })
 
@@ -413,13 +301,7 @@ export function ProductsBrowsePage() {
   const categoriesSource = trendingCategories.length
     ? trendingCategories
     : SHOW_DEMO_FALLBACK ? FALLBACK_CATEGORIES : []
-  const categories = [...categoriesSource].sort((a, b) => {
-    const rank = (slug: string) => {
-      const index = CATEGORY_DISPLAY_ORDER.indexOf(slug.trim().toLowerCase())
-      return index === -1 ? CATEGORY_DISPLAY_ORDER.length : index
-    }
-    return rank(a.slug) - rank(b.slug)
-  }).slice(0, 12)
+  const categories = homeTrendingCategories(categoriesSource)
   const plugins = pluginsData?.results ?? []
 
   useAutoScrollRail(productsRailRef, !isCatalogMode && !isLoading && filteredProducts.length > 1)
@@ -503,7 +385,7 @@ export function ProductsBrowsePage() {
               ref={productsRailRef}
               aria-label="Shop 3D Models"
             >
-              {getRailDisplayItems(filteredProducts).map(({ item: product, cycle, key }) => (
+              {railDisplayItems(filteredProducts).map(({ item: product, cycle, key }) => (
                 <div
                   key={key}
                   className="browse-rail__item"
@@ -550,7 +432,7 @@ export function ProductsBrowsePage() {
               ref={pluginsRailRef}
               aria-label="Explore Plugins"
             >
-              {getRailDisplayItems(plugins).map(({ item: plugin, cycle, key }) => (
+              {railDisplayItems(plugins).map(({ item: plugin, cycle, key }) => (
                 <div
                   key={key}
                   className="browse-rail__item"

@@ -1,4 +1,5 @@
 import type { PackageKind } from '../lib/packages'
+import { freeDownloadPath } from '../lib/productPage'
 import { apiClient } from './client'
 import type {
   AdminProduct,
@@ -140,8 +141,7 @@ export async function listUploaderImports(): Promise<UploaderImport[]> {
 /** A free model's zip: no account needed, the server redirects to the file. */
 /** A free model's zip; ``packageKind`` picks the package (else the first one it has). */
 export function freeDownloadUrl(slug: string, packageKind?: PackageKind): string {
-  const base = `${apiClient.defaults.baseURL ?? ''}/api/v1/products/${encodeURIComponent(slug)}/free-download/`
-  return packageKind ? `${base}?package=${encodeURIComponent(packageKind)}` : base
+  return `${apiClient.defaults.baseURL ?? ''}${freeDownloadPath(slug, packageKind)}`
 }
 
 export async function rejectAdminProduct(

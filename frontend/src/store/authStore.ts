@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
+import { isAdministrator } from '../lib/roles'
+import { AUTH_STORAGE_KEY, type AccountHint } from '../lib/sessionHint'
 import type { AuthUser } from '../types/auth'
 
 interface AuthSession {
@@ -28,6 +30,11 @@ interface AuthState {
    * that could only fail with a 401. It is a hint, never proof, and never grants access.
    */
   sessionHint: boolean
+  /**
+   * Which header the signed-in visitor last had, so the server-rendered page can draw it before
+   * the app starts (src/lib/sessionHint.ts). Looks only, like ``sessionHint``.
+   */
+  accountHint: AccountHint | null
   /** One-shot redirect used after intentional sign-out. Not persisted. */
   postLogoutRedirect: string | null
   /**
@@ -47,6 +54,11 @@ interface AuthState {
 interface PersistedAuthState {
   rememberSession: boolean
   sessionHint: boolean
+  accountHint: AccountHint | null
+}
+
+function accountHintFor(user: AuthUser): AccountHint {
+  return isAdministrator(user.role) ? 'admin' : 'customer'
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -57,6 +69,7 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       rememberSession: true,
       sessionHint: false,
+      accountHint: null,
       postLogoutRedirect: null,
       sessionEpoch: 0,
       setSession: ({ access, user }, options) =>
@@ -66,6 +79,7 @@ export const useAuthStore = create<AuthState>()(
           isAuthenticated: true,
           rememberSession: options?.remember !== false,
           sessionHint: true,
+          accountHint: accountHintFor(user),
           postLogoutRedirect: null,
         }),
       restoreAccess: (access) =>
@@ -75,7 +89,7 @@ export const useAuthStore = create<AuthState>()(
           sessionHint: true,
           postLogoutRedirect: null,
         }),
-      setUser: (user) => set({ user }),
+      setUser: (user) => set({ user, accountHint: accountHintFor(user) }),
       updateAccessToken: (access) => set({ accessToken: access }),
       clearSession: (options) =>
         set((state) => ({
@@ -84,6 +98,7 @@ export const useAuthStore = create<AuthState>()(
           isAuthenticated: false,
           rememberSession: true,
           sessionHint: false,
+          accountHint: null,
           postLogoutRedirect: options?.redirectTo ?? null,
           sessionEpoch: state.sessionEpoch + 1,
         })),
@@ -91,7 +106,7 @@ export const useAuthStore = create<AuthState>()(
       setSessionHint: (hint) => set({ sessionHint: hint }),
     }),
     {
-      name: 'auth-storage',
+      name: AUTH_STORAGE_KEY,
       version: 1,
       // Browsers that stored this before the hint existed may be signed in: probe once. The
       // probe clears the hint if it finds no session, so this runs at most once per browser.
@@ -100,11 +115,13 @@ export const useAuthStore = create<AuthState>()(
         return {
           rememberSession: stored.rememberSession !== false,
           sessionHint: version < 1 ? true : stored.sessionHint === true,
+          accountHint: null,
         }
       },
       partialize: (state): PersistedAuthState => ({
         rememberSession: state.rememberSession,
         sessionHint: state.sessionHint,
+        accountHint: state.accountHint,
       }),
     },
   ),
@@ -115,7 +132,7 @@ export const useAuthStore = create<AuthState>()(
 // tab is not signed in yet: clearSession moves the sign-out counter on, so a session check or
 // renewal it started just before (a tab opened at the moment of sign-out) cannot sign it back in.
 window.addEventListener('storage', (event) => {
-  if (event.key !== 'auth-storage' || !event.newValue) {
+  if (event.key !== AUTH_STORAGE_KEY || !event.newValue) {
     return
   }
   try {
