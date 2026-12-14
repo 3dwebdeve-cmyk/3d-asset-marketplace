@@ -71,6 +71,18 @@ describe('crawlable model collections', () => {
     expect(response.headers.get('X-Robots-Tag')).toBeNull()
   })
 
+  it('lists the plugins in the plugin hub\'s first HTML structured data', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ count: 2, results: [
+      { name: 'UV Toolkit', slug: 'uv-toolkit', price: '5.00', thumbnail: '' },
+      { name: 'Light Rig', slug: 'light-rig', price: '0.00', thumbnail: '' },
+    ] })))
+    const doc = parse(await (await worker.fetch(new Request(`${origin}/plugins`), env)).text())
+    const data = JSON.parse(doc.querySelector('script#seo-structured-data')!.textContent!)
+    const list = data['@graph'].find((item: Record<string, unknown>) => item['@type'] === 'ItemList')
+    expect(list.itemListElement.map((item: { url: string }) => item.url)).toEqual([`${origin}/plugins/uv-toolkit`, `${origin}/plugins/light-rig`])
+    expect(data['@graph'].some((item: Record<string, unknown>) => item['@type'] === 'CollectionPage')).toBe(true)
+  })
+
   it.each(['/products/oak-chair/customise', '/plugins/uv-toolkit/customise', '/Products/oak-chair/customise/'])(
     'serves the customise page %s and keeps it out of search', async (path) => {
       const fetcher = vi.fn()

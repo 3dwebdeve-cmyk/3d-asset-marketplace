@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { PublicProductDetail } from '../src/types/product'
 import { HOME_HEADING } from '../src/lib/homeContent'
+import { STATIC_PAGE_SEO } from '../src/lib/seoPages'
 import {
   appendSitemapLine,
   escapeHtml,
@@ -83,6 +84,20 @@ describe('renderSeoHead', () => {
     expect(html.match(/property="og:image:alt"/g)).toHaveLength(1)
     expect(html).toContain('property="og:image:alt" content="Desk &quot;Lamp&quot; &lt;Pro&gt;"')
   })
+  it('puts the About and Plugins structured data in the first HTML, with the whole description', () => {
+    for (const path of ['/about', '/plugins']) {
+      const html = renderSeoHead(SHELL, getStaticPageSeo(path, 'https://shop.example')!, { origin: 'https://shop.example', path })
+      const json = /<script type="application\/ld\+json" id="seo-structured-data"[^>]*>([\s\S]*?)<\/script>/.exec(html)![1]
+      const data = JSON.parse(json)
+      expect(data['@context']).toBe('https://schema.org')
+      const types = data['@graph'].map((item: { '@type': string }) => item['@type'])
+      expect(types).toContain('BreadcrumbList')
+      expect(types).toContain(path === '/about' ? 'AboutPage' : 'CollectionPage')
+      const page = data['@graph'].find((item: { '@type': string }) => item['@type'] === (path === '/about' ? 'AboutPage' : 'CollectionPage'))
+      expect(page.description).toBe(STATIC_PAGE_SEO[path].description)
+    }
+  })
+
   it('replaces the shell tags with the page tags', () => {
     const html = renderSeoHead(SHELL, getStaticPageSeo('/about')!, {
       origin: 'https://shop.example',

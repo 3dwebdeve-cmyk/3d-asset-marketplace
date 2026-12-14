@@ -1,4 +1,5 @@
 import { ABOUT_SEO } from '../../lib/seoPages'
+import { buildAboutPageGraph } from '../../lib/sitePagesSeo'
 import { Link } from 'react-router-dom'
 
 import { ABOUT_HERO_IMAGE_SRC, SiteHeroImage } from '../../components/SiteHeroImage'
@@ -186,6 +187,7 @@ export function AboutPage() {
     title: ABOUT_SEO.title,
     description: ABOUT_SEO.description,
     canonicalPath: '/about',
+    structuredData: buildAboutPageGraph(),
   })
 
   return (

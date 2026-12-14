@@ -17,6 +17,7 @@ import type { PaginatedPublicProducts, PublicProductDetail } from '../src/types/
 import type { CategoryPublic } from '../src/types/category'
 import { NOINDEX_CATEGORY_SLUGS, buildCategoryTitle, categoryPath, getCategorySeo } from '../src/lib/categorySeo'
 import { buildBreadcrumbJsonLd, buildCollectionPageJsonLd, buildItemListJsonLd } from '../src/lib/seo'
+import { buildPluginsPageGraph } from '../src/lib/sitePagesSeo'
 import { productCardPrice } from '../src/lib/productPage'
 import { publicImageUrl } from './productPage'
 import { heroPreloadLink } from '../src/lib/heroBanners'
@@ -387,6 +388,7 @@ async function resolvePageSeo(
           typeof item?.name === 'string' && typeof item.slug === 'string' && SLUG_PATTERN.test(item.slug)) : []
         if (listed.length) {
           staticSeo.extraContent = pluginLinksHtml(listed, siteOrigin)
+          staticSeo.structuredData = buildPluginsPageGraph(listed, siteOrigin)
           staticSeo.serverRendered = true
         }
       }

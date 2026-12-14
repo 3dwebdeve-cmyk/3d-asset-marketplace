@@ -207,6 +207,17 @@ describe('PluginsBrowsePage', () => {
     expect(document.querySelector('meta[name="robots"]')).toBeNull()
   })
 
+  it('describes the hub and its plugins in structured data', async () => {
+    renderPluginsBrowsePage()
+
+    await waitFor(() => {
+      expect(screen.getByText('Blender Auto-Rig Pro')).toBeInTheDocument()
+    })
+    const data = JSON.parse(document.getElementById('seo-structured-data')!.textContent!)
+    const types = data['@graph'].map((item: { '@type': string }) => item['@type'])
+    expect(types).toEqual(expect.arrayContaining(['CollectionPage', 'BreadcrumbList', 'ItemList']))
+  })
+
   it('shows error state and retry button on API failure', async () => {
     vi.mocked(pluginsApi.listPublicPlugins).mockRejectedValue(new Error('Network error'))
 

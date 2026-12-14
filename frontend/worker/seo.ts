@@ -29,6 +29,7 @@ import { siteBenefitsHtml, siteFooterHtml, siteHeaderHtml } from './siteChrome'
 export { escapeHtml } from './html'
 import { NOINDEX_CATEGORY_SLUGS } from '../src/lib/categorySeo'
 import { buildCustomProjectsJsonLd } from '../src/lib/customProjectSeo'
+import { buildAboutPageGraph, buildPluginsPageGraph } from '../src/lib/sitePagesSeo'
 import { HOME_HEADING } from '../src/lib/homeContent'
 /** Head content for one HTML response. Mirrors what useDocumentSeo sets in the browser. */
 export type ModelSummary = PublicProduct
@@ -126,7 +127,9 @@ export function getStaticPageSeo(path: string, origin = ''): PageSeo | undefined
     status: 200,
     structuredData: path === '/' ? {
       '@graph': [buildOrganizationJsonLd(origin), buildWebSiteJsonLd(origin)],
-    } : path === '/custom-projects' ? buildCustomProjectsJsonLd(origin) : undefined,
+    } : path === '/custom-projects' ? buildCustomProjectsJsonLd(origin)
+      : path === '/about' ? buildAboutPageGraph(origin)
+      : path === '/plugins' ? buildPluginsPageGraph([], origin) : undefined,
   }
 }
 
