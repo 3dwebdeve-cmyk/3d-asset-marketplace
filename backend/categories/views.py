@@ -151,12 +151,14 @@ class AdminCategoryListCreateView(APIView):
         )
         parent_id = _parse_parent_filter(request.query_params.get("parent_id"))
         search = request.query_params.get("search") or None
+        selectable = _parse_bool_filter(request.query_params.get("selectable"), "selectable") is True
 
         queryset = CategoryService.list_admin(
             is_active=is_active,
             pending_approval=pending_approval,
             parent_id=parent_id,
             search=search,
+            selectable=selectable,
         )
         paginator = self.pagination_class()
         page = paginator.paginate_queryset(queryset, request, view=self)

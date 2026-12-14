@@ -3,7 +3,6 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
-import { listAdminCategories } from '../../api/categoriesApi'
 import {
   bulkDeleteAdminProducts,
   createAdminProduct,
@@ -32,6 +31,7 @@ import {
 import { adminPriceLabel, isLiveUpdate, productStatusLabel } from '../../types/product'
 import type { AdminProductCreatePayload, ProductStatus, ProductUploadKind } from '../../types/product'
 import { UploaderImportsPanel } from './UploaderImportsPanel'
+import { adminCategoryLabel, loadSelectableAdminCategories } from '../../lib/adminCategoryOptions'
 
 /** How often an open QA queue checks for models the uploader sent. */
 const QA_REFRESH_MS = 30_000
@@ -129,7 +129,7 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
 
   const categoriesQuery = useQuery({
     queryKey: ['admin', 'categories', 'product-form'],
-    queryFn: () => listAdminCategories({ is_active: true, page_size: 100 }),
+    queryFn: loadSelectableAdminCategories,
   })
 
   // Summary cards, folder counts and QA tab counts in one request. Asking for each number on
@@ -256,6 +256,8 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
   }
 
   const categoryOptions = categoriesQuery.data?.results ?? []
+  // New categories from an upload stay hidden on the site until they are approved.
+  const waitingCategories = categoryOptions.filter((category) => category.pending_approval).length
   const visibleProducts = productsQuery.data?.results ?? []
   // Only rows on screen can be selected; a filter change drops hidden ones from the count.
   const visibleSelectedIds = visibleProducts
@@ -385,7 +387,7 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
                 <option value="">Select a category</option>
                 {categoryOptions.map((category) => (
                   <option key={category.id} value={category.id}>
-                    {category.name}
+                    {adminCategoryLabel(category)}
                   </option>
                 ))}
               </select>
@@ -458,10 +460,15 @@ export function AdminProductsPage({ archived = false }: { archived?: boolean }) 
         <div className="products-workspace">
           <aside className="products-folders" aria-label="Product folders">
             <div className="products-folders__heading"><h2><AdminIcon name="folder" /> Categories <span className="products-count">{categoriesQuery.data?.count ?? 0}</span></h2><Link to="/console/categories" aria-label="Open categories" className="products-add-folder">+</Link></div>
+            {waitingCategories > 0 ? (
+              <Link className="products-folders__waiting" to="/console/categories?status=pending">
+                {waitingCategories === 1 ? '1 new category is' : `${waitingCategories} new categories are`} waiting for approval
+              </Link>
+            ) : null}
             <label className="products-folder-search"><AdminIcon name="search" size={17} /><Input aria-label="Search folders" placeholder="Search folder..." value={folderSearch} onChange={(event) => setFolderSearch(event.target.value)} /></label>
             <button type="button" className={`products-folder ${!categoryId ? 'is-active' : ''}`} onClick={() => setListParam('category', '')}><AdminIcon name="box" size={18} /><span>All Products</span><span className="products-folder__count">{(archived ? counts?.archived : counts?.total) ?? '\u2014'}</span></button>
             {categoryOptions.filter((category) => category.name.toLowerCase().includes(folderSearch.toLowerCase())).slice(0, showAllCategories ? undefined : 10).map((category) => (
-              <button type="button" key={category.id} className={`products-folder ${categoryId === category.id ? 'is-active' : ''}`} onClick={() => setListParam('category', category.id)}><AdminIcon name="folder" size={18} /><span>{category.name}</span><span className="products-folder__count">{counts ? counts.by_category[category.id] ?? 0 : '\u2014'}</span></button>
+              <button type="button" key={category.id} className={`products-folder ${categoryId === category.id ? 'is-active' : ''}`} onClick={() => setListParam('category', category.id)}><AdminIcon name="folder" size={18} /><span>{adminCategoryLabel(category)}</span><span className="products-folder__count">{counts ? counts.by_category[category.id] ?? 0 : '\u2014'}</span></button>
             ))}
             {categoriesQuery.isError ? <p role="alert">Could not load folders.</p> : null}
             <button type="button" className="products-show-folders" onClick={() => setShowAllCategories(!showAllCategories)}>{showAllCategories ? 'Show fewer categories' : 'Show all categories'}<AdminIcon name="chevron-down" size={16} /></button>

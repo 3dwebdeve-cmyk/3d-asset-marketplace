@@ -16,10 +16,42 @@
   margin-top: 1.5rem;
 }
 
-.models-browse__load-more .ui-button {
-  min-height: 2.25rem;
-  padding: 0.35rem 0.8rem;
-  font-size: 0.8rem;
+/* "Soft blue": a light blue pill with bold navy text and a plus after the label. */
+.models-browse__load-more .models-browse__load-more-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-width: min(100%, 16rem);
+  min-height: 3rem;
+  padding: 0.75rem 1.75rem;
+  border: 0;
+  border-radius: 12px;
+  background: #cfe0fb;
+  color: #0b1533;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.models-browse__load-more .models-browse__load-more-button:hover:not(:disabled) {
+  background: #bdd3f8;
+}
+
+.models-browse__load-more .models-browse__load-more-button:focus-visible {
+  outline: 2px solid #0b1533;
+  outline-offset: 3px;
+}
+
+.models-browse__load-more .models-browse__load-more-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.models-browse__load-more-icon {
+  flex: none;
 }
 
 .models-browse .plugins-grid {

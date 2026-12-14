@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { listAdminCategories } from '../../api/categoriesApi'
 import { listPricingBatches, listPricingModels } from '../../api/pricingApi'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { FormField } from '../../components/ui/FormField'
@@ -10,6 +9,7 @@ import { TableSkeleton } from '../../components/ui/Skeleton'
 import { Button } from '../../components/ui/Button'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { MAX_MODELS_PER_ACTION, type PricingRow } from '../../types/pricing'
+import { adminCategoryLabel, loadSelectableAdminCategories } from '../../lib/adminCategoryOptions'
 
 const PAGE_SIZE = 50
 
@@ -57,7 +57,7 @@ export function SaleModelPicker({
   })
   const categoriesQuery = useQuery({
     queryKey: ['admin', 'categories', 'pricing'],
-    queryFn: () => listAdminCategories({ is_active: true, page_size: 100 }),
+    queryFn: loadSelectableAdminCategories,
   })
   const categories = categoriesQuery.data?.results ?? []
   const mainCategories = categories.filter((category) => !category.parent)
@@ -109,7 +109,7 @@ export function SaleModelPicker({
           >
             <option value="">All categories</option>
             {mainCategories.map((category) => (
-              <option key={category.id} value={category.id}>{category.name}</option>
+              <option key={category.id} value={category.id}>{adminCategoryLabel(category)}</option>
             ))}
           </select>
         </FormField>
