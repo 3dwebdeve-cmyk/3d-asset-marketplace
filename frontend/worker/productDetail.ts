@@ -101,6 +101,15 @@ function thumbImage(src: string): string {
     `<img src="${BLANK}" alt="" class="product-detail-gallery__thumb-image" loading="lazy" decoding="async" /></picture>`
 }
 
+/** Home / 3D Models / category / model, above the title and inside the gallery so both share a left edge. */
+function breadcrumbHtml(product: PublicProductDetail): string {
+  const crumbs = productBreadcrumbs(product)
+  const trail = crumbs.map((crumb, index) => index === crumbs.length - 1
+    ? `<li><span aria-current="page">${escapeHtml(crumb.name)}</span></li>`
+    : `<li><a href="${escapeHtml(crumb.path)}">${escapeHtml(crumb.name)}</a></li>`).join('')
+  return `<nav class="product-hub-detail__breadcrumbs" aria-label="Breadcrumb"><ol>${trail}</ol></nav>`
+}
+
 function galleryHtml(product: PublicProductDetail): string {
   const name = product.name
   const images = productGalleryImages(name, product.thumbnail, product.images ?? [])
@@ -148,7 +157,7 @@ function galleryHtml(product: PublicProductDetail): string {
   const ratingText = !Number.isNaN(rating) && rating > 0
     ? `<span class="">${rating.toFixed(1)} rating${(product.review_count ?? 0) > 0 ? ` (${product.review_count.toLocaleString('en-US')})` : ''}</span>`
     : ''
-  const header = '<header class="product-hub-detail__header"><div class="product-hub-detail__header-text">' +
+  const header = breadcrumbHtml(product) + '<header class="product-hub-detail__header"><div class="product-hub-detail__header-text">' +
     `<h1 class="product-hub-detail__title" id="page-summary-title">${escapeHtml(name)}${VERIFIED_BADGE}</h1>` +
     `<div class="product-hub-detail__meta">${ratingText}</div></div></header>`
   const description = '<section class="product-hub-detail__description" aria-labelledby="product-description-heading">' +
@@ -273,10 +282,6 @@ function purchaseHtml(product: PublicProductDetail): string {
  * gallery on a wide screen, under the page on a narrow one. A hidden copy's pictures never load.
  */
 export function productDetailHtml(product: PublicProductDetail, related: readonly PublicProduct[]): string {
-  const crumbs = productBreadcrumbs(product)
-  const trail = crumbs.map((crumb, index) => index === crumbs.length - 1
-    ? `<li><span aria-current="page">${escapeHtml(crumb.name)}</span></li>`
-    : `<li><a href="${escapeHtml(crumb.path)}">${escapeHtml(crumb.name)}</a></li>`).join('')
   const cards = related.map((item) => productCardHtml(item, false)).join('')
   const suggestions = related.length
     ? `<section class="product-hub-detail__suggestions" aria-label="Similar products">${cards}</section>`
@@ -285,7 +290,6 @@ export function productDetailHtml(product: PublicProductDetail, related: readonl
     ? `<section class="product-hub-detail__suggestions-below" aria-label="More similar products">${cards}</section>`
     : ''
   return '<div class="product-detail-page product-hub-detail product-hub-detail--fit">' +
-    `<nav class="product-hub-detail__breadcrumbs" aria-label="Breadcrumb"><ol>${trail}</ol></nav>` +
     '<div class="product-detail-layout product-hub-detail__layout">' +
     `<div class="product-detail-layout__media">${galleryHtml(product)}${reviewsHtml(product)}</div>` +
     `<aside class="product-hub-detail__aside" aria-label="Product purchase details">${specsHtml(product)}${purchaseHtml(product)}${suggestions}</aside>` +

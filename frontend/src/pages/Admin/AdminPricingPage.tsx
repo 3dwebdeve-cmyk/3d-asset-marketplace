@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
-import { listAdminCategories } from '../../api/categoriesApi'
 import {
   calculatePricing,
   listPricingBatches,
@@ -34,6 +33,7 @@ import type {
 } from '../../types/pricing'
 import { FreeSwitchPanel, freeStatusLabel } from './FreeSwitchPanel'
 import { LivePriceEditor } from './LivePriceEditor'
+import { adminCategoryLabel, loadSelectableAdminCategories } from '../../lib/adminCategoryOptions'
 import '../../styles/admin-pricing.css'
 
 const PAGE_SIZE = 50
@@ -169,7 +169,7 @@ export function AdminPricingPage() {
   })
   const categoriesQuery = useQuery({
     queryKey: ['admin', 'categories', 'pricing'],
-    queryFn: () => listAdminCategories({ is_active: true, page_size: 100 }),
+    queryFn: loadSelectableAdminCategories,
   })
   const categories = categoriesQuery.data?.results ?? []
   const mainCategories = categories.filter((category) => !category.parent)
@@ -398,7 +398,7 @@ export function AdminPricingPage() {
             >
               <option value="">All categories</option>
               {mainCategories.map((category) => (
-                <option key={category.id} value={category.id}>{category.name}</option>
+                <option key={category.id} value={category.id}>{adminCategoryLabel(category)}</option>
               ))}
             </select>
           </FormField>

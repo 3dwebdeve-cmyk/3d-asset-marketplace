@@ -430,6 +430,8 @@ describe('ProductDetailsPage', () => {
         '/3d-models/sci-fi-assets',
       ])
       expect(within(trail).getByText('Cyberpunk Drone 3D')).toHaveAttribute('aria-current', 'page')
+      // It sits in the gallery with the title, so both start at the same left edge.
+      expect(trail.closest('.product-detail-gallery')).toBe(screen.getByRole('heading', { level: 1 }).closest('.product-detail-gallery'))
       // The category link lives only in the breadcrumb.
       expect(screen.getAllByRole('link', { name: 'Sci-Fi Assets' })).toHaveLength(1)
     })

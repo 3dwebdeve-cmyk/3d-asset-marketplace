@@ -551,12 +551,16 @@ export function ModelsBrowsePage() {
                 <div className="models-browse__load-more">
                   <Button
                     variant="secondary"
+                    className="models-browse__load-more-button"
                     onClick={() => setBatch(({ visibleCount }) => ({
                       locationKey,
                       visibleCount: Math.min(visibleCount + LOAD_MORE_SIZE, MODEL_PAGE_SIZE),
                     }))}
                   >
-                    Load more
+                    Load more models
+                    <svg className="models-browse__load-more-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true" focusable="false">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
                   </Button>
                 </div>
               )}
