@@ -152,6 +152,30 @@ describe('AdminProductsPage', () => {
     ))
   })
 
+  it('lists a new category from an upload, marked as waiting, with a link to approve it', async () => {
+    vi.mocked(categoriesApi.listAdminCategories).mockResolvedValue({
+      ...sampleCategories,
+      count: 2,
+      results: [
+        ...sampleCategories.results,
+        { ...sampleCategories.results[0], id: 'new-category-id', name: 'Outdoor', slug: 'outdoor', is_active: false, pending_approval: true },
+      ],
+    })
+    renderProductsPage()
+
+    expect(await screen.findByRole('button', { name: /^Outdoor \(waiting for approval\)/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Furniture/ })).toBeInTheDocument()
+    expect(categoriesApi.listAdminCategories).toHaveBeenCalledWith(expect.objectContaining({ selectable: true }))
+    expect(screen.getByRole('link', { name: '1 new category is waiting for approval' }))
+      .toHaveAttribute('href', '/console/categories?status=pending')
+  })
+
+  it('shows no waiting notice when every category is live', async () => {
+    renderProductsPage()
+    await screen.findByRole('button', { name: /^Furniture/ })
+    expect(screen.queryByText(/waiting for approval/)).not.toBeInTheDocument()
+  })
+
   it('restores an archived row into Products as a Draft', async () => {
     const archivedProduct = { ...sampleProducts.results[0], status: 'archived' as const }
     const draftProduct = { ...archivedProduct, status: 'draft' as const }

@@ -57,6 +57,31 @@ class CategoryApprovalTests(CategoryAdminAPITests.__base__):
         self.assertTrue(row["created_by_import"])
         self.assertIsNone(row["rejected_at"])
 
+    def test_the_selectable_list_has_live_and_waiting_categories_but_not_switched_off_ones(self) -> None:
+        self._authenticate_as_admin()
+        waiting = self._pending()
+        off = Category.objects.create(name="Retired", slug="retired", is_active=False)
+
+        response = self.client.get(self.list_url, {"selectable": "true", "page_size": 100})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        ids = {row["id"] for row in response.data["results"]}
+        self.assertIn(str(self.category.pk), ids)
+        self.assertIn(str(waiting.pk), ids)
+        self.assertNotIn(str(off.pk), ids)
+        row = next(item for item in response.data["results"] if item["id"] == str(waiting.pk))
+        self.assertTrue(row["pending_approval"])
+
+        everything = self.client.get(self.list_url, {"page_size": 100})
+        self.assertIn(str(off.pk), {item["id"] for item in everything.data["results"]})
+
+    def test_the_selectable_filter_must_be_true_or_false(self) -> None:
+        self._authenticate_as_admin()
+
+        response = self.client.get(self.list_url, {"selectable": "maybe"})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_approve_puts_the_category_live(self) -> None:
         self._authenticate_as_admin()
         pending = self._pending()

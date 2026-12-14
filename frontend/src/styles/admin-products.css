@@ -186,6 +186,19 @@
   font-size:24px
 }
 
+.products-folders__waiting {
+  display:block;
+  margin-bottom:12px;
+  padding:8px 12px;
+  border:1px solid var(--admin-accent);
+  border-radius:8px;
+  background:var(--accent-soft);
+  color:var(--admin-accent);
+  font-size:13px;
+  font-weight:600;
+  text-decoration:none
+}
+
 .products-folder-search {
   display:flex;
   align-items:center;
