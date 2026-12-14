@@ -60,8 +60,8 @@ describe('page content in the real preloader shell', () => {
     const response = await worker.fetch(new Request(`${origin}/3d-models`), env())
     const doc = parse(await response.text())
     expect(response.status).toBe(200)
-    expect(doc.querySelector('a[href="/products/free-chair"]')?.textContent).toBe('Free Chair')
-    expect(doc.querySelector('a[href="/products/paid-chair"]')?.textContent).toBe('Paid Chair')
+    expect(doc.querySelector('.product-card__title-link[href="/products/free-chair"]')?.textContent).toBe('Free Chair')
+    expect(doc.querySelector('.product-card__title-link[href="/products/paid-chair"]')?.textContent).toBe('Paid Chair')
     expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${origin}/3d-models`)
   })
 

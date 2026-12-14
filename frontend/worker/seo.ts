@@ -24,7 +24,7 @@ import { modelCardsHtml, publicImageUrl } from './productPage'
 import { homeHeroHtml } from './homeHero'
 import { homeModelsRailHtml, homeOffersHtml, homePluginsRailHtml } from './homeRails'
 import { homeCategoriesHtml, homeServicesHtml, type HomeCategory } from './homeSections'
-import { siteFooterHtml, siteHeaderHtml } from './siteChrome'
+import { siteBenefitsHtml, siteFooterHtml, siteHeaderHtml } from './siteChrome'
 
 export { escapeHtml } from './html'
 import { NOINDEX_CATEGORY_SLUGS } from '../src/lib/categorySeo'
@@ -33,8 +33,9 @@ import { HOME_HEADING } from '../src/lib/homeContent'
 /** Head content for one HTML response. Mirrors what useDocumentSeo sets in the browser. */
 export type ModelSummary = PublicProduct
 
-/** Which page's stylesheets the Worker links (scripts/pageStyles.ts): the home page or the model page. */
-export type PageStyles = 'home' | 'product'
+/** Which page's stylesheets the Worker links (scripts/pageStyles.ts): the home page, the model
+ * page or the 3D models listing. */
+export type PageStyles = 'home' | 'product' | 'models'
 
 export interface PageSeo {
   heading?: string
@@ -46,7 +47,8 @@ export interface PageSeo {
   content?: string
   /**
    * Ready-made, escaped HTML for the whole page under the site header, drawn with the app's own
-   * markup (the model page, worker/productDetail.ts): it takes the place of the heading and content.
+   * markup (the model page, worker/productDetail.ts; the 3D models listing, worker/modelsBrowse.ts):
+   * it takes the place of the heading and content.
    */
   appPage?: { html: string; styles: PageStyles }
   /** Extra escaped HTML after the models, such as the category list. */
@@ -269,12 +271,14 @@ function renderPageSummary(html: string, seo: PageSeo, path: string, origin: str
     ? `<div class="products-browse-page products-browse-page--hub">${homeHeroHtml()}${homeServicesHtml()}${homeCategoriesHtml(seo.homeCategories ?? [])}` +
       `${homeModelsRailHtml(seo.models ?? [])}${homePluginsRailHtml(seo.homePlugins ?? [])}${homeOffersHtml()}</div>`
     : ''
+  // The app's own page sits in .app-shell, at least a screen tall; so does this copy
+  // (preloader.css), or a short page's footer would start higher and move at the handover.
   const main = seo.appPage
-    ? seo.appPage.html
+    ? `<div class="site-page-summary__app">${seo.appPage.html}</div>`
     : `<div class="site-page-summary__content">${crumbs}${title}${body}${models}${pagination}${seo.extraContent ?? ''}</div>`
   const content = `<main id="page-summary" class="site-page-summary${home ? ' site-page-summary--home' : ''}" aria-labelledby="page-summary-title"${marker}>` +
     siteHeaderHtml(path) + homeTop + main +
-    `${siteFooterHtml()}</main>`
+    `${siteBenefitsHtml()}${siteFooterHtml()}</main>`
   let page = html
   // Marks <html> as signed in before the header is drawn (src/lib/sessionHint.ts). It goes first
   // in the head, before any stylesheet: a script after one makes the browser stop reading the
@@ -283,7 +287,7 @@ function renderPageSummary(html: string, seo: PageSeo, path: string, origin: str
   // index.html lists the stylesheets of the pages the Worker draws in the app's own markup
   // (scripts/pageStyles.ts); each page links its own and drops the rest.
   const styles: PageStyles | undefined = home ? 'home' : seo.appPage?.styles
-  page = page.replace(/<meta name="(home|product)-styles" content="([^"]*)"\s*\/?>/g, (_tag, name: string, files: string) => name === styles
+  page = page.replace(/<meta name="(home|product|models)-styles" content="([^"]*)"\s*\/?>/g, (_tag, name: string, files: string) => name === styles
     ? files.split(' ').filter(Boolean).map((file) => `<link rel="stylesheet" crossorigin href="${escapeHtml(file)}">`).join('')
     : '')
   if (seo.serverRendered) {

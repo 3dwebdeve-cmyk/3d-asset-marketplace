@@ -1,6 +1,7 @@
 import { PLUGINS_SEO } from '../../lib/seoPages'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { CatalogSort, CATALOG_SORT_OPTIONS } from '../../components/ui/CatalogSort'
+import { CatalogSort } from '../../components/ui/CatalogSort'
+import { CATALOG_SORT_OPTIONS } from '../../components/ui/catalogSortOptions'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'

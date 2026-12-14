@@ -2,8 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { firstCategoriesPageQuery } from '../../hooks/useAllCategories'
-import { loadModelCatalog } from './modelCatalog'
-import { CatalogSort, CATALOG_SORT_OPTIONS } from '../../components/ui/CatalogSort'
+import { loadModelCatalog, toModelCatalog } from './modelCatalog'
+import { initialCatalog, initialDataTime } from '../../lib/initialData'
+import { CatalogSort } from '../../components/ui/CatalogSort'
+import { CATALOG_SORT_OPTIONS } from '../../components/ui/catalogSortOptions'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { Pagination } from '../../components/ui/Pagination'
@@ -231,6 +233,14 @@ export function ModelsBrowsePage() {
         game_ready: traits.game_ready || undefined,
       }),
     staleTime: 60 * 1000,
+    // The page came with its catalog when the Worker drew it (worker/modelsBrowse.ts): only for the
+    // clean address, newest first and unfiltered, as the Worker asked for it.
+    initialData: () => {
+      if (debouncedSearch || sortOrdering !== '-created_at' || traits.pbr_ready || traits.game_ready) return undefined
+      const served = initialCatalog(selectedCategoryId)
+      return served ? toModelCatalog(served.results) : undefined
+    },
+    initialDataUpdatedAt: initialDataTime,
     placeholderData: (previousData, previousQuery) =>
       previousQuery?.queryKey[1] === selectedCategoryId ? previousData : undefined,
     // Not until the page's category matches the address, so no request ever asks for every model first.

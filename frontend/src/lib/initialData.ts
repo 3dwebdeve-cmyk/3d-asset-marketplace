@@ -1,4 +1,4 @@
-import type { CategoryPublic } from '../types/category'
+import type { CategoryPublic, PaginatedPublicCategories } from '../types/category'
 import type { PaginatedPublicPlugins } from '../types/plugin'
 import type { PaginatedPublicProducts, PublicProductDetail } from '../types/product'
 
@@ -19,6 +19,11 @@ export interface InitialPageData {
     plugins?: PaginatedPublicPlugins
     trendingCategories?: CategoryPublic[]
   }
+  /** The API's first page of categories, as firstCategoriesPageQuery asks for it. */
+  categories?: PaginatedPublicCategories
+  /** A 3D models page's whole catalog (one category's, or every model's when categoryId is
+   * empty), newest first. The Worker drew the page from it (worker/modelsBrowse.ts). */
+  catalog?: { categoryId: string; products: PaginatedPublicProducts }
 }
 
 let data: InitialPageData | null | undefined
@@ -58,6 +63,17 @@ export function initialRelated(productId: string): PaginatedPublicProducts | und
 /** The served home page data (only the home page is served with it). */
 export function initialHome(): NonNullable<InitialPageData['home']> {
   return read()?.home ?? {}
+}
+
+/** The served first page of categories. */
+export function initialCategoriesPage(): PaginatedPublicCategories | undefined {
+  return read()?.categories
+}
+
+/** The served catalog's models, only for the category (or '' for all models) it was served for. */
+export function initialCatalog(categoryId: string): PaginatedPublicProducts | undefined {
+  const catalog = read()?.catalog
+  return catalog && catalog.categoryId === categoryId ? catalog.products : undefined
 }
 
 /** For tests: forget what was read. */
