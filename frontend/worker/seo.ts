@@ -15,11 +15,12 @@ import {
 import { STATIC_PAGE_SEO } from '../src/lib/seoPages'
 import { productBreadcrumbs, productPath, productPriceSummary, type BreadcrumbLink } from '../src/lib/productPage'
 import { productFormats } from '../src/lib/productSpecifications'
-import type { PublicPluginDetail } from '../src/types/plugin'
+import type { PublicPlugin, PublicPluginDetail } from '../src/types/plugin'
 import type { PaginatedPublicProducts, PublicProduct, PublicProductDetail } from '../src/types/product'
 import { escapeHtml, scriptJson } from './html'
 import { modelCardsHtml, publicImageUrl, renderProductContent } from './productPage'
 import { homeHeroHtml } from './homeHero'
+import { homeModelsRailHtml, homeOffersHtml, homePluginsRailHtml } from './homeRails'
 import { homeCategoriesHtml, homeServicesHtml, type HomeCategory } from './homeSections'
 import { siteFooterHtml, siteHeaderHtml } from './siteChrome'
 
@@ -47,6 +48,8 @@ export interface PageSeo {
   serverRendered?: boolean
   /** The home page's "Trending Categories", in the app's order (homeTrendingCategories). */
   homeCategories?: HomeCategory[]
+  /** The home page's "Explore Plugins" rail: the newest plugins, as the app asks for them. */
+  homePlugins?: PublicPlugin[]
   modelsHeading?: string
   pagination?: { current: number; previous?: string; next?: string }
   title: string
@@ -240,7 +243,8 @@ function breadcrumbsHtml(items: readonly BreadcrumbLink[]): string {
  * the app loads underneath; their links are the marketplace pages a crawler should follow.
  */
 function renderPageSummary(html: string, seo: PageSeo, path: string, origin: string): string {
-  const models = seo.models?.length ? modelCardsHtml(seo.models, origin, seo.modelsHeading ?? '3D models') : ''
+  // The home page shows its models in the app's own rail (homeRails.ts) instead of this list.
+  const models = seo.models?.length && path !== '/' ? modelCardsHtml(seo.models, origin, seo.modelsHeading ?? '3D models') : ''
   const pagination = seo.pagination ? `<nav aria-label="Catalog pagination">${seo.pagination.previous ? `<a href="${escapeHtml(seo.pagination.previous)}">Previous page</a>` : ''}${seo.pagination.next ? `<a href="${escapeHtml(seo.pagination.next)}">Next page</a>` : ''}</nav>` : ''
   const heading = path === '/' ? HOME_HEADING : seo.heading ?? pageHeadingFromTitle(seo.title)
   const crumbs = seo.breadcrumbs?.length ? breadcrumbsHtml(seo.breadcrumbs) : ''
@@ -252,7 +256,8 @@ function renderPageSummary(html: string, seo: PageSeo, path: string, origin: str
   // The home page opens with the app's own top sections, in the app's page wrapper, so the home
   // page's stylesheets (linked below) draw them exactly as the app does.
   const homeTop = home
-    ? `<div class="products-browse-page products-browse-page--hub">${homeHeroHtml()}${homeServicesHtml()}${homeCategoriesHtml(seo.homeCategories ?? [])}</div>`
+    ? `<div class="products-browse-page products-browse-page--hub">${homeHeroHtml()}${homeServicesHtml()}${homeCategoriesHtml(seo.homeCategories ?? [])}` +
+      `${homeModelsRailHtml(seo.models ?? [])}${homePluginsRailHtml(seo.homePlugins ?? [])}${homeOffersHtml()}</div>`
     : ''
   const content = `<main id="page-summary" class="site-page-summary${home ? ' site-page-summary--home' : ''}" aria-labelledby="page-summary-title"${marker}>` +
     siteHeaderHtml(path) + homeTop +

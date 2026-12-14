@@ -89,8 +89,8 @@ describe('page content in the real preloader shell', () => {
     expect(summary.querySelector('h1')?.textContent).toBe(path === '/' ? HOME_HEADING : 'About the Studio')
     expect(seo.title).toBe(path === '/' ? seo.title : 'About the Studio | AssetHive3D')
     expect(summary.querySelector('.site-page-summary__content > p')?.textContent).toBe(seo.description)
-    // The homepage asks for the newest models, the categories and the trending categories.
-    expect(upstream).toHaveBeenCalledTimes(path === '/' ? 3 : 0)
+    // The homepage asks for the newest models, the categories, the trending categories and the plugins.
+    expect(upstream).toHaveBeenCalledTimes(path === '/' ? 4 : 0)
     // The home page opens with the app's hero, which holds its only h1.
     expect(summary.querySelectorAll('h1')).toHaveLength(1)
     expect(summary.classList.contains('site-page-summary--home')).toBe(path === '/')
@@ -109,9 +109,12 @@ describe('page content in the real preloader shell', () => {
       .toEqual(expect.arrayContaining(['/assets/home-a.css', '/assets/home-b.css']))
     expect(home.querySelector('meta[name="home-styles"]')).toBeNull()
     const hub = home.querySelector('#page-summary > .products-browse-page--hub')!
-    expect(Array.from(hub.children, (child) => child.classList[0])).toEqual([
-      'home-marketplace-hero', 'browse-service-cards', 'browse-rail-section',
+    expect(Array.from(hub.children, (child) => child.getAttribute('aria-labelledby') ?? child.classList[0])).toEqual([
+      'home-marketplace-hero', 'marketplace-services-heading', 'trending-categories-heading',
+      'shop-models-heading', 'explore-plugins-heading', 'what-we-offer-heading',
     ])
+    // The models are in the app's rail, not also in the plain list under it.
+    expect(home.querySelector('.site-page-summary__content .site-page-summary__cards')).toBeNull()
     // The app's order puts furniture first; an unusable slug is left out.
     expect(Array.from(hub.querySelectorAll('.browse-category-card__name'), (name) => name.textContent)).toEqual(['Furniture', 'Toys'])
 

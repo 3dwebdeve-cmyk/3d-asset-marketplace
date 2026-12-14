@@ -32,7 +32,7 @@ import { isKnownAppPath } from './routes'
 import { applyCatalogSeo, catalogApiUrl, modelSummaries } from './catalogSeo'
 import { hasCatalogFilters, readCatalogPage } from '../src/lib/modelCatalogSeo'
 import { ALL_MODELS_SEO } from '../src/lib/categorySeo'
-import { homeTrendingCategories } from '../src/lib/homeContent'
+import { HOME_RAIL_SIZE, homeTrendingCategories } from '../src/lib/homeContent'
 import { isAdminSpaPath } from '../src/config/adminPaths'
 import { watchBackend, type UptimeEnv } from './uptimeWatch'
 
@@ -401,11 +401,25 @@ async function resolvePageSeo(
     if (path === '/') {
       const backend = optionalBackendOrigin(env.BACKEND_ORIGIN)
       if (backend) {
-        const recent = new URL('/api/v1/products/?page=1&page_size=6&ordering=-created_at', backend)
+        const recent = new URL(`/api/v1/products/?page=1&page_size=${HOME_RAIL_SIZE}&ordering=-created_at`, backend)
         const trending = new URL('/api/v1/categories/trending/?limit=50', backend)
-        const [products, categories, trendingCategories] = await Promise.all([
+        // The same newest plugins the app's "Explore Plugins" rail asks for.
+        const newestPlugins = new URL(`/api/v1/plugins/?page=1&page_size=${HOME_RAIL_SIZE}&ordering=-created_at`, backend)
+        const [products, categories, trendingCategories, plugins] = await Promise.all([
           fetchCatalogJson(recent, env), fetchCategories(env, backend), fetchCatalogJson(trending, env),
+          fetchCatalogJson(newestPlugins, env),
         ])
+        // The app starts from the same answers (src/lib/initialData.ts), so it shows these cards.
+        staticSeo.initialData = { home: {
+          products: products.kind === 'ok' ? products.body : undefined,
+          plugins: plugins.kind === 'ok' ? plugins.body : undefined,
+          trendingCategories: trendingCategories.kind === 'ok' ? trendingCategories.body : undefined,
+        } }
+        const pluginList = plugins.kind === 'ok' ? (plugins.body as { results?: unknown } | null)?.results : undefined
+        if (Array.isArray(pluginList)) {
+          staticSeo.homePlugins = (pluginList as PublicPlugin[]).filter((item) =>
+            typeof item?.id === 'string' && typeof item.name === 'string' && typeof item.slug === 'string' && SLUG_PATTERN.test(item.slug))
+        }
         if (products.kind === 'ok') staticSeo.models = modelSummaries(products.body)
         // The same list and order the app's "Trending Categories" shows (ProductsBrowsePage.tsx).
         if (trendingCategories.kind === 'ok' && Array.isArray(trendingCategories.body)) {

@@ -107,8 +107,20 @@ describe('crawlable model collections', () => {
   it('shows public model previews without a separate free collection on the homepage', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ results: [chair], next: null })))
     const doc = parse(await (await worker.fetch(new Request(`${origin}/`), env)).text())
-    expect(doc.querySelector('section[aria-label="3D models"] a')?.getAttribute('href')).toBe('/products/oak-chair')
+    // In the app's own "Shop 3D Models" rail (homeRails.ts).
+    expect(doc.querySelector('.browse-rail-section--models .product-card__title-link')?.getAttribute('href')).toBe('/products/oak-chair')
     expect(doc.querySelector('section[aria-label="Free 3D Models"]')).toBeNull()
+  })
+
+  it('escapes the home rails and leaves out unsafe pictures', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: URL) => Response.json(String(url).includes('/categories/trending/')
+      ? [{ name: '<b>Odd</b>', slug: 'odd', image: 'javascript:alert(1)' }]
+      : { results: [{ ...chair, id: 'x', name: '<script>alert(1)</script>', thumbnail: 'javascript:alert(1)' }], next: null })))
+    const doc = parse(await (await worker.fetch(new Request(`${origin}/`), env)).text())
+    expect(doc.querySelector('.browse-rail-section--models .product-card__title-link')?.textContent).toBe('<script>alert(1)</script>')
+    expect(doc.querySelector('.browse-category-card__name')?.textContent).toBe('<b>Odd</b>')
+    expect(doc.querySelector('img[src^="javascript:"]')).toBeNull()
+    expect(doc.querySelector('#page-summary script')).toBeNull()
   })
 
   it('escapes model content and rejects unsafe image URLs', async () => {

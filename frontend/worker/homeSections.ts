@@ -9,6 +9,7 @@ import { LOCAL_CATEGORY_IMAGES, responsiveImageProps } from '../src/components/c
 import { categoryPath } from '../src/lib/categorySeo'
 import { BROWSE_SERVICES } from '../src/lib/homeContent'
 import { categoryIconSvg } from './categoryIcons'
+import { safeImageSrc } from './homeRails'
 import { escapeHtml } from './html'
 
 export interface HomeCategory {
@@ -34,7 +35,7 @@ export function homeServicesHtml(): string {
 function categoryTileHtml(category: HomeCategory): string {
   const slug = category.slug.trim().toLowerCase()
   const localImage = LOCAL_CATEGORY_IMAGES[slug]
-  const imageSrc = localImage ?? category.image ?? ''
+  const imageSrc = localImage ?? safeImageSrc(category.image) ?? ''
   let media = '<div class="browse-category-card__placeholder" aria-hidden="true"></div>'
   if (imageSrc) {
     const image = responsiveImageProps(imageSrc, Boolean(localImage))
