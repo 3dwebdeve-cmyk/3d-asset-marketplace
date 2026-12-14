@@ -104,43 +104,68 @@ describe('product page in the first HTML response', () => {
     })
     // A "No" is never shown: the model has no PBR materials, so there is no PBR row.
     expect(specs).not.toHaveProperty('PBR materials')
-    expect(main.querySelector('dl a[href="/3d-models/lights"]')).not.toBeNull()
-    expect(main.querySelector('.site-page-summary__price')?.textContent).toBe('From $1.00')
-    expect(main.querySelector('.site-page-summary__packages')?.textContent).toContain('3ds Max: $2.00')
-    expect(main.querySelector('.site-page-summary__packages')?.textContent)
-      .toContain('In the zip: 1 MAX file · 1 FBX file · 12 textures (PNG) · 4 renders.')
+    // The page is drawn in the app's own markup (worker/productDetail.ts).
+    expect(main.querySelector('.product-hub-detail .product-hub-detail__title')?.textContent).toBe('Chrome Glass Bubble Chandelier')
+    expect(main.querySelector('.product-detail-purchase__price')?.textContent).toBe('From$1.00')
+    // The packages wait in the closed packages box, as in the app; a crawler still reads them.
+    const packages = main.querySelector('dialog.product-purchase-dialog')!
+    expect(packages.hasAttribute('open')).toBe(false)
+    const rows = Array.from(packages.querySelectorAll('.package-options__row'), (row) => row.textContent)
+    expect(rows[0]).toContain('3ds Max')
+    expect(rows[0]).toContain('$2.00')
+    expect(rows[0]).toContain('In the zip: 1 MAX file · 1 FBX file · 12 textures (PNG) · 4 renders')
+    expect(rows[1]).toContain('Whole File')
     expect(main.querySelector('a[href="/license#standard"]')?.textContent).toBe('Standard License')
 
-    const crumbs = Array.from(main.querySelectorAll('nav[aria-label="Breadcrumb"] ol a'), (link) =>
-      [link.textContent, link.getAttribute('href')])
+    const crumbs = Array.from(main.querySelectorAll('nav[aria-label="Breadcrumb"] ol li'), (item) =>
+      [item.textContent, item.querySelector('a')?.getAttribute('href') ?? null])
     expect(crumbs).toEqual([
       ['Home', '/'], ['3D Models', '/3d-models'], ['Lights', '/3d-models/lights'],
-      ['Chrome Glass Bubble Chandelier', '/products/chrome-glass-bubble-chandelier'],
+      ['Chrome Glass Bubble Chandelier', null],
     ])
 
-    // The main picture is the small preview thumbnail; the renders wait in a closed disclosure.
-    const images = Array.from(main.querySelectorAll('.site-page-summary__gallery img'))
-    expect(images.map((img) => img.getAttribute('src'))).toEqual([
-      chandelier.thumbnail, `${media}/render_01.jpg`, `${media}/render_02.jpg`,
+    // The stage shows the first render on a wide screen, as the app does, fetched first; a narrow
+    // screen gets the small preview thumbnail until the app takes over.
+    const stage = main.querySelector('.product-detail-stage__image')!
+    expect(stage.closest('picture')!.querySelector('source')?.getAttribute('srcset')).toBe(`${media}/render_01.jpg`)
+    expect(stage.closest('picture')!.querySelector('source')?.getAttribute('media')).toBe('(min-width: 960px)')
+    expect(stage.getAttribute('src')).toBe(chandelier.thumbnail)
+    expect(stage.getAttribute('alt')).toBe('Chrome Glass Bubble Chandelier 3D model, image 1')
+    expect(stage.getAttribute('fetchpriority')).toBe('high')
+    expect(stage.hasAttribute('loading')).toBe(false)
+    // The thumbnails hold every render, on a wide screen only and once in view.
+    const thumbs = Array.from(main.querySelectorAll('.product-detail-gallery__thumbs picture'))
+    expect(thumbs.map((picture) => picture.querySelector('source')?.getAttribute('srcset'))).toEqual([
+      `${media}/render_01.jpg`, `${media}/render_02.jpg`, `${media}/render_01.jpg`,
     ])
-    expect(images[0].getAttribute('alt')).toBe('Chrome Glass Bubble Chandelier 3D model preview')
-    expect([images[0].getAttribute('width'), images[0].getAttribute('height')]).toEqual(['1212', '759'])
-    expect(images[0].hasAttribute('loading')).toBe(false)
-    expect(images[0].hasAttribute('fetchpriority')).toBe(false)
-    expect(images[1].getAttribute('alt')).toBe('Chrome Glass Bubble Chandelier 3D model, image 1')
-    expect([images[1].getAttribute('width'), images[1].getAttribute('height')]).toEqual(['1200', '630'])
-    expect(images.slice(1).every((img) => img.getAttribute('loading') === 'lazy')).toBe(true)
-    const renders = main.querySelector('.site-page-summary__gallery details')!
-    expect(renders.hasAttribute('open')).toBe(false)
-    expect(renders.querySelector('summary')?.textContent).toBe('Renders (2)')
-    expect(images.slice(1).every((img) => renders.contains(img))).toBe(true)
-    expect(renders.contains(images[0])).toBe(false)
+    expect(thumbs.every((picture) => picture.querySelector('img')?.getAttribute('loading') === 'lazy')).toBe(true)
+    expect(thumbs.every((picture) => picture.querySelector('img')?.getAttribute('src')?.startsWith('data:image/gif'))).toBe(true)
+    expect(main.querySelector('.product-detail-gallery')?.getAttribute('style')).toBe('--stage-ratio: 1.9056')
 
     // Similar models are real links, without the product itself.
-    expect(main.querySelector('a[href="/products/brass-wall-sconce"]')?.textContent).toBe('Brass Wall Sconce')
-    expect(main.querySelector('a[href="/products/brass-wall-sconce"] img')?.getAttribute('alt')).toBe('Brass Wall Sconce 3D model preview')
-    expect(main.querySelector('section[aria-label="Similar products"]')?.textContent).toContain('$ 2.50')
-    expect(main.querySelector('section[aria-label="Similar products"] a[href="/products/chrome-glass-bubble-chandelier"]')).toBeNull()
+    const similar = main.querySelector('section[aria-label="Similar products"]')!
+    expect(similar.querySelector('.product-card__title-link[href="/products/brass-wall-sconce"]')?.textContent).toBe('Brass Wall Sconce')
+    expect(similar.querySelector('a[href="/products/brass-wall-sconce"] img')?.getAttribute('alt')).toBe('Brass Wall Sconce 3D model preview')
+    expect(similar.textContent).toContain('$ 2.50')
+    expect(similar.querySelector('a[href="/products/chrome-glass-bubble-chandelier"]')).toBeNull()
+  })
+
+  it('shows the first picture on the stage, whether the thumbnail or the renders are missing', async () => {
+    const gallery = async (product: PublicProductDetail) => {
+      backend((url) => url.pathname === '/api/v1/products/' ? Response.json(related) : Response.json(product))
+      const { doc } = await page()
+      return {
+        stage: doc.querySelector('.product-detail-stage source')?.getAttribute('srcset') ?? null,
+        thumbs: Array.from(doc.querySelectorAll('.product-detail-gallery__thumbs source'), (source) => source.getAttribute('srcset')),
+      }
+    }
+    // Only a thumbnail: it is the one picture (the customise card shows it too).
+    expect(await gallery({ ...chandelier, images: [] })).toEqual({
+      stage: chandelier.thumbnail, thumbs: [chandelier.thumbnail, chandelier.thumbnail],
+    })
+    // No pictures at all: the app's empty stage.
+    const { doc } = (backend((url) => url.pathname === '/api/v1/products/' ? Response.json(related) : Response.json({ ...chandelier, thumbnail: '', images: [] })), await page())
+    expect(doc.querySelector('.product-detail-stage__empty-title')?.textContent).toBe('No preview image')
   })
 
   it('shows the content at once: no startup animation and no preload for it', async () => {
@@ -214,27 +239,6 @@ describe('product page in the first HTML response', () => {
       .find((url) => url.pathname === '/api/v1/products/')!
     expect(Object.fromEntries(request.searchParams)).toEqual({
       category_id: 'cat-lights', page: '1', page_size: '13', ordering: '-created_at',
-    })
-  })
-
-  it('shows each picture once, whether the thumbnail or the renders are missing', async () => {
-    const gallery = async (product: PublicProductDetail) => {
-      backend((url) => url.pathname === '/api/v1/products/' ? Response.json(related) : Response.json(product))
-      const { doc } = await page()
-      const section = doc.querySelector('.site-page-summary__gallery')!
-      return {
-        sources: Array.from(section.querySelectorAll('img')).map((img) => img.getAttribute('src')),
-        summary: section.querySelector('summary')?.textContent ?? null,
-        mainLoading: section.querySelector(':scope > ul img')?.getAttribute('loading') ?? null,
-      }
-    }
-    // Only a thumbnail: one picture, no disclosure.
-    expect(await gallery({ ...chandelier, images: [] })).toEqual({
-      sources: [chandelier.thumbnail], summary: null, mainLoading: null,
-    })
-    // No thumbnail: the first render is the main picture, fetched at once.
-    expect(await gallery({ ...chandelier, thumbnail: '' })).toEqual({
-      sources: [`${media}/render_01.jpg`, `${media}/render_02.jpg`], summary: 'More renders (1)', mainLoading: null,
     })
   })
 

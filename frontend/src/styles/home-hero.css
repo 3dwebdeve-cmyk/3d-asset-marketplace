@@ -453,11 +453,3 @@ a.home-marketplace-sort__btn {
   letter-spacing: normal;
   text-decoration: none;
 }
-
-/* The app's home page keeps the narrow-screen page padding above the hero (products-browse.css);
-   the Worker's copy leaves the same gap. */
-@media (max-width: 420px) {
-  .site-page-summary--home > .home-marketplace-hero {
-    margin-top: 1rem;
-  }
-}

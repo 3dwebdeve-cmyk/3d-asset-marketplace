@@ -44,6 +44,18 @@ describe('auth store session hint', () => {
     expect(saved).not.toContain('secret-access-token')
   })
 
+  it('saves which header to draw: customer or administrator, cleared by signing out', () => {
+    useAuthStore.getState().setSession({ access: 'a', user: { ...testUser, role: 'Customer' } })
+    expect(JSON.parse(localStorage.getItem('auth-storage') ?? '').state.accountHint).toBe('customer')
+
+    useAuthStore.getState().setUser({ ...testUser, role: 'Administrator' })
+    expect(JSON.parse(localStorage.getItem('auth-storage') ?? '').state.accountHint).toBe('admin')
+
+    useAuthStore.getState().clearSession()
+    expect(useAuthStore.getState().accountHint).toBeNull()
+    expect(JSON.parse(localStorage.getItem('auth-storage') ?? '').state.accountHint).toBeNull()
+  })
+
   it('treats a browser that saved the older format as possibly signed in, and keeps its choices', async () => {
     localStorage.setItem(
       'auth-storage',

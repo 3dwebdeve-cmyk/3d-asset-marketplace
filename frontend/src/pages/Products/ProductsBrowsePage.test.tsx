@@ -11,6 +11,10 @@ import * as wishlistApi from '../../api/wishlistApi'
 import { createTestQueryClient, resetAuthStore, testUser } from '../../test/test-utils'
 import { useAuthStore } from '../../store/authStore'
 import { HOME_SEO } from '../../lib/seoPages'
+import { resetInitialData } from '../../lib/initialData'
+import { homeTrendingCategories } from '../../lib/homeContent'
+import { homeCategoriesHtml, homeServicesHtml } from '../../../worker/homeSections'
+import { homeModelsRailHtml, homeOffersHtml, homePluginsRailHtml } from '../../../worker/homeRails'
 import { ProductsBrowsePage } from './ProductsBrowsePage'
 
 vi.mock('../../api/productsApi', async () => {
@@ -513,5 +517,88 @@ describe('ProductsBrowsePage', () => {
         name: /add to wishlist for cyberpunk drone 3d/i,
       }),
     ).toBeInTheDocument()
+  })
+
+  // The Worker draws the same sections before the app loads (worker/homeSections.ts); any
+  // difference in elements, classes, words, links or pictures would show when the app takes over.
+  it('matches the service links and categories the Worker draws, element for element', async () => {
+    const trending = [
+      { ...samplePublicCategories.results[0], id: 'c-1', slug: 'mystery-items', name: 'Mystery & Items', image: 'https://media.example/c.webp' },
+      { ...samplePublicCategories.results[0], id: 'c-2', slug: 'furniture', name: 'Furniture', image: '' },
+      { ...samplePublicCategories.results[0], id: 'c-3', slug: 'toys', name: 'Toys', image: '' },
+    ]
+    vi.mocked(categoriesApi.listTrendingCategories).mockResolvedValue(trending)
+    const { container } = renderProductsBrowsePage()
+    await waitFor(() => expect(container.querySelectorAll('.browse-category-card')).toHaveLength(3))
+    const server = document.createElement('div')
+    server.innerHTML = homeServicesHtml() + homeCategoriesHtml(homeTrendingCategories(trending))
+    const shape = (root: Element | null) => Array.from(root?.querySelectorAll('*') ?? [], (el) => [
+      el.tagName,
+      ...['class', 'href', 'src', 'srcset', 'sizes', 'alt', 'aria-label', 'width', 'height', 'loading'].map((name) => el.getAttribute(name)),
+      Array.from(el.childNodes, (node) => (node.nodeType === Node.TEXT_NODE ? node.textContent : '')).join(''),
+    ].join('|'))
+    for (const section of ['.browse-service-cards', '.browse-rail-section--categories']) {
+      expect(shape(server.querySelector(section))).toEqual(shape(container.querySelector(section)))
+    }
+  })
+
+  it('matches the rails and offers the Worker draws, element for element', async () => {
+    const base = samplePublicProducts.results[0]
+    const products = [
+      { ...base, id: 'p-1', slug: 'on-sale', name: 'On Sale <Lamp>', thumbnail: 'https://media.example/a.webp', model_type: 'high_poly', has_360: true, sale: { name: 'Winter sale' } },
+      { ...base, id: 'p-2', slug: 'free-one', name: 'Free One', price: '0.00', discount_price: null },
+      { ...base, id: 'p-3', slug: 'packages', name: 'Packages', discount_price: null, price_from: '3.00' },
+      { ...base, id: 'p-4', slug: 'plain', name: 'Plain', discount_price: '60.00' },
+    ]
+    const pluginBase = samplePublicPlugins.results[0]
+    const plugins = [
+      { ...pluginBase, id: 'g-1', slug: 'g-one', name: 'Tool One', thumbnail: 'https://media.example/g.webp', discount_price: '9.99' },
+      { ...pluginBase, id: 'g-2', slug: 'g-two', name: 'Tool Two', category: null },
+    ]
+    vi.mocked(productsApi.listPublicProducts).mockResolvedValue({ ...samplePublicProducts, count: 4, results: products } as never)
+    vi.mocked(pluginsApi.listPublicPlugins).mockResolvedValue({ ...samplePublicPlugins, count: 2, results: plugins } as never)
+    const { container } = renderProductsBrowsePage()
+    await waitFor(() => expect(container.querySelectorAll('.browse-rail-section--plugins .product-card')).toHaveLength(8))
+    // The app takes rail copies out of the Tab order after they appear.
+    await waitFor(() => expect(container.querySelector('[data-rail-copy] .product-card__title-link')?.getAttribute('tabindex')).toBe('-1'))
+    const server = document.createElement('div')
+    server.innerHTML = homeModelsRailHtml(products as never) + homePluginsRailHtml(plugins as never) + homeOffersHtml()
+    // The Worker's wishlist heart is a sign-in link where the app has a button; all else is equal.
+    const shape = (root: Element | null) => Array.from(root?.querySelectorAll('*') ?? [], (el) => {
+      const heart = el.classList.contains('product-card__wishlist')
+      return [
+        heart ? 'HEART' : el.tagName,
+        ...['class', 'href', 'src', 'alt', 'aria-label', 'aria-hidden', 'title', 'tabindex', 'width', 'height', 'loading', 'data-cycle', 'data-rail-copy']
+          .map((name) => (heart && name === 'href' ? null : el.getAttribute(name))),
+        Array.from(el.childNodes, (node) => (node.nodeType === Node.TEXT_NODE ? node.textContent : '')).join(''),
+      ].join('|')
+    })
+    for (const section of ['.browse-rail-section--models:not(.hub-offer)', '.browse-rail-section--plugins', '.hub-offer']) {
+      expect(shape(server.querySelector(section))).toEqual(shape(container.querySelector(section)))
+    }
+  })
+
+  // The Worker drew the page from the same answers; the app shows them at once, so nothing changes.
+  it('starts from the home data the Worker served with the page', async () => {
+    const served = document.createElement('script')
+    served.id = 'initial-data'
+    served.type = 'application/json'
+    served.textContent = JSON.stringify({ home: {
+      products: { ...samplePublicProducts, results: [{ ...samplePublicProducts.results[0], name: 'Served Chair' }] },
+      plugins: samplePublicPlugins,
+      trendingCategories: [{ ...samplePublicCategories.results[0], name: 'Served Toys', slug: 'toys' }],
+    } })
+    document.body.append(served)
+    resetInitialData()
+    try {
+      const { container } = renderProductsBrowsePage()
+      // On the first render, before any request could answer.
+      expect(container.querySelector('.browse-rail-section--models .product-card__title-link')?.textContent).toBe('Served Chair')
+      expect(container.querySelector('.browse-category-card__name')?.textContent).toBe('Served Toys')
+      expect(categoriesApi.listTrendingCategories).not.toHaveBeenCalled()
+    } finally {
+      served.remove()
+      resetInitialData()
+    }
   })
 })

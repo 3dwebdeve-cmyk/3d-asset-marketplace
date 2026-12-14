@@ -147,6 +147,9 @@ const CATEGORY_ICONS: Record<string, CategoryIconComponent> = {
   architecture: ArchitectureIcon,
 }
 
+/** The slugs with their own icon. The Worker keeps the same icons as SVG (worker/categoryIcons.ts). */
+export const CATEGORY_ICON_SLUGS = Object.keys(CATEGORY_ICONS)
+
 export function getCategoryIcon(slug: string): CategoryIconComponent {
   const normalized = slug.trim().toLowerCase()
   if (CATEGORY_ICONS[normalized]) return CATEGORY_ICONS[normalized]

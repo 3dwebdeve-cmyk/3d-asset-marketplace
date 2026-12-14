@@ -15,11 +15,15 @@ import {
 import { STATIC_PAGE_SEO } from '../src/lib/seoPages'
 import { productBreadcrumbs, productPath, productPriceSummary, type BreadcrumbLink } from '../src/lib/productPage'
 import { productFormats } from '../src/lib/productSpecifications'
-import type { PublicPluginDetail } from '../src/types/plugin'
+import { SESSION_HINT_SCRIPT } from '../src/lib/sessionHint'
+import type { PublicPlugin, PublicPluginDetail } from '../src/types/plugin'
 import type { PaginatedPublicProducts, PublicProduct, PublicProductDetail } from '../src/types/product'
 import { escapeHtml, scriptJson } from './html'
-import { modelCardsHtml, publicImageUrl, renderProductContent } from './productPage'
+import { productDetailHtml } from './productDetail'
+import { modelCardsHtml, publicImageUrl } from './productPage'
 import { homeHeroHtml } from './homeHero'
+import { homeModelsRailHtml, homeOffersHtml, homePluginsRailHtml } from './homeRails'
+import { homeCategoriesHtml, homeServicesHtml, type HomeCategory } from './homeSections'
 import { siteFooterHtml, siteHeaderHtml } from './siteChrome'
 
 export { escapeHtml } from './html'
@@ -29,14 +33,22 @@ import { HOME_HEADING } from '../src/lib/homeContent'
 /** Head content for one HTML response. Mirrors what useDocumentSeo sets in the browser. */
 export type ModelSummary = PublicProduct
 
+/** Which page's stylesheets the Worker links (scripts/pageStyles.ts): the home page or the model page. */
+export type PageStyles = 'home' | 'product'
+
 export interface PageSeo {
   heading?: string
   /** Visible trail above the heading; the same list goes into the page's BreadcrumbList. */
   breadcrumbs?: BreadcrumbLink[]
   /** Visible paragraph under the heading. Defaults to the meta description. */
   intro?: string
-  /** Ready-made, escaped HTML for everything under the heading (the product page). */
+  /** Ready-made, escaped HTML for everything under the heading. */
   content?: string
+  /**
+   * Ready-made, escaped HTML for the whole page under the site header, drawn with the app's own
+   * markup (the model page, worker/productDetail.ts): it takes the place of the heading and content.
+   */
+  appPage?: { html: string; styles: PageStyles }
   /** Extra escaped HTML after the models, such as the category list. */
   extraContent?: string
   /** Public catalog JSON the app starts from (src/lib/initialData.ts). */
@@ -44,6 +56,10 @@ export interface PageSeo {
   /** The Worker rendered this page's real content: the startup animation is left out, so the
    * content shows at once (src/main.tsx keeps it on screen until the app is ready). */
   serverRendered?: boolean
+  /** The home page's "Trending Categories", in the app's order (homeTrendingCategories). */
+  homeCategories?: HomeCategory[]
+  /** The home page's "Explore Plugins" rail: the newest plugins, as the app asks for them. */
+  homePlugins?: PublicPlugin[]
   modelsHeading?: string
   pagination?: { current: number; previous?: string; next?: string }
   title: string
@@ -165,7 +181,7 @@ export function getProductPageSeo(
         buildBreadcrumbJsonLd(breadcrumbs, siteOrigin),
       ].map(({ '@context': _context, ...entity }) => entity),
     },
-    content: renderProductContent(product, related, siteOrigin),
+    appPage: { html: productDetailHtml(product, related), styles: 'product' },
     initialData: { product, ...(relatedListing ? { related: relatedListing } : {}) },
     serverRendered: true,
     status: 200,
@@ -237,7 +253,8 @@ function breadcrumbsHtml(items: readonly BreadcrumbLink[]): string {
  * the app loads underneath; their links are the marketplace pages a crawler should follow.
  */
 function renderPageSummary(html: string, seo: PageSeo, path: string, origin: string): string {
-  const models = seo.models?.length ? modelCardsHtml(seo.models, origin, seo.modelsHeading ?? '3D models') : ''
+  // The home page shows its models in the app's own rail (homeRails.ts) instead of this list.
+  const models = seo.models?.length && path !== '/' ? modelCardsHtml(seo.models, origin, seo.modelsHeading ?? '3D models') : ''
   const pagination = seo.pagination ? `<nav aria-label="Catalog pagination">${seo.pagination.previous ? `<a href="${escapeHtml(seo.pagination.previous)}">Previous page</a>` : ''}${seo.pagination.next ? `<a href="${escapeHtml(seo.pagination.next)}">Next page</a>` : ''}</nav>` : ''
   const heading = path === '/' ? HOME_HEADING : seo.heading ?? pageHeadingFromTitle(seo.title)
   const crumbs = seo.breadcrumbs?.length ? breadcrumbsHtml(seo.breadcrumbs) : ''
@@ -246,11 +263,29 @@ function renderPageSummary(html: string, seo: PageSeo, path: string, origin: str
   // The home page opens with the app's hero (homeHero.ts), which holds the page's h1.
   const home = path === '/'
   const title = home ? '' : `<h1 id="page-summary-title">${escapeHtml(heading)}</h1>`
+  // The home page opens with the app's own top sections, in the app's page wrapper, so the home
+  // page's stylesheets (linked below) draw them exactly as the app does.
+  const homeTop = home
+    ? `<div class="products-browse-page products-browse-page--hub">${homeHeroHtml()}${homeServicesHtml()}${homeCategoriesHtml(seo.homeCategories ?? [])}` +
+      `${homeModelsRailHtml(seo.models ?? [])}${homePluginsRailHtml(seo.homePlugins ?? [])}${homeOffersHtml()}</div>`
+    : ''
+  const main = seo.appPage
+    ? seo.appPage.html
+    : `<div class="site-page-summary__content">${crumbs}${title}${body}${models}${pagination}${seo.extraContent ?? ''}</div>`
   const content = `<main id="page-summary" class="site-page-summary${home ? ' site-page-summary--home' : ''}" aria-labelledby="page-summary-title"${marker}>` +
-    siteHeaderHtml(path) + (home ? homeHeroHtml() : '') +
-    `<div class="site-page-summary__content">${crumbs}${title}${body}${models}${pagination}${seo.extraContent ?? ''}</div>` +
+    siteHeaderHtml(path) + homeTop + main +
     `${siteFooterHtml()}</main>`
   let page = html
+  // Marks <html> as signed in before the header is drawn (src/lib/sessionHint.ts). It goes first
+  // in the head, before any stylesheet: a script after one makes the browser stop reading the
+  // page until every stylesheet has arrived, which held back the content on slow phones.
+  page = page.replace(/<meta charset="[^"]*"\s*\/?>/i, (tag) => `${tag}\n  <script>${SESSION_HINT_SCRIPT}</script>`)
+  // index.html lists the stylesheets of the pages the Worker draws in the app's own markup
+  // (scripts/pageStyles.ts); each page links its own and drops the rest.
+  const styles: PageStyles | undefined = home ? 'home' : seo.appPage?.styles
+  page = page.replace(/<meta name="(home|product)-styles" content="([^"]*)"\s*\/?>/g, (_tag, name: string, files: string) => name === styles
+    ? files.split(' ').filter(Boolean).map((file) => `<link rel="stylesheet" crossorigin href="${escapeHtml(file)}">`).join('')
+    : '')
   if (seo.serverRendered) {
     page = page.replace(STATIC_PRELOADER, '')
   }

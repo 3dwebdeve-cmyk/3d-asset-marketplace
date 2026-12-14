@@ -1,3 +1,5 @@
+import type { CategoryPublic } from '../types/category'
+import type { PaginatedPublicPlugins } from '../types/plugin'
 import type { PaginatedPublicProducts, PublicProductDetail } from '../types/product'
 
 /**
@@ -10,6 +12,13 @@ export interface InitialPageData {
   product?: PublicProductDetail
   /** The product's similar models: the first page of its category, as the page asks for it. */
   related?: PaginatedPublicProducts
+  /** The home page's rails and trending categories, as ProductsBrowsePage asks for them. The
+   * Worker drew the page from these (worker/homeRails.ts), so the app shows the same cards. */
+  home?: {
+    products?: PaginatedPublicProducts
+    plugins?: PaginatedPublicPlugins
+    trendingCategories?: CategoryPublic[]
+  }
 }
 
 let data: InitialPageData | null | undefined
@@ -44,6 +53,11 @@ export function initialProduct(slug: string): PublicProductDetail | undefined {
 export function initialRelated(productId: string): PaginatedPublicProducts | undefined {
   const page = read()
   return page?.product?.id === productId ? page.related : undefined
+}
+
+/** The served home page data (only the home page is served with it). */
+export function initialHome(): NonNullable<InitialPageData['home']> {
+  return read()?.home ?? {}
 }
 
 /** For tests: forget what was read. */
