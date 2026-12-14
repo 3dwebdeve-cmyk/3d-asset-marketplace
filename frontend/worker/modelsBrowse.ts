@@ -131,7 +131,8 @@ function listingHtml(view: ModelsBrowseView): string {
   }
   const pageStart = (view.page - 1) * MODEL_PAGE_SIZE
   const loadMore = pageStart + LOAD_MORE_SIZE < view.total
-    ? '<div class="models-browse__load-more"><button type="button" class="ui-button ui-button--secondary" aria-busy="false">Load more</button></div>'
+    ? '<div class="models-browse__load-more"><button type="button" class="ui-button ui-button--secondary models-browse__load-more-button" aria-busy="false">Load more models' +
+      '<svg class="models-browse__load-more-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button></div>'
     : ''
   const links = view.pagination
   const pagination = links?.previous || links?.next
