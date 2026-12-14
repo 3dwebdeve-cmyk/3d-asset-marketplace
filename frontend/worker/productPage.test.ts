@@ -119,6 +119,8 @@ describe('product page in the first HTML response', () => {
 
     const crumbs = Array.from(main.querySelectorAll('nav[aria-label="Breadcrumb"] ol li'), (item) =>
       [item.textContent, item.querySelector('a')?.getAttribute('href') ?? null])
+    // The trail is inside the gallery with the title, so both start at the same left edge.
+    expect(main.querySelector('.product-detail-gallery > nav[aria-label="Breadcrumb"] + header h1')).not.toBeNull()
     expect(crumbs).toEqual([
       ['Home', '/'], ['3D Models', '/3d-models'], ['Lights', '/3d-models/lights'],
       ['Chrome Glass Bubble Chandelier', null],

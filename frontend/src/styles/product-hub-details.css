@@ -2618,7 +2618,19 @@ body:has(.product-purchase-dialog[open]) {
   padding-top: 1rem;
 }
 
-/* Home / 3D Models / category / product, one quiet line above the title. */
+/* Home / 3D Models / category / product, one quiet line above the title. It is drawn inside the
+   gallery with the title, so both start at the same left edge at every screen width. */
+.product-hub-detail {
+  --breadcrumb-height: calc(0.8125rem * 1.4 + 0.75rem);
+}
+
+@media (min-width: 960px) {
+  /* The specs card still starts level with the title, below where the breadcrumb is. */
+  .product-hub-detail--fit .product-hub-detail__aside {
+    margin-top: var(--breadcrumb-height);
+  }
+}
+
 .product-hub-detail__breadcrumbs ol {
   display: flex;
   flex-wrap: wrap;

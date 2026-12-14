@@ -289,20 +289,6 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
 
   return (
     <>
-    {/* The same trail as the BreadcrumbList in the page's structured data. */}
-    <nav className="product-hub-detail__breadcrumbs" aria-label="Breadcrumb">
-      <ol>
-        {breadcrumbs.map((crumb, index) => (
-          <li key={crumb.path}>
-            {index === breadcrumbs.length - 1 ? (
-              <span aria-current="page">{crumb.name}</span>
-            ) : (
-              <Link to={crumb.path}>{crumb.name}</Link>
-            )}
-          </li>
-        ))}
-      </ol>
-    </nav>
     <div className="product-detail-layout product-hub-detail__layout">
       <div className="product-detail-layout__media" ref={mainColumnRef}>
           <ProductImageGallery
@@ -316,27 +302,44 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
             showStageChrome
             customise={{ href: `/products/${product.slug}/customise`, itemLabel: 'model' }}
             heading={
-              <header className="product-hub-detail__header">
-                <div className="product-hub-detail__header-text">
-                  <h1 className="product-hub-detail__title">
-                    {product.name}
-                    <span className="product-hub-detail__verified-badge" title="Verified Asset" role="img" aria-label="Verified asset">
-                      <svg viewBox="0 0 24 24" width="22" height="22" fill="#1d6bf3" aria-hidden="true">
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" fill="#1d6bf3" />
-                        <path d="m10 15.17-3.59-3.58L5 13l5 5 9-9-1.41-1.42L10 15.17z" fill="#ffffff" />
-                      </svg>
-                    </span>
-                  </h1>
-                  <div className="product-hub-detail__meta">
-                    <RatingDisplay
-                      averageRating={product.average_rating}
-                      reviewCount={product.review_count}
-                      variant="detail"
-                      className=""
-                    />
+              <>
+                {/* The same trail as the BreadcrumbList in the page's structured data. It sits in the
+                    gallery with the title, so the two always start at the same left edge. */}
+                <nav className="product-hub-detail__breadcrumbs" aria-label="Breadcrumb">
+                  <ol>
+                    {breadcrumbs.map((crumb, index) => (
+                      <li key={crumb.path}>
+                        {index === breadcrumbs.length - 1 ? (
+                          <span aria-current="page">{crumb.name}</span>
+                        ) : (
+                          <Link to={crumb.path}>{crumb.name}</Link>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                </nav>
+                <header className="product-hub-detail__header">
+                  <div className="product-hub-detail__header-text">
+                    <h1 className="product-hub-detail__title">
+                      {product.name}
+                      <span className="product-hub-detail__verified-badge" title="Verified Asset" role="img" aria-label="Verified asset">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="#1d6bf3" aria-hidden="true">
+                          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" fill="#1d6bf3" />
+                          <path d="m10 15.17-3.59-3.58L5 13l5 5 9-9-1.41-1.42L10 15.17z" fill="#ffffff" />
+                        </svg>
+                      </span>
+                    </h1>
+                    <div className="product-hub-detail__meta">
+                      <RatingDisplay
+                        averageRating={product.average_rating}
+                        reviewCount={product.review_count}
+                        variant="detail"
+                        className=""
+                      />
+                    </div>
                   </div>
-                </div>
-              </header>
+                </header>
+              </>
             }
             description={
               <section className="product-hub-detail__description" aria-labelledby="product-description-heading">
