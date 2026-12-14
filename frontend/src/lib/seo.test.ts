@@ -204,6 +204,41 @@ describe('structured data', () => {
     })
   })
 
+  it('describes the model as a 3DModel with its real formats and the license page', () => {
+    vi.stubEnv('VITE_SITE_URL', 'https://assethive3d.com')
+    const data = buildProductJsonLd(
+      { ...product, formats: ['fbx', 'glb', 'zip'] } as PublicProductDetail,
+      '/products/oak-dining-chair',
+    ) as Record<string, any>
+    expect(data.subjectOf).toEqual({
+      '@type': '3DModel',
+      name: 'Oak Dining Chair 3D model',
+      url: 'https://assethive3d.com/products/oak-dining-chair',
+      license: 'https://assethive3d.com/license',
+      creator: { '@type': 'Organization', name: 'AssetHive3D', url: 'https://assethive3d.com' },
+      // Archives say nothing about the model, so ZIP is left out.
+      encodingFormat: ['FBX', 'GLB'],
+      image: 'https://assethive3d.com/thumb.jpg',
+    })
+  })
+
+  it('lists only the technical facts the page shows, with counts as numbers', () => {
+    const data = buildProductJsonLd(product, '/products/x') as Record<string, any>
+    expect(data.additionalProperty).toEqual([
+      { '@type': 'PropertyValue', name: 'Software', value: 'Blender' },
+      { '@type': 'PropertyValue', name: 'Polygons', value: 12000 },
+      { '@type': 'PropertyValue', name: 'Vertices', value: 8000 },
+      { '@type': 'PropertyValue', name: 'PBR materials', value: 'Yes' },
+    ])
+    const bare = buildProductJsonLd(
+      { ...product, software_used: '', polygon_count: null, vertex_count: null, pbr_ready: false } as PublicProductDetail,
+      '/products/x',
+    ) as Record<string, any>
+    expect(bare).not.toHaveProperty('additionalProperty')
+    // Without formats the 3DModel still exists but claims none.
+    expect(bare.subjectOf).not.toHaveProperty('encodingFormat')
+  })
+
   it('leaves out the rating when nobody has reviewed the product', () => {
     const data = buildProductJsonLd({ ...product, review_count: 0, average_rating: '0.00' }, '/products/x')
     expect(data).not.toHaveProperty('aggregateRating')
