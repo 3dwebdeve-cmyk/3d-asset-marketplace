@@ -23,6 +23,7 @@ export function resetAuthStore(): void {
     isAuthenticated: false,
     rememberSession: true,
     sessionHint: false,
+    accountHint: null,
     postLogoutRedirect: null,
   })
   localStorage.clear()

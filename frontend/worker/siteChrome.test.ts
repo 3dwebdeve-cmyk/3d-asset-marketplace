@@ -7,7 +7,7 @@ function parse(html: string): Document {
 }
 
 describe('siteHeaderHtml', () => {
-  it('draws the signed-out header with the marketplace links and the current page marked', () => {
+  it('draws the header with the marketplace links and the current page marked', () => {
     const doc = parse(siteHeaderHtml('/plugins/uv-tools'))
     const links = Array.from(doc.querySelectorAll('.navbar__primary-links a'), (a) => [a.getAttribute('href'), a.textContent])
     expect(links).toEqual([
@@ -17,8 +17,28 @@ describe('siteHeaderHtml', () => {
     expect(doc.querySelector('[aria-current="page"]')?.textContent).toBe('Plugins')
     expect(doc.querySelector('a[href="/login"]')?.textContent).toBe('Login')
     expect(doc.querySelector('a[href="/register"]')?.textContent).toBe('Sign Up')
-    expect(doc.querySelector('.navbar__account-trigger, .navbar__cart-button')).toBeNull()
     expect(doc.querySelector('a.navbar__explore-trigger')?.getAttribute('href')).toBe('/categories')
+  })
+
+  it('names the models link as the app does: "3D Model" on the home page only', () => {
+    const label = (path: string) => parse(siteHeaderHtml(path)).querySelector('.navbar__primary-links a[href="/3d-models"]')?.textContent
+    expect(label('/')).toBe('3D Model')
+    expect(label('/home')).toBe('3D Model')
+    expect(label('/plugins')).toBe('3D Models')
+  })
+
+  it('holds the signed-out actions and the signed-in ones, for the saved session hint to pick', () => {
+    const doc = parse(siteHeaderHtml('/about'))
+    const guest = doc.querySelector('[data-session="guest"]')!
+    expect(Array.from(guest.querySelectorAll('a'), (a) => a.getAttribute('href'))).toEqual(['/login', '/register'])
+    const signedIn = doc.querySelector('[data-session="signed-in"]')!
+    expect(signedIn.classList.contains('navbar__account-actions')).toBe(true)
+    expect(signedIn.querySelector('a.navbar__cart-button--desktop')?.getAttribute('href')).toBe('/cart')
+    expect(signedIn.querySelector('a.navbar__account-trigger')?.getAttribute('href')).toBe('/profile')
+    expect(signedIn.querySelector('.navbar__account-trigger .navbar__account-avatar')).not.toBeNull()
+    // Narrow screens: the cart sits before the menu button, as in the app.
+    const toolbar = Array.from(doc.querySelector('.navbar__toolbar')!.children, (el) => el.className)
+    expect(toolbar).toEqual(['navbar__icon-btn navbar__cart-button navbar__cart-button--mobile', 'navbar__menu-button'])
   })
 
   it('searches the catalog without the app, plugins from plugin pages', () => {

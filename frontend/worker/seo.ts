@@ -15,6 +15,7 @@ import {
 import { STATIC_PAGE_SEO } from '../src/lib/seoPages'
 import { productBreadcrumbs, productPath, productPriceSummary, type BreadcrumbLink } from '../src/lib/productPage'
 import { productFormats } from '../src/lib/productSpecifications'
+import { SESSION_HINT_SCRIPT } from '../src/lib/sessionHint'
 import type { PublicPlugin, PublicPluginDetail } from '../src/types/plugin'
 import type { PaginatedPublicProducts, PublicProduct, PublicProductDetail } from '../src/types/product'
 import { escapeHtml, scriptJson } from './html'
@@ -260,7 +261,8 @@ function renderPageSummary(html: string, seo: PageSeo, path: string, origin: str
       `${homeModelsRailHtml(seo.models ?? [])}${homePluginsRailHtml(seo.homePlugins ?? [])}${homeOffersHtml()}</div>`
     : ''
   const content = `<main id="page-summary" class="site-page-summary${home ? ' site-page-summary--home' : ''}" aria-labelledby="page-summary-title"${marker}>` +
-    siteHeaderHtml(path) + homeTop +
+    // Marks <html> as signed in before the header below is drawn (src/lib/sessionHint.ts).
+    `<script>${SESSION_HINT_SCRIPT}</script>` + siteHeaderHtml(path) + homeTop +
     `<div class="site-page-summary__content">${crumbs}${title}${body}${models}${pagination}${seo.extraContent ?? ''}</div>` +
     `${siteFooterHtml()}</main>`
   let page = html

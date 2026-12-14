@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { SESSION_HINT_SCRIPT } from '../src/lib/sessionHint'
 import worker from './index'
 
 const origin = 'https://assethive3d.com'
@@ -120,7 +122,8 @@ describe('crawlable model collections', () => {
     expect(doc.querySelector('.browse-rail-section--models .product-card__title-link')?.textContent).toBe('<script>alert(1)</script>')
     expect(doc.querySelector('.browse-category-card__name')?.textContent).toBe('<b>Odd</b>')
     expect(doc.querySelector('img[src^="javascript:"]')).toBeNull()
-    expect(doc.querySelector('#page-summary script')).toBeNull()
+    // The only script in the page content is the session hint (src/lib/sessionHint.ts).
+    expect(Array.from(doc.querySelectorAll('#page-summary script'), (s) => s.textContent)).toEqual([SESSION_HINT_SCRIPT])
   })
 
   it('escapes model content and rejects unsafe image URLs', async () => {

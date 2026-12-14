@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { HOME_HEADING } from '../src/lib/homeContent'
+import { SESSION_HINT_SCRIPT } from '../src/lib/sessionHint'
 import type { PublicProductDetail } from '../src/types/product'
 import worker, { type WorkerEnv } from './index'
 import { getProductPageSeo, getStaticPageSeo, renderSeoHead } from './seo'
@@ -178,7 +179,9 @@ describe('page content in the real preloader shell', () => {
     const doc = parse(renderSeoHead(shell, seo, { origin, path: `/products/${product.slug}` }))
     const summary = expectReadableSummary(doc, { preloader: false })
     expect(summary.querySelector('h1')?.textContent).toBe(seo.heading ?? seo.title)
-    expect(summary.querySelector('script, [onerror]')).toBeNull()
-    expect(doc.querySelector('script:not([src]):not([type="application/ld+json"]):not([type="application/json"])')).toBeNull()
+    expect(summary.querySelector('[onerror]')).toBeNull()
+    // The only inline script is the session hint (src/lib/sessionHint.ts), which the policy allows by its hash.
+    const inline = doc.querySelectorAll('script:not([src]):not([type="application/ld+json"]):not([type="application/json"])')
+    expect(Array.from(inline, (script) => script.textContent)).toEqual([SESSION_HINT_SCRIPT])
   })
 })
