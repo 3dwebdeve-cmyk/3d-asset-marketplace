@@ -45,4 +45,15 @@ describe('AboutPage', () => {
     )
     expect(screen.getByRole('link', { name: /^contact$/i })).toHaveAttribute('href', '/contact')
   })
+
+  it('sets the same About structured data the Worker serves', () => {
+    render(
+      <MemoryRouter>
+        <AboutPage />
+      </MemoryRouter>,
+    )
+
+    const data = JSON.parse(document.getElementById('seo-structured-data')!.textContent!)
+    expect(data['@graph'].map((item: { '@type': string }) => item['@type'])).toEqual(['Organization', 'AboutPage', 'BreadcrumbList'])
+  })
 })
