@@ -23,11 +23,13 @@ import { publicImageUrl } from './productPage'
 import { heroPreloadLink } from '../src/lib/heroBanners'
 import {
   conditionalResponse,
+  catalogDataKey,
   edgeCache,
   fromStoredCopy,
   isEdgeCacheable,
   sharedMaxAge,
   toStoredCopy,
+  toCatalogDataCopy,
 } from './edgeCache'
 import { isKnownAppPath } from './routes'
 import { resolveGuideSeo } from './guidePages'
@@ -218,6 +220,20 @@ async function fetchCatalogJson(url: URL, env: WorkerEnv): Promise<CatalogFetchR
   if (env.EDGE_SHARED_SECRET) {
     headers['X-Edge-Secret'] = env.EDGE_SHARED_SECRET
   }
+  // Kept in the Worker's own cache (tagged, so the backend can clear it the moment the catalog
+  // changes) rather than by fetch's cacheTtl, which a purge on the shop's domain cannot reach.
+  const cache = edgeCache()
+  const dataKey = cache ? catalogDataKey(url, env.SITE_URL) : undefined
+  if (cache && dataKey) {
+    const stored = await cache.match(dataKey).catch(() => undefined)
+    if (stored) {
+      try {
+        return { kind: 'ok', body: await stored.json() }
+      } catch {
+        // an unreadable copy is ignored; the answer is fetched again below
+      }
+    }
+  }
   let response: Response
   try {
     response = await fetch(url, {
@@ -226,8 +242,7 @@ async function fetchCatalogJson(url: URL, env: WorkerEnv): Promise<CatalogFetchR
       // An old product address answers 301 (backend ProductDetailView); the page itself must
       // redirect, so the move is read here instead of followed.
       redirect: 'manual',
-      cf: { cacheTtl: CATALOG_CACHE_TTL_SECONDS, cacheEverything: true },
-    } as RequestInit)
+    })
   } catch {
     return { kind: 'unavailable' }
   }
@@ -249,7 +264,12 @@ async function fetchCatalogJson(url: URL, env: WorkerEnv): Promise<CatalogFetchR
   }
 
   try {
-    return { kind: 'ok', body: await response.json() }
+    const text = await response.text()
+    const body: unknown = JSON.parse(text)
+    if (cache && dataKey) {
+      await cache.put(dataKey, toCatalogDataCopy(text, CATALOG_CACHE_TTL_SECONDS)).catch(() => undefined)
+    }
+    return { kind: 'ok', body }
   } catch {
     return { kind: 'unavailable' }
   }

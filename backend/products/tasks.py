@@ -6,6 +6,7 @@ from celery import shared_task
 
 SCAN_PACKAGE_CONTENTS_TASK = "products.scan_package_contents"
 INDEXNOW_SUBMIT_TASK = "products.indexnow_submit"
+EDGE_CACHE_PURGE_TASK = "products.edge_cache_purge"
 
 
 @shared_task(name=INDEXNOW_SUBMIT_TASK)
@@ -15,6 +16,15 @@ def indexnow_submit_task(urls: list[str]) -> None:
     from products.indexnow import submit
 
     submit(urls)
+
+
+@shared_task(name=EDGE_CACHE_PURGE_TASK)
+def edge_cache_purge_task() -> None:
+    """Drop the shop's edge copy of the public catalog (config/edge_cache.py). A failure raises,
+    so the job processor retries it with backoff; the copy also runs out by itself."""
+    from config.edge_cache import purge_catalog
+
+    purge_catalog()
 
 
 @shared_task(name=SCAN_PACKAGE_CONTENTS_TASK)
