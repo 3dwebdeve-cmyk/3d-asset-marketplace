@@ -184,13 +184,13 @@ describe('model pagination URLs', () => {
     expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute('href', expect.stringContaining('/3d-models?page=2'))
     expect(screen.queryByLabelText('Page 3')).not.toBeInTheDocument()
     for (const lastModel of [150, 175, 200]) {
-      await user.click(screen.getByRole('button', { name: 'Load more' }))
+      await user.click(screen.getByRole('button', { name: 'Load more models' }))
       expect(screen.getByText(`Model ${lastModel}`)).toBeInTheDocument()
       expect(screen.queryByText(`Model ${lastModel + 1}`)).not.toBeInTheDocument()
     }
     await user.click(screen.getByLabelText('Page 3'))
     expect(screen.getByText('Model 225')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Load more models' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Page 2')).not.toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('/3d-models?page=3')
     await user.click(screen.getByText('Test back'))
@@ -205,13 +205,13 @@ describe('model pagination URLs', () => {
     const user = userEvent.setup()
     renderModelsBrowsePage('/3d-models?page=2')
     await screen.findByText('Model 101')
-    await user.click(screen.getByRole('button', { name: 'Load more' }))
+    await user.click(screen.getByRole('button', { name: 'Load more models' }))
     await user.click(screen.getByRole('checkbox', { name: /blender/i }))
     expect(screen.getByTestId('location')).toHaveTextContent('/3d-models?formats=blend')
     expect(screen.getByText('Model 1')).toBeInTheDocument()
     expect(screen.queryByText('Model 26')).not.toBeInTheDocument()
     for (let batch = 0; batch < 3; batch += 1) {
-      await user.click(screen.getByRole('button', { name: 'Load more' }))
+      await user.click(screen.getByRole('button', { name: 'Load more models' }))
     }
     await user.click(screen.getByLabelText('Page 2'))
     expect(screen.getByTestId('location')).toHaveTextContent('/3d-models?formats=blend&page=2')
@@ -225,9 +225,9 @@ describe('model pagination URLs', () => {
     expect(await screen.findByText('Model 25')).toBeInTheDocument()
     expect(screen.queryByText('Model 26')).not.toBeInTheDocument()
     expect(productsApi.listPublicProducts).toHaveBeenCalledWith(expect.objectContaining({ category_id: categoryId }))
-    await user.click(screen.getByRole('button', { name: 'Load more' }))
+    await user.click(screen.getByRole('button', { name: 'Load more models' }))
     expect(screen.getByText('Model 30')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Load more models' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Page 2')).not.toBeInTheDocument()
   })
 
