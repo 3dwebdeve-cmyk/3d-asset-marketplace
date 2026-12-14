@@ -16,21 +16,22 @@
   margin-top: 1.5rem;
 }
 
-/* "Soft blue": a light blue pill with bold navy text and a plus after the label. */
+/* "Soft blue": a compact light blue button with bold navy text and a plus after the label.
+   .ui-button is width: 100%, so the width is reset here or the button fills the whole row. */
 .models-browse__load-more .models-browse__load-more-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.6rem;
-  min-width: min(100%, 16rem);
-  min-height: 3rem;
-  padding: 0.75rem 1.75rem;
+  gap: 0.4rem;
+  width: auto;
+  margin-top: 0;
+  padding: 0.55rem 1.1rem;
   border: 0;
-  border-radius: 12px;
+  border-radius: 8px;
   background: #cfe0fb;
   color: #0b1533;
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 0.875rem;
+  font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
@@ -52,6 +53,8 @@
 
 .models-browse__load-more-icon {
   flex: none;
+  width: 14px;
+  height: 14px;
 }
 
 .models-browse .plugins-grid {
