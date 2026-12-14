@@ -334,6 +334,17 @@ const FaqPage = lazy(() =>
   })),
 )
 
+const GuidesIndexPage = lazy(() =>
+  import('./pages/Guides/GuidesIndexPage').then((module) => ({
+    default: module.GuidesIndexPage,
+  })),
+)
+const GuidePage = lazy(() =>
+  import('./pages/Guides/GuidePage').then((module) => ({
+    default: module.GuidePage,
+  })),
+)
+
 const ContactPage = lazy(() =>
   import('./pages/Contact/ContactPage').then((module) => ({
     default: module.ContactPage,
@@ -397,6 +408,8 @@ function AppRoutes() {
             <Route path="/refunds" element={<RefundPolicyPage />} />
             <Route path="/license" element={<LicensePage />} />
             <Route path="/faq" element={<FaqPage />} />
+            <Route path="/guides" element={<GuidesIndexPage />} />
+            <Route path="/guides/:slug" element={<GuidePage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/custom-projects" element={<CustomProjectsLandingPage />} />
             <Route path="/products" element={<Navigate to="/" replace />} />

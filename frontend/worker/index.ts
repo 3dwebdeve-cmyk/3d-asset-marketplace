@@ -30,6 +30,7 @@ import {
   toStoredCopy,
 } from './edgeCache'
 import { isKnownAppPath } from './routes'
+import { resolveGuideSeo } from './guidePages'
 import { applyCatalogSeo, catalogApiUrl, modelSummaries } from './catalogSeo'
 import { hasCatalogFilters, readCatalogPage } from '../src/lib/modelCatalogSeo'
 import { ALL_MODELS_SEO } from '../src/lib/categorySeo'
@@ -354,6 +355,8 @@ async function resolvePageSeo(
   siteOrigin: string,
   params: URLSearchParams,
 ): Promise<PageSeo | undefined> {
+  const guide = resolveGuideSeo(path, siteOrigin)
+  if (guide) return guide
   const staticSeo = getStaticPageSeo(path, siteOrigin)
   if (staticSeo) {
     if (path === '/3d-models') {
