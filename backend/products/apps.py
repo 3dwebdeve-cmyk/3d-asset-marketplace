@@ -11,10 +11,11 @@ class ProductsConfig(AppConfig):
     name = "products"
 
     def ready(self) -> None:
-        from products.signals import connect_sitemap_signals
+        from products.signals import connect_indexnow_signals, connect_sitemap_signals
 
         warn_if_catalog_imports_unscanned()
         connect_sitemap_signals()
+        connect_indexnow_signals()
 
 
 def warn_if_catalog_imports_unscanned() -> None:

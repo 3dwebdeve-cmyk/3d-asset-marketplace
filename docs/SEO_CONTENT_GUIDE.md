@@ -81,3 +81,17 @@ catalog matter most.
 The site loads its content in the browser. Google reads that, but slowly, and Facebook, LinkedIn
 and similar sites show only the generic card from `index.html` for any link. If link previews matter,
 the Worker can later send ready-made titles, descriptions and product data in the first response.
+
+## Buying guides (`/guides`)
+
+Plain-language guides live in `frontend/src/lib/guides.ts`. The app pages and the Worker's first
+HTML both read that one list, so a crawler and a visitor see the same words. To add a guide:
+
+1. Add an entry to `GUIDES` (title at most 52 characters, a description of about 150, an intro
+   that answers the question first, and a few related links). Keep every statement true for any
+   seller's model, and claim nothing about "best", "#1" or "cheapest".
+2. Add its slug to `GUIDE_SLUGS` in `backend/config/sitemap.py`. A frontend test fails until the
+   two lists match.
+3. Link to it from a relevant category or another guide, and request indexing in Search Console.
+
+Guide dates are `published` and `updated`: change `updated` only when the text really changes.

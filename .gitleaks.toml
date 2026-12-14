@@ -1,0 +1,12 @@
+title = "AssetHive3D secret scan"
+
+# Keep every default rule.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Values that look like secrets but are public by design"
+# The IndexNow key must be readable by anyone: search engines fetch it from
+# https://assethive3d.com/<key>.txt to confirm we own the site (docs/INDEXNOW.md).
+# Only this exact value is allowed; any other key-like string is still reported.
+regexes = ['''d4fda80894d93280e107cfbd7a29d770''']

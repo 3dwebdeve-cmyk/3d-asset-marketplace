@@ -5,6 +5,16 @@ from __future__ import annotations
 from celery import shared_task
 
 SCAN_PACKAGE_CONTENTS_TASK = "products.scan_package_contents"
+INDEXNOW_SUBMIT_TASK = "products.indexnow_submit"
+
+
+@shared_task(name=INDEXNOW_SUBMIT_TASK)
+def indexnow_submit_task(urls: list[str]) -> None:
+    """Tell IndexNow these public addresses changed. A failure raises, so the job processor
+    retries it with backoff and gives up after five tries."""
+    from products.indexnow import submit
+
+    submit(urls)
 
 
 @shared_task(name=SCAN_PACKAGE_CONTENTS_TASK)

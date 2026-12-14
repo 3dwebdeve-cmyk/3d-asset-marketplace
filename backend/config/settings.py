@@ -774,6 +774,10 @@ else:
 SECURE_CSP_REPORT_ONLY = {}
 
 FRONTEND_BASE_URL = config("FRONTEND_BASE_URL", default="http://localhost:5173")
+# IndexNow (Bing, Yandex and others): tells search engines when a model page appears, changes or
+# goes. Off while blank. The key is public by design: the same value must be served at
+# <FRONTEND_BASE_URL>/<key>.txt (frontend/public). See docs/INDEXNOW.md.
+INDEXNOW_KEY = config("INDEXNOW_KEY", default="").strip()
 GOOGLE_OAUTH_CLIENT_ID = config("GOOGLE_OAUTH_CLIENT_ID", default="")
 # Production verification/password-reset emails must not point at localhost.
 # Local Compose with DEBUG=False may set ALLOW_LOCALHOST_FRONTEND=True.

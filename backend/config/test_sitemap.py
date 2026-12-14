@@ -56,6 +56,14 @@ class SitemapTests(TestCase):
         Plugin.objects.create(category=tools, name="Draft Kit", slug="draft-kit", price=Decimal("5"), status=Plugin.Status.DRAFT)
         Plugin.objects.create(category=demo_tools, name="Demo Kit", slug="demo-kit", price=Decimal("5"), status=Plugin.Status.PUBLISHED)
 
+    def test_lists_the_guides_hub_and_every_guide(self):
+        from config.sitemap import GUIDE_SLUGS
+
+        locs = _locs(self.client.get(URL))
+        self.assertIn("https://assethive3d.com/guides", locs)
+        for slug in GUIDE_SLUGS:
+            self.assertIn(f"https://assethive3d.com/guides/{slug}", locs)
+
     def test_is_public_xml_with_a_cache_header(self):
         response = self.client.get(URL)
         self.assertEqual(response.status_code, 200)

@@ -82,7 +82,7 @@ const FOOTER_COLUMNS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [st
     ['/3d-models/furniture', 'Furniture 3D Models'], ['/3d-models/interior-3d-models', 'Interior 3D Models'],
     ['/3d-models/household', 'Household 3D Models'], ['/3d-models/lights', 'Lighting 3D Models'],
   ]],
-  ['Company', [['/about', 'About Us'], ['/custom-projects', 'Hire a Freelancer'], ['/faq', 'Help & FAQ'], ['/contact', 'Contact']]],
+  ['Company', [['/about', 'About Us'], ['/custom-projects', 'Hire a Freelancer'], ['/faq', 'Help & FAQ'], ['/guides', '3D Model Guides'], ['/contact', 'Contact']]],
   ['Legal & Trust', [
     ['/terms', 'Terms of Service'], ['/privacy', 'Privacy Policy'], ['/refunds', 'Refund Policy'],
     ['/license', 'License'], ['/cookies', 'Cookie Policy'],
