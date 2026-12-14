@@ -5,7 +5,7 @@ import { CATALOG_SORT_OPTIONS } from '../../components/ui/catalogSortOptions'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
-import { buildBreadcrumbJsonLd } from '../../lib/seo'
+import { buildPluginsPageGraph } from '../../lib/sitePagesSeo'
 import { listPublicPluginCategories, listPublicPlugins } from '../../api/pluginsApi'
 import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
@@ -58,6 +58,9 @@ async function loadPluginCatalog(params: {
 const PLUGIN_SORT_OPTIONS = CATALOG_SORT_OPTIONS.filter(
   (option) => option.value !== '-total_downloads' && option.value !== '-review_count',
 )
+
+// How many plugins the page's structured data lists; the Worker lists the same number (worker/index.ts).
+const PLUGIN_LIST_SEO_SIZE = 24
 
 export function PluginsBrowsePage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -212,10 +215,8 @@ export function PluginsBrowsePage() {
     description: PLUGINS_SEO.description,
     canonicalPath: '/plugins',
     robots: searchFromUrl || catalogEmpty ? 'noindex, follow' : undefined,
-    jsonLd: buildBreadcrumbJsonLd([
-      { name: 'Home', path: '/' },
-      { name: 'Plugins', path: '/plugins' },
-    ]),
+    // The same data the Worker puts in the first HTML; the list is the unfiltered page's plugins.
+    structuredData: buildPluginsPageGraph(isFiltered ? [] : availablePlugins.slice(0, PLUGIN_LIST_SEO_SIZE)),
   })
 
   return (

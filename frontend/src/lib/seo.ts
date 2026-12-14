@@ -148,14 +148,24 @@ export function buildBreadcrumbJsonLd(items: readonly BreadcrumbItem[], origin =
   }
 }
 
+/** The id other entities point at, so the site's pages describe one organization, not several. */
+export function organizationId(origin = getSiteUrl()): string {
+  return `${origin}/#organization`
+}
+
+/** The site's own name for the company, shared by the home and About page data. */
 export function buildOrganizationJsonLd(origin = getSiteUrl()): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
+    '@id': organizationId(origin),
     name: SITE_NAME,
     alternateName: 'AssetHive 3D',
     url: origin,
     logo: absoluteUrl(LOGO_PATH, origin),
+    // The whole home description, as the page's meta tag has it; nothing is cut here.
+    description: HOME_DESCRIPTION,
+    knowsAbout: ['3D models', 'Furniture and interior 3D models', 'Blender plugins', 'Unreal Engine plugins', 'Custom 3D modeling and rendering'],
   }
 }
 
@@ -163,9 +173,19 @@ export function buildWebSiteJsonLd(origin = getSiteUrl()): Record<string, unknow
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': `${origin}/#website`,
     name: SITE_NAME,
     alternateName: 'AssetHive 3D',
     url: origin,
+    description: HOME_DESCRIPTION,
+    inLanguage: 'en',
+    publisher: { '@id': organizationId(origin) },
+    // The home page's search box sends the same request: /3d-models?search=...
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: { '@type': 'EntryPoint', urlTemplate: `${origin}/3d-models?search={search_term_string}` },
+      'query-input': 'required name=search_term_string',
+    },
   }
 }
 
