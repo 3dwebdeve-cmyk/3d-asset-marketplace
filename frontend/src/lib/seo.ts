@@ -1,6 +1,7 @@
 import type { PublicProductDetail } from '../types/product'
 import { formatMoney } from './format'
 import { productGalleryImages, productPriceSummary } from './productPage'
+import { productFormats, productSpecifications } from './productSpecifications'
 
 /** One spelling of the brand everywhere search engines read it. */
 export const SITE_NAME = 'AssetHive3D'
@@ -228,6 +229,46 @@ export function buildCollectionPageJsonLd(
 // The whole description, as the page shows it; only a runaway text is shortened.
 const JSON_LD_DESCRIPTION_LIMIT = 5000
 
+const COUNT_SPECS = new Set(['Polygons', 'Vertices', 'Materials'])
+const TECHNICAL_SPECS = ['Type', 'Software', 'Polygons', 'Vertices', 'Materials', 'Texture type', 'PBR materials', 'Texture maps']
+
+/**
+ * The technical facts the page's specifications table shows, as schema.org PropertyValue rows. A
+ * row exists only when the model has that detail, so nothing here is guessed or filled in.
+ */
+function productTechnicalProperties(product: PublicProductDetail): Record<string, unknown>[] {
+  return productSpecifications(product)
+    .filter((row) => TECHNICAL_SPECS.includes(row.label))
+    .map((row) => ({
+      '@type': 'PropertyValue',
+      name: row.label,
+      value: COUNT_SPECS.has(row.label) ? Number(row.value.replace(/,/g, '')) : row.value,
+    }))
+}
+
+/**
+ * The model itself as a schema.org 3DModel (a MediaObject): its file formats and the license page.
+ * The files are sold, so no download address is given.
+ */
+function build3DModelJsonLd(
+  product: PublicProductDetail,
+  url: string,
+  origin: string,
+  image: string | undefined,
+): Record<string, unknown> {
+  const formats = productFormats(product)
+  const model: Record<string, unknown> = {
+    '@type': '3DModel',
+    name: `${product.name} 3D model`,
+    url,
+    license: absoluteUrl('/license', origin),
+    creator: { '@type': 'Organization', name: SITE_NAME, url: origin },
+  }
+  if (formats.length > 0) model.encodingFormat = formats
+  if (image) model.image = image
+  return model
+}
+
 /**
  * schema.org Product with its offer, so a result can show the price. Only real values go in, all
  * of them visible on the page: the price block (one Offer, or an AggregateOffer from the
@@ -256,6 +297,9 @@ export function buildProductJsonLd(product: PublicProductDetail, path: string, o
     brand: { '@type': 'Brand', name: SITE_NAME },
   }
   if (images.length > 0) data.image = [...new Set(images)]
+  const properties = productTechnicalProperties(product)
+  if (properties.length > 0) data.additionalProperty = properties
+  data.subjectOf = build3DModelJsonLd(product, url, origin, images[0])
   const low = Number(prices.current)
   const high = Number(prices.highest)
   const seller = { '@type': 'Organization', name: SITE_NAME, url: origin }
