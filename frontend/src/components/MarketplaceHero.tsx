@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { HOME_HEADING } from '../lib/homeContent'
+import { SERVER_CONTENT_START_CLASS } from './ui/Preloader'
 
 interface TrendingTag {
   label: string
@@ -88,6 +89,10 @@ export function MarketplaceHero() {
   const [searchInput, setSearchInput] = useState('')
   const [activeSort, setActiveSort] = useState<string>('-review_count')
   const [activeTag, setActiveTag] = useState<string | null>(null)
+
+  // Only the hero that took over from the server's copy skips its arrive animation (motion.css);
+  // once it leaves the page, the next visit animates as usual.
+  useEffect(() => () => document.documentElement.classList.remove(SERVER_CONTENT_START_CLASS), [])
 
   // Use the same eased scroll position for the backdrop and headline layers.
   useEffect(() => {

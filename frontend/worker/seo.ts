@@ -19,6 +19,7 @@ import type { PublicPluginDetail } from '../src/types/plugin'
 import type { PaginatedPublicProducts, PublicProduct, PublicProductDetail } from '../src/types/product'
 import { escapeHtml, scriptJson } from './html'
 import { modelCardsHtml, publicImageUrl, renderProductContent } from './productPage'
+import { homeHeroHtml } from './homeHero'
 import { siteFooterHtml, siteHeaderHtml } from './siteChrome'
 
 export { escapeHtml } from './html'
@@ -242,9 +243,12 @@ function renderPageSummary(html: string, seo: PageSeo, path: string, origin: str
   const crumbs = seo.breadcrumbs?.length ? breadcrumbsHtml(seo.breadcrumbs) : ''
   const body = seo.content ?? `<p>${escapeHtml(seo.intro ?? seo.description)}</p>`
   const marker = seo.serverRendered ? ' data-ssr=""' : ''
-  const content = `<main id="page-summary" class="site-page-summary" aria-labelledby="page-summary-title"${marker}>` +
-    siteHeaderHtml(path) +
-    `<div class="site-page-summary__content">${crumbs}<h1 id="page-summary-title">${escapeHtml(heading)}</h1>${body}${models}${pagination}${seo.extraContent ?? ''}</div>` +
+  // The home page opens with the app's hero (homeHero.ts), which holds the page's h1.
+  const home = path === '/'
+  const title = home ? '' : `<h1 id="page-summary-title">${escapeHtml(heading)}</h1>`
+  const content = `<main id="page-summary" class="site-page-summary${home ? ' site-page-summary--home' : ''}" aria-labelledby="page-summary-title"${marker}>` +
+    siteHeaderHtml(path) + (home ? homeHeroHtml() : '') +
+    `<div class="site-page-summary__content">${crumbs}${title}${body}${models}${pagination}${seo.extraContent ?? ''}</div>` +
     `${siteFooterHtml()}</main>`
   let page = html
   if (seo.serverRendered) {

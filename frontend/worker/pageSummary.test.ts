@@ -91,6 +91,24 @@ describe('page content in the real preloader shell', () => {
     expect(summary.querySelector('p')?.textContent).toBe(seo.description)
     // The homepage asks for the newest models and the categories.
     expect(upstream).toHaveBeenCalledTimes(path === '/' ? 2 : 0)
+    // The home page opens with the app's hero, which holds its only h1.
+    expect(summary.querySelectorAll('h1')).toHaveLength(1)
+    expect(summary.classList.contains('site-page-summary--home')).toBe(path === '/')
+    expect(summary.querySelector('.home-marketplace-hero h1')?.id).toBe(path === '/' ? 'page-summary-title' : undefined)
+  })
+
+  it('links the home hero to the catalog, so it works before the app loads', async () => {
+    vi.stubGlobal('fetch', vi.fn())
+    const response = await worker.fetch(new Request(`${origin}/`), env())
+    const hero = parse(await response.text()).querySelector('.home-marketplace-hero')!
+    const form = hero.querySelector('form')!
+    expect(form.getAttribute('action')).toBe('/3d-models')
+    expect(form.querySelector('input[name="search"]')).not.toBeNull()
+    expect(Array.from(hero.querySelectorAll('a'), (a) => a.getAttribute('href'))).toEqual([
+      '/3d-models', '/3d-models?search=Furniture', '/3d-models?search=Interior', '/3d-models?search=Lighting',
+      '/3d-models?search=Plants', '/3d-models?ordering=-created_at', '/3d-models?ordering=-total_downloads',
+      '/3d-models?ordering=-review_count',
+    ])
   })
 
   it('replaces the fallback with the public product content before any client script runs', async () => {

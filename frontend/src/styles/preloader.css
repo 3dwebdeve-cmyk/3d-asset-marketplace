@@ -125,6 +125,12 @@
   margin-top: 1.5rem;
 }
 
+/* The header's Login and Sign Up are links here and buttons in the app (Navbar.tsx); a button
+   does not take the page's letter spacing, so neither do these. */
+.site-page-summary__navbar .navbar__guest-auth-pill > a {
+  letter-spacing: normal;
+}
+
 /* While the app starts, the page's server-rendered content stays on screen (src/main.tsx moves
    it out of #root). It lies over the top of the page, out of the flow: the app below it is laid
    out but transparent (next rule), and when the app is revealed and this is removed, nothing
