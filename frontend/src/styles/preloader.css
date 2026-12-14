@@ -143,6 +143,24 @@ html[data-session-hint] .site-page-summary [data-session="guest"] {
 
 /* The model page's pictures sit in <picture> wrappers on the server page (worker/productDetail.ts
    picks lighter ones for narrow screens); the app has bare <img>s. Lay them out alike. */
+/* A page drawn in the app's own markup (worker/productDetail.ts, worker/modelsBrowse.ts), in a box
+   like the app's .app-shell (navbar.css, responsive.css): at least one screen tall, so a short
+   page's features strip and footer start where the app's do. */
+.site-page-summary__app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 100svh;
+  overflow-x: clip;
+}
+
+.site-page-summary__app > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .site-page-summary picture {
   display: contents;
 }

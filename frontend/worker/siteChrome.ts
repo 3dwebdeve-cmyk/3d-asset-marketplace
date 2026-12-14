@@ -9,6 +9,7 @@
  * still work and the search box searches the catalog; the menus open once the app is ready.
  * Keep these in step with src/components/Navbar.tsx and src/components/SiteFooter.tsx.
  */
+import { SITE_BENEFITS, SITE_BENEFIT_ICON_COLOR } from '../src/lib/siteBenefits'
 import { escapeHtml } from './html'
 
 const LOGO = '<img src="/images/AssetHive%203D.svg" alt="AssetHive3D" class="navbar__brand-logo" width="176" height="30" />'
@@ -87,6 +88,16 @@ const FOOTER_COLUMNS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [st
     ['/license', 'License'], ['/cookies', 'Cookie Policy'],
   ]],
 ]
+
+/** The strip of site features above the footer, as SiteBenefitsBanner.tsx draws it. */
+export function siteBenefitsHtml(): string {
+  const items = SITE_BENEFITS.map((item) => '<div class="site-features-banner__item"><span class="site-features-banner__icon">' +
+    `<svg viewBox="${escapeHtml(item.viewBox)}" width="36" height="36" fill="none" aria-hidden="true">` +
+    item.paths.map((d) => `<path fill="${SITE_BENEFIT_ICON_COLOR}" d="${escapeHtml(d)}"></path>`).join('') +
+    `</svg></span><div class="site-features-banner__info"><p class="site-features-banner__title">${escapeHtml(item.title)}</p>` +
+    `<p class="site-features-banner__text">${escapeHtml(item.text)}</p></div></div>`).join('')
+  return `<section class="site-features-banner" aria-label="Our features"><div class="site-features-banner__content"><div class="site-features-banner__grid">${items}</div></div></section>`
+}
 
 /** The site footer, as SiteFooter.tsx draws it. */
 export function siteFooterHtml(): string {
