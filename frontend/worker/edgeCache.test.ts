@@ -65,6 +65,13 @@ describe('edge cache for public catalog reads', () => {
     expect(upstream).toHaveBeenCalledTimes(1)
   })
 
+  it('tags what it stores so the backend can clear it when the catalog changes', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => catalogResponse()))
+    await worker.fetch(new Request(`${SITE}/api/v1/products/chair/`), createEnv())
+
+    expect(cache.stored.get(`${SITE}/api/v1/products/chair/`)?.headers.get('Cache-Tag')).toBe('catalog')
+  })
+
   it('keeps the answer only as long as the backend allows shared caches to', async () => {
     vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => catalogResponse()))
     await worker.fetch(new Request(`${SITE}/api/v1/categories/`), createEnv())
@@ -206,5 +213,53 @@ describe('page head lookups', () => {
 
     const init = upstream.mock.calls[0][1] as RequestInit
     expect(new Headers(init.headers).get('X-Edge-Secret')).toBe('edge-secret')
+  })
+})
+
+describe('catalog data behind server-rendered pages', () => {
+  const productJson = JSON.stringify({ slug: 'chair', name: 'Chair' })
+
+  it('is kept in the cache under the shop address with the catalog tag, and read from there next time', async () => {
+    const { catalogDataKey, toCatalogDataCopy } = await import('./edgeCache')
+    const key = catalogDataKey(new URL(`${BACKEND_ORIGIN}/api/v1/products/chair/?page=1`), SITE)
+
+    expect(key?.url).toBe(`${SITE}/__catalog-data/api/v1/products/chair/?page=1`)
+    const copy = toCatalogDataCopy(productJson, 300)
+    expect(copy.headers.get('Cache-Tag')).toBe('catalog')
+    expect(copy.headers.get('Cache-Control')).toBe('public, max-age=300')
+    expect(await copy.json()).toEqual({ slug: 'chair', name: 'Chair' })
+  })
+
+  it('is not kept without a configured site address', async () => {
+    const { catalogDataKey } = await import('./edgeCache')
+    expect(catalogDataKey(new URL(`${BACKEND_ORIGIN}/api/v1/products/chair/`), undefined)).toBeUndefined()
+    expect(catalogDataKey(new URL(`${BACKEND_ORIGIN}/api/v1/products/chair/`), 'not a url')).toBeUndefined()
+  })
+
+  it('answers a repeat page view from the cache, and asks the backend again once it is cleared', async () => {
+    const upstream = vi.fn().mockImplementation(async (input: Request | URL) => {
+      const path = new URL(input instanceof Request ? input.url : input).pathname
+      if (path.startsWith('/api/v1/products/chair/')) return new Response(productJson, { headers: { 'Content-Type': 'application/json' } })
+      return new Response('{}', { status: 404 })
+    })
+    vi.stubGlobal('fetch', upstream)
+    const env: WorkerEnv = {
+      ...createEnv(),
+      SITE_URL: SITE,
+      ASSETS: { fetch: vi.fn().mockResolvedValue(new Response('<html><head><title>x</title></head></html>', { headers: { 'Content-Type': 'text/html' } })) },
+    }
+    const detailCalls = () => upstream.mock.calls.filter(([input]) => String(input instanceof Request ? input.url : input).includes('/api/v1/products/chair/')).length
+
+    await worker.fetch(new Request(`${SITE}/products/chair`), env)
+    const afterFirst = detailCalls()
+    expect(afterFirst).toBeGreaterThan(0)
+    expect(cache.stored.get(`${SITE}/__catalog-data/api/v1/products/chair/`)?.headers.get('Cache-Tag')).toBe('catalog')
+
+    await worker.fetch(new Request(`${SITE}/products/chair`), env)
+    expect(detailCalls()).toBe(afterFirst)
+
+    cache.stored.clear() // what the purge does
+    await worker.fetch(new Request(`${SITE}/products/chair`), env)
+    expect(detailCalls()).toBe(afterFirst * 2)
   })
 })

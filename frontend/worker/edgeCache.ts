@@ -5,6 +5,9 @@
 const EDGE_CACHEABLE_API = /^\/api\/v1\/(categories|products|plugins|plugin-categories)\/([a-z0-9_-]+\/)?$/i
 const EDGE_CACHE_MAX_SECONDS = 300
 const BROWSER_CACHE_HEADER = 'X-Browser-Cache-Control'
+// Everything stored here carries this tag. When the catalog changes, the backend asks Cloudflare to
+// drop every copy with it (backend/config/edge_cache.py, CATALOG_CACHE_TAG): keep the two the same.
+export const CATALOG_CACHE_TAG = 'catalog'
 // Never stored: they belong to one visitor or one cross-site caller.
 const UNSHAREABLE_HEADERS = [
   'Set-Cookie',
@@ -57,7 +60,31 @@ export function toStoredCopy(response: Response, seconds: number): Response {
   for (const name of UNSHAREABLE_HEADERS) headers.delete(name)
   headers.set(BROWSER_CACHE_HEADER, response.headers.get('Cache-Control') ?? '')
   headers.set('Cache-Control', `public, max-age=${seconds}`)
+  headers.set('Cache-Tag', CATALOG_CACHE_TAG)
   return new Response(response.body, { status: response.status, headers })
+}
+
+/** Where the Worker keeps a catalog answer it reads for a server-rendered page. A made-up address on
+ * the shop's own host, so a purge by tag reaches it; none without a configured site address. */
+export function catalogDataKey(backendUrl: URL, siteUrl: string | undefined): Request | undefined {
+  try {
+    if (!siteUrl) return undefined
+    const site = new URL(siteUrl)
+    return new Request(`${site.origin}/__catalog-data${backendUrl.pathname}${backendUrl.search}`, { method: 'GET' })
+  } catch {
+    return undefined
+  }
+}
+
+/** The stored copy of such an answer: the JSON text, kept for `seconds` and tagged for purging. */
+export function toCatalogDataCopy(json: string, seconds: number): Response {
+  return new Response(json, {
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': `public, max-age=${seconds}`,
+      'Cache-Tag': CATALOG_CACHE_TAG,
+    },
+  })
 }
 
 export function fromStoredCopy(stored: Response, request: Request): Response {
