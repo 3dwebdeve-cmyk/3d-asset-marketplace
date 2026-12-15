@@ -4,6 +4,12 @@
 .enquiry-success h2 { margin: 0; font-size: clamp(1.55rem, 3vw, 2rem); font-weight: 750; letter-spacing: -0.055em; line-height: 1.2; }
 .enquiry-success h2:focus { outline: none; }
 .enquiry-success__intro { max-width: 510px; margin: 0.65rem auto 1.7rem; font-size: 0.95rem; line-height: 1.65; color: #6a7e9e; }
+.enquiry-success__item { display: flex; align-items: center; justify-content: center; gap: 0.9rem; margin: 0 auto 1.2rem; text-align: left; }
+.enquiry-success__item img { width: 72px; height: 72px; flex: none; border-radius: 14px; object-fit: cover; background: #f7f9fc; border: 1px solid #dde6f3; }
+.enquiry-success__item div { display: grid; gap: 0.15rem; min-width: 0; }
+.enquiry-success__item strong { font-size: 1rem; overflow-wrap: anywhere; }
+.enquiry-success__item a { color: #087fff; font-size: 0.875rem; font-weight: 600; text-decoration: none; }
+.enquiry-success__item a:hover { text-decoration: underline; }
 .enquiry-success__reference { padding: 1.25rem 1.5rem; border: 1px solid #dde6f3; border-radius: 21px; background: #f7f9fc; }
 .enquiry-success__reference p { margin: 0; font-size: 0.875rem; line-height: 1.6; color: #7284a0; }
 .enquiry-success__reference p:first-child { font-weight: 600; color: #8c9eb9; }

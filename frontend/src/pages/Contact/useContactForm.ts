@@ -12,6 +12,7 @@ import {
   ENQUIRY_TYPES,
   type ContactFormValues,
 } from './contactSchema'
+import type { ContactSentDetails } from './ContactSent'
 
 interface UseContactFormResult {
   register: ReturnType<typeof useForm<ContactFormValues>>['register']
@@ -21,7 +22,9 @@ interface UseContactFormResult {
   errors: ReturnType<typeof useForm<ContactFormValues>>['formState']['errors']
   isSubmitting: boolean
   serverError: string | null
-  successMessage: string | null
+  /** Who the message was sent as, once it has gone; null before that and after "send another". */
+  sent: ContactSentDetails | null
+  sendAnother: () => void
   onSubmit: (values: ContactFormValues) => void
 }
 
@@ -103,9 +106,14 @@ export function useContactForm(): UseContactFormResult {
     serverError: mutation.isError
       ? getApiErrorMessage(mutation.error, 'Could not send your message. Please try again.')
       : null,
-    successMessage: mutation.isSuccess
-      ? (mutation.data?.detail ?? "Message sent — we'll reply by email.")
+    sent: mutation.isSuccess && mutation.variables
+      ? {
+          name: mutation.variables.name,
+          email: mutation.variables.email,
+          subject: mutation.variables.subject,
+        }
       : null,
+    sendAnother: mutation.reset,
     onSubmit,
   }
 }

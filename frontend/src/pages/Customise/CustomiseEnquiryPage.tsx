@@ -40,14 +40,18 @@ const EMPTY = { changes: '', details: '', budget: 'Not sure yet', neededBy: '', 
 type Brief = typeof EMPTY
 
 /** The custom-projects banner, with this page's own heading. */
-function CustomiseBanner({ kind }: { kind: CustomiseKind }) {
+function CustomiseBanner({ kind, sent }: { kind: CustomiseKind; sent: boolean }) {
   return (
     <div className="custom-studio customise-enquiry__banner">
       <section className="hero" aria-labelledby="customise-enquiry-title">
         <SiteHeroImage src={CUSTOM_PROJECTS_HERO_IMAGE_SRC} width={4224} height={992} />
         <div className="hero-content">
-          <h1 id="customise-enquiry-title">Customise this {kind}</h1>
-          <p className="hero-description">Tell us what you&rsquo;d like to change. Our team will reply by email.</p>
+          <h1 id="customise-enquiry-title">{sent ? 'Request sent' : `Customise this ${kind}`}</h1>
+          <p className="hero-description">
+            {sent
+              ? 'Thank you. Our team will review your request and reply by email.'
+              : 'Tell us what you\u2019d like to change. Our team will reply by email.'}
+          </p>
         </div>
       </section>
     </div>
@@ -196,7 +200,18 @@ export function CustomiseEnquiryPage({ kind }: { kind: CustomiseKind }) {
   } else if (!item) {
     content = <FormSkeleton label={`Loading this ${kind}...`} fields={4} media />
   } else if (confirmation) {
-    content = <ProjectEnquirySuccess confirmation={confirmation} />
+    content = (
+      <ProjectEnquirySuccess
+        confirmation={confirmation}
+        title="Customisation request sent!"
+        intro={<>
+          Thanks{confirmation.name.trim() ? ` ${confirmation.name.trim().split(/\s+/)[0]}` : ''}, we&rsquo;ve received your
+          request to customise <strong>{item.name}</strong>. Our team will review it and reply
+          to <strong>{confirmation.email}</strong>.
+        </>}
+        item={{ name: item.name, kind, image: picture?.src, to: itemPath }}
+      />
+    )
   } else {
     content = (
       <div className="customise-enquiry__layout">
@@ -328,7 +343,7 @@ export function CustomiseEnquiryPage({ kind }: { kind: CustomiseKind }) {
 
   return (
     <main className="customise-enquiry" aria-busy={!item && !itemQuery.isError ? true : undefined}>
-      <CustomiseBanner kind={kind} />
+      <CustomiseBanner kind={kind} sent={Boolean(confirmation)} />
       <div className="customise-enquiry__content">{content}</div>
     </main>
   )
