@@ -1,11 +1,28 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import type { ProjectEnquiryConfirmation } from '../../lib/projectEnquiryConfirmation'
 import { LOGO_PATH, SITE_NAME } from '../../lib/seo'
 import './project-enquiry-success.css'
 
-export function ProjectEnquirySuccess({ confirmation }: { confirmation: ProjectEnquiryConfirmation }) {
+/** The item a "Customise this model / plugin" enquiry was about. */
+export interface EnquirySuccessItem {
+  name: string
+  kind: string
+  image?: string
+  to: string
+}
+
+interface ProjectEnquirySuccessProps {
+  confirmation: ProjectEnquiryConfirmation
+  /** Replaces the generic heading, for enquiries that have their own wording. */
+  title?: string
+  /** Replaces the generic opening line. */
+  intro?: ReactNode
+  item?: EnquirySuccessItem
+}
+
+export function ProjectEnquirySuccess({ confirmation, title, intro, item }: ProjectEnquirySuccessProps) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     heading.current?.focus()
@@ -17,8 +34,12 @@ export function ProjectEnquirySuccess({ confirmation }: { confirmation: ProjectE
       <svg width="52" height="52" viewBox="0 0 52 52" fill="none"><path d="M46 25a20 20 0 1 1-9-16" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/><path d="m20 24 7 7L46 12" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/></svg>
     </div>
     <p className="enquiry-success__eyebrow" role="status">Submission successful</p>
-    <h2 id="enquiry-success-title" ref={heading} tabIndex={-1}>Project Enquiry Confirmed!</h2>
-    <p className="enquiry-success__intro">Thank you! Your project enquiry and specifications have been received for delivery to our 3D production team.</p>
+    <h2 id="enquiry-success-title" ref={heading} tabIndex={-1}>{title ?? 'Project Enquiry Confirmed!'}</h2>
+    <p className="enquiry-success__intro">{intro ?? 'Thank you! Your project enquiry and specifications have been received for delivery to our 3D production team.'}</p>
+    {item ? <div className="enquiry-success__item">
+      {item.image ? <img src={item.image} alt="" width="72" height="72" /> : null}
+      <div><strong>{item.name}</strong><Link to={item.to}>Back to this {item.kind}</Link></div>
+    </div> : null}
     <div className="enquiry-success__reference">
       <p>Your Project Reference Code</p>
       <strong>{confirmation.reference}</strong>

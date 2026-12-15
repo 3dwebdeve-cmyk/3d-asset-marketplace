@@ -396,8 +396,7 @@
   color: var(--text-heading);
 }
 
-.enquiry-form-card__header p,
-.enquiry-form-card__success-followup {
+.enquiry-form-card__header p {
   margin: 0;
   color: var(--text-secondary);
   line-height: 1.5;
@@ -408,11 +407,95 @@
   font-size: 0.84rem;
 }
 
-.enquiry-form-card__success-followup {
-  margin-top: 1rem;
+.enquiry-sent {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: clamp(1rem, 4vw, 2.5rem) 0;
+  text-align: center;
 }
 
-.enquiry-form-card__success-followup a,
+.enquiry-sent__check {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  color: #009e74;
+  background: #cdf9e6;
+}
+
+.enquiry-sent h2 {
+  margin: 0.25rem 0 0;
+  font-size: clamp(1.4rem, 3vw, 1.8rem);
+  color: var(--text-heading);
+}
+
+.enquiry-sent h2:focus {
+  outline: none;
+}
+
+.enquiry-sent__intro,
+.enquiry-sent__note,
+.enquiry-sent__more {
+  max-width: 34rem;
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  font-size: 0.92rem;
+}
+
+.enquiry-sent__note,
+.enquiry-sent__more {
+  font-size: 0.82rem;
+}
+
+.enquiry-sent__intro strong {
+  color: var(--text-heading);
+  overflow-wrap: anywhere;
+}
+
+.enquiry-sent__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.7rem;
+  margin-top: 0.75rem;
+}
+
+.enquiry-sent__actions button,
+.enquiry-sent__actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0.65rem 1.4rem;
+  border: 2px solid var(--action-color);
+  border-radius: 28px;
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.enquiry-sent__actions button {
+  color: var(--action-color);
+  background: #fff;
+}
+
+.enquiry-sent__actions a {
+  color: #fff;
+  background: var(--action-color);
+}
+
+.enquiry-sent__actions button:focus-visible,
+.enquiry-sent__actions a:focus-visible {
+  outline: 3px solid #72baff;
+  outline-offset: 3px;
+}
+
+.enquiry-sent__more a,
 .enquiry-faq__view-all,
 .enquiry-contact-card a {
   color: var(--action-color);
@@ -420,7 +503,7 @@
   text-decoration: none;
 }
 
-.enquiry-form-card__success-followup a:hover,
+.enquiry-sent__more a:hover,
 .enquiry-faq__view-all:hover,
 .enquiry-contact-card a:hover {
   text-decoration: underline;

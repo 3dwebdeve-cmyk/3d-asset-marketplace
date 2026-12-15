@@ -104,9 +104,14 @@ describe('CustomiseEnquiryPage', () => {
     expect(payload.message).toContain('Change details: Make it 20% taller.')
     expect(payload.message).toContain('Budget: Under $500')
     expect(payload.message).toContain('Needed by: Not specified')
-    expect(await screen.findByText('Project Enquiry Confirmed!')).toBeInTheDocument()
-    // The banner stays above the confirmation.
-    expect(screen.getByRole('heading', { level: 1, name: 'Customise this model' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Customisation request sent!' })).toBeInTheDocument()
+    expect(screen.queryByText('Project Enquiry Confirmed!')).not.toBeInTheDocument()
+    // The message names the model and the address we will reply to.
+    expect(screen.getByText('Oak Chair', { selector: '.enquiry-success__intro strong' })).toBeInTheDocument()
+    expect(screen.getByText('alex@example.com', { selector: '.enquiry-success__intro strong' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to this model' })).toHaveAttribute('href', '/products/oak-chair')
+    // The banner above the confirmation says the request has gone.
+    expect(screen.getByRole('heading', { level: 1, name: 'Request sent' })).toBeInTheDocument()
     const reference = payload.message.split('\n')[0].replace('Reference: ', '')
     expect(screen.getByText(reference, { selector: '.enquiry-success__reference strong' })).toBeInTheDocument()
   })
@@ -131,6 +136,7 @@ describe('CustomiseEnquiryPage', () => {
       customise_slug: 'uv-toolkit',
     })
     expect(vi.mocked(submitContactForm).mock.calls[0][0].message).toContain('Service: Plugin customisation')
+    expect(await screen.findByRole('link', { name: 'Back to this plugin' })).toHaveAttribute('href', '/plugins/uv-toolkit')
   })
 
   it('fills in the name and email of a signed-in user', async () => {
@@ -170,7 +176,8 @@ describe('CustomiseEnquiryPage', () => {
     await user.click(screen.getByRole('button', { name: /send enquiry/i }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('This model is no longer available to customise.')
-    expect(screen.queryByText('Project Enquiry Confirmed!')).not.toBeInTheDocument()
+    expect(screen.queryByText('Customisation request sent!')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Customise this model' })).toBeInTheDocument()
   })
 
   it('shows the not-found page for an unknown model', async () => {
