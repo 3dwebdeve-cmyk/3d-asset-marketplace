@@ -138,9 +138,17 @@ describe('ContactPage', () => {
     expect(payload?.message).toContain('Enquiry type: Custom 3D Modeling')
     expect(payload?.message).toContain('Company / Studio: Studio North')
     expect(payload?.message).not.toMatch(/phone/i)
-    expect(
-      await screen.findByText(/message sent — we'll reply by email/i),
-    ).toBeInTheDocument()
+    // The form gives way to a confirmation that names who we will reply to.
+    expect(await screen.findByRole('heading', { name: 'Message sent!' })).toBeInTheDocument()
+    expect(screen.getByText('alex@example.com', { selector: '.enquiry-sent__intro strong' })).toBeInTheDocument()
+    expect(screen.getByText('Custom project question', { selector: '.enquiry-sent__intro strong' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Message sent!' })).toHaveFocus()
+    expect(screen.queryByRole('button', { name: /send message/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Explore 3D models' })).toHaveAttribute('href', '/3d-models')
+
+    // "Send another message" brings back an empty form.
+    await user.click(screen.getByRole('button', { name: /send another message/i }))
+    expect(screen.queryByRole('heading', { name: 'Message sent!' })).not.toBeInTheDocument()
     expect(screen.getByLabelText(/your name/i)).toHaveValue('')
     expect(screen.getByLabelText(/company \/ studio/i)).toHaveValue('')
     expect(screen.getByLabelText(/email address/i)).toHaveValue('')
@@ -149,6 +157,24 @@ describe('ContactPage', () => {
     expect(screen.getByLabelText(/your message/i)).toHaveValue('')
     expect(screen.getByRole('checkbox', { name: /privacy policy/i })).not.toBeChecked()
     expect(screen.getByRole('button', { name: /send message/i })).toBeEnabled()
+  })
+
+  it('keeps the form and shows the error when sending fails', async () => {
+    const user = userEvent.setup({ delay: null })
+    vi.mocked(contactApi.submitContactForm).mockRejectedValue(new Error('Network Error'))
+    renderContactPage()
+
+    await user.type(screen.getByLabelText(/your name/i), 'Alex Creator')
+    await user.type(screen.getByLabelText(/email address/i), 'alex@example.com')
+    await user.selectOptions(screen.getByLabelText(/enquiry type/i), 'Custom 3D Modeling')
+    await user.type(screen.getByLabelText(/^subject/i), 'Custom project question')
+    await user.type(screen.getByLabelText(/your message/i), 'I would like to know more about timelines.')
+    await user.click(screen.getByRole('checkbox', { name: /privacy policy/i }))
+    await user.click(screen.getByRole('button', { name: /send message/i }))
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Message sent!' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/your name/i)).toHaveValue('Alex Creator')
   })
 
   it('toggles FAQ answers', async () => {

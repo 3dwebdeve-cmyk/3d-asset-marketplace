@@ -14,6 +14,7 @@ import {
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import '../../styles/marketing.css'
 import { ENQUIRY_TYPES } from './contactSchema'
+import { ContactSent } from './ContactSent'
 import { useContactForm } from './useContactForm'
 
 const ENQUIRY_TOPICS = [
@@ -129,7 +130,8 @@ export function ContactPage() {
     errors,
     isSubmitting,
     serverError,
-    successMessage,
+    sent,
+    sendAnother,
     onSubmit,
   } = useContactForm()
 
@@ -156,7 +158,8 @@ export function ContactPage() {
 
       <div className="enquiry-page__inner">
         <div className="enquiry-layout">
-          <section className="enquiry-form-card" aria-labelledby="enquiry-form-title">
+          <section className="enquiry-form-card" aria-labelledby={sent ? 'enquiry-sent-title' : 'enquiry-form-title'}>
+            {sent ? <ContactSent sent={sent} onSendAnother={sendAnother} /> : (<>
             <header className="enquiry-form-card__header">
               <h2 id="enquiry-form-title">Send Us an Enquiry</h2>
               <p>
@@ -166,7 +169,6 @@ export function ContactPage() {
             </header>
 
             {serverError ? <Alert variant="error" message={serverError} /> : null}
-            {successMessage ? <Alert variant="success" message={successMessage} /> : null}
 
             <form
               className="enquiry-form"
@@ -318,13 +320,7 @@ export function ContactPage() {
               </div>
             </form>
 
-            {successMessage ? (
-              <p className="enquiry-form-card__success-followup">
-                Prefer to browse while you wait?{' '}
-                <Link to="/3d-models">Explore 3D models</Link> or{' '}
-                <Link to="/custom-projects">learn about custom work</Link>.
-              </p>
-            ) : null}
+            </>)}
           </section>
 
           <aside className="enquiry-sidebar" aria-label="Enquiry help">
