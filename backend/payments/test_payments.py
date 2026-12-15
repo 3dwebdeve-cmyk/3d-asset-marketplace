@@ -744,6 +744,93 @@ class StripeWebhookTests(PaymentsTestMixin, APITestCase):
         self.assertEqual(self.payment.refunded_amount, Decimal("1.00"))
         self.assertEqual(self.payment.status, Payment.Status.SUCCEEDED)
 
+    def _refund_event(self, event_id: str, intent: str, *, refunded: bool, cents: int | None = None):
+        charge = {"id": "ch_" + event_id, "payment_intent": intent, "refunded": refunded}
+        if cents is not None:
+            charge["amount_refunded"] = cents
+        return _FakeEvent(event_id, "charge.refunded", charge)
+
+    def test_full_refund_sends_one_refund_email(self) -> None:
+        self._mark_paid_with_intent("pi_mail_full")
+        event = self._refund_event("evt_mail_full", "pi_mail_full", refunded=True, cents=4999)
+        self.assertEqual(self._post_webhook(event).status_code, 200)
+
+        self.assertEqual(len(mail.outbox), 1)
+        email = mail.outbox[0]
+        self.assertEqual(email.to, [self.user.email])
+        self.assertIn("Refund processed", email.subject)
+        self.assertIn(self.order.invoice_number, email.subject)
+        self.assertIn("USD 49.99", email.body)
+        self.assertIn("Downloads for this order have ended", email.body)
+        self.assertEqual(len(email.attachments), 0)
+
+        # Stripe sends the same refund again under a new event id: no second email.
+        again = self._refund_event("evt_mail_full_2", "pi_mail_full", refunded=True, cents=4999)
+        self.assertEqual(self._post_webhook(again).status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_partial_refund_sends_email_and_keeps_access_wording(self) -> None:
+        self._mark_paid_with_intent("pi_mail_part")
+        event = self._refund_event("evt_mail_part", "pi_mail_part", refunded=False, cents=1000)
+        self.assertEqual(self._post_webhook(event).status_code, 200)
+
+        self.assertEqual(len(mail.outbox), 1)
+        email = mail.outbox[0]
+        self.assertIn("Partial refund processed", email.subject)
+        self.assertIn("Refunded now: USD 10.00", email.body)
+        self.assertIn("Refunded so far: USD 10.00 of USD 49.99", email.body)
+        self.assertIn("your downloads stay as they were", email.body)
+        self.assertNotIn("have ended", email.body)
+
+        # Same amount delivered again: nothing new was refunded, so no email.
+        again = self._refund_event("evt_mail_part_2", "pi_mail_part", refunded=False, cents=1000)
+        self.assertEqual(self._post_webhook(again).status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+
+        # A second partial refund adds 5.00: one more email with the new amount only.
+        more = self._refund_event("evt_mail_part_3", "pi_mail_part", refunded=False, cents=1500)
+        self.assertEqual(self._post_webhook(more).status_code, 200)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn("Refunded now: USD 5.00", mail.outbox[1].body)
+        self.assertIn("Refunded so far: USD 15.00 of USD 49.99", mail.outbox[1].body)
+
+    def test_partial_then_full_refund_sends_full_email_with_total(self) -> None:
+        self._mark_paid_with_intent("pi_mail_both")
+        self._post_webhook(self._refund_event("evt_both_1", "pi_mail_both", refunded=False, cents=1000))
+        self._post_webhook(self._refund_event("evt_both_2", "pi_mail_both", refunded=True, cents=4999))
+
+        self.assertEqual(len(mail.outbox), 2)
+        last = mail.outbox[1]
+        self.assertIn("Refund processed", last.subject)
+        self.assertIn("Amount refunded: USD 49.99", last.body)
+
+    def test_refund_without_buyer_email_is_skipped_not_failed(self) -> None:
+        from mail_log.models import OutboundEmailLog
+
+        self._mark_paid_with_intent("pi_mail_noaddr")
+        User.objects.filter(pk=self.user.pk).update(email="")
+        event = self._refund_event("evt_noaddr", "pi_mail_noaddr", refunded=True, cents=4999)
+        self.assertEqual(self._post_webhook(event).status_code, 200)
+
+        self.assertEqual(len(mail.outbox), 0)
+        self.payment.refresh_from_db()
+        self.assertEqual(self.payment.status, Payment.Status.REFUNDED)
+        self.assertTrue(
+            OutboundEmailLog.objects.filter(event_type="refund_notice", status="skipped").exists()
+        )
+
+    def test_refund_email_failure_does_not_undo_the_refund(self) -> None:
+        self._mark_paid_with_intent("pi_mail_fail")
+        event = self._refund_event("evt_mail_fail", "pi_mail_fail", refunded=True, cents=4999)
+        with patch("orders.notifications.EmailMessage.send", side_effect=RuntimeError("smtp down")):
+            response = self._post_webhook(event)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.payment.refresh_from_db()
+        self.order.refresh_from_db()
+        self.assertEqual(self.payment.status, Payment.Status.REFUNDED)
+        self.assertEqual(self.order.order_status, Order.OrderStatus.REFUNDED)
+
 
 @override_settings(STRIPE_SECRET_KEY="sk_test_dummy")
 class ConfirmCheckoutSessionTests(PaymentsTestMixin, APITestCase):

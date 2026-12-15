@@ -1,0 +1,23 @@
+Hi {{ customer_name }},
+
+{% if full %}Your refund has been processed. Order {{ invoice_number }} is now fully refunded.
+
+Amount refunded: {{ total_refunded }}
+{% else %}We have refunded part of your payment for order {{ invoice_number }}.
+
+Refunded now: {{ refund_amount }}
+Refunded so far: {{ total_refunded }} of {{ total_amount }}
+{% endif %}
+The money goes back to the card you paid with. Most banks show it within 5 to 10 business days, and some take a little longer.
+{% if full %}
+Downloads for this order have ended, so the files are no longer available in your account.
+{% elif access_kept %}
+This is a partial refund, so your order and your downloads stay as they were.
+{% endif %}
+View your order:
+{{ order_link }}
+
+If you did not expect this refund or have a question, contact us here and quote the order number above:
+{{ contact_link }}
+
+— 3D Asset Marketplace

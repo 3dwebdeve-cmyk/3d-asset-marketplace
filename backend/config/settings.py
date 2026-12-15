@@ -553,6 +553,7 @@ CELERY_TASK_ROUTES = {
     "accounts.send_password_reset": {"queue": "email"},
     "accounts.send_password_changed": {"queue": "email"},
     "orders.send_payment_receipt": {"queue": "email"},
+    "orders.send_refund_notice": {"queue": "email"},
     "contact.send_submission": {"queue": "email"},
     "contact.send_acknowledgement": {"queue": "email"},
 }
