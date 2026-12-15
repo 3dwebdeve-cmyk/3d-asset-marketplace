@@ -1339,6 +1339,15 @@
   text-align: right;
 }
 
+/* Several values in one row (texture types): one per line, right aligned like the other values. */
+.product-hub-detail .product-detail-specs__list {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 /* Purchase card — mock split: price left, actions right */
 .product-hub-detail__purchase {
   display: flex;

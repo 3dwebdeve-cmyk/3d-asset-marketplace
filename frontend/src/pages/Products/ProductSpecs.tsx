@@ -96,7 +96,13 @@ export function ProductSpecs({ product }: ProductSpecsProps) {
               </span>
               {row.label}
             </dt>
-            <dd>{row.value}</dd>
+            <dd>
+              {row.list ? (
+                <ul className="product-detail-specs__list">
+                  {row.list.map((item) => <li key={item}>{item}</li>)}
+                </ul>
+              ) : row.value}
+            </dd>
           </div>
         ))}
       </dl>

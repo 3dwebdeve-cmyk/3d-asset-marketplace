@@ -19,9 +19,16 @@ function isCount(count: unknown): count is number {
  * Use the same verified facts in the browser and the first HTML response. A row is shown only
  * when the model has that detail: never a "No" or an empty value.
  */
-export function productSpecifications(product: PublicProductDetail): { label: string; value: string }[] {
+export interface SpecificationRow {
+  label: string
+  value: string
+  /** Set when the value is several items; the page shows them as a list. */
+  list?: string[]
+}
+
+export function productSpecifications(product: PublicProductDetail): SpecificationRow[] {
   const formats = productFormats(product)
-  const rows = [{ label: 'Category', value: product.category.name }]
+  const rows: SpecificationRow[] = [{ label: 'Category', value: product.category.name }]
   const type = modelTypeLabel(product.model_type)
   if (type) rows.push({ label: 'Type', value: type })
   if (product.software_used?.trim()) rows.push({ label: 'Software', value: product.software_used })
@@ -34,14 +41,18 @@ export function productSpecifications(product: PublicProductDetail): { label: st
     if (isCount(count)) rows.push({ label, value: count.toLocaleString('en-US') })
   }
   const textureType = product.texture_type?.trim()
-  if (textureType) rows.push({ label: 'Texture type', value: textureType })
+  if (textureType) {
+    // "VRay Shader 2025, V-Ray 7Hotfix 1": two or more are shown as a list, one per line.
+    const items = textureType.split(',').map((item) => item.trim()).filter(Boolean)
+    rows.push(items.length > 1 ? { label: 'Texture type', value: textureType, list: items } : { label: 'Texture type', value: textureType })
+  }
   // The texture type already says PBR when it is: the row would repeat it.
   else if (product.pbr_ready) rows.push({ label: 'PBR materials', value: 'Yes' })
   if (product.texture_map_types?.length) rows.push({ label: 'Texture maps', value: product.texture_map_types.join(', ') })
   if (product.license_type) {
     rows.push({ label: 'License', value: product.license_type.charAt(0).toUpperCase() + product.license_type.slice(1) })
   }
+  // The Model ID is for the team, not the buyer: it is not shown.
   rows.push({ label: 'Viewer', value: product.preview_model ? 'Browser 3D' : 'Image preview' })
-  if (product.sku?.trim()) rows.push({ label: 'Model ID', value: product.sku })
   return rows
 }
