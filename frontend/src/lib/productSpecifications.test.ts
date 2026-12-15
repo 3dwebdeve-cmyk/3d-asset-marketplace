@@ -47,6 +47,14 @@ describe('verified model specifications', () => {
     expect(rows).not.toContainEqual(expect.objectContaining({ label: 'PBR materials' }))
   })
 
+  it('lists two or more texture types one per line, and never shows the Model ID', () => {
+    const rows = productSpecifications({ ...product, sku: 'HOU-000054', texture_type: 'VRay Shader 2025, V-Ray 7Hotfix 1' })
+    expect(rows).toContainEqual({
+      label: 'Texture type', value: 'VRay Shader 2025, V-Ray 7Hotfix 1', list: ['VRay Shader 2025', 'V-Ray 7Hotfix 1'],
+    })
+    expect(rows).not.toContainEqual(expect.objectContaining({ label: 'Model ID' }))
+  })
+
   it('leaves out a type it does not know and empty details', () => {
     const rows = productSpecifications({ ...product, model_type: '', texture_type: '  ', texture_map_types: [], material_count: null })
     for (const label of ['Type', 'Texture type', 'Texture maps', 'Materials']) {

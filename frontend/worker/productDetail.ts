@@ -189,8 +189,12 @@ function reviewsHtml(product: PublicProductDetail): string {
 }
 
 function specsHtml(product: PublicProductDetail): string {
-  const rows = productSpecifications(product).map((row) =>
-    `<div class="product-detail-specs__row"><dt>${escapeHtml(row.label)}</dt><dd>${escapeHtml(row.value)}</dd></div>`)
+  const rows = productSpecifications(product).map((row) => {
+    const value = row.list
+      ? `<ul class="product-detail-specs__list">${row.list.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
+      : escapeHtml(row.value)
+    return `<div class="product-detail-specs__row"><dt>${escapeHtml(row.label)}</dt><dd>${value}</dd></div>`
+  })
   return '<section class="product-detail-specs" aria-labelledby="product-specs-heading">' +
     '<h2 id="product-specs-heading" class="product-detail-specs__heading">Model specifications</h2>' +
     `<dl class="product-detail-specs__table">${rows.join('')}</dl></section>`
