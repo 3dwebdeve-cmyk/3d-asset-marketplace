@@ -100,8 +100,10 @@ describe('product page in the first HTML response', () => {
       [row.querySelector('dt')!.textContent, row.querySelector('dd')!.textContent]))
     expect(specs).toMatchObject({
       Category: 'Lights', Software: '3ds max', Formats: 'FBX, MAX',
-      License: 'Standard', Viewer: 'Image preview', 'Model ID': 'LIG-000024',
+      License: 'Standard', Viewer: 'Image preview',
     })
+    // The Model ID is for the team: the buyer does not see it.
+    expect(specs).not.toHaveProperty('Model ID')
     // A "No" is never shown: the model has no PBR materials, so there is no PBR row.
     expect(specs).not.toHaveProperty('PBR materials')
     // The page is drawn in the app's own markup (worker/productDetail.ts).
