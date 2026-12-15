@@ -43,6 +43,7 @@ docker compose exec web python manage.py check_stripe_config --require-test-mode
 - A paid session that fails validation (amount, currency, customer or order mismatch)
   is **not** acknowledged: the webhook returns an error so Stripe retries, and Sentry
   reports it (tag `area: payments_webhook`). Fix the cause, or reconcile the order by hand.
+- The buyer gets a refund email from the site (`orders/templates/orders/emails/refund_notice.txt`) for a full refund and for each new partial refund. A repeated event sends nothing, and an email failure never undoes the refund; it shows in the admin mail log as `refund_notice`.
 - Paid and refunded order states come only from Stripe events. The admin API and the
   Django admin cannot set them.
 - Reconcile one order against Stripe (test keys only):

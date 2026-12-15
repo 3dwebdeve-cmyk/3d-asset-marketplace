@@ -11,7 +11,7 @@ from cart.services import CartService
 from config.currency import from_minor_units
 from orders.entitlements import order_allows_download
 from orders.models import Order, OrderItem
-from orders.notifications import enqueue_payment_receipt
+from orders.notifications import enqueue_payment_receipt, enqueue_refund_notice
 from orders.services import OrderError, OrderService
 from payments.models import CheckoutAttempt, Payment, StripeWebhookEvent
 from payments.payment_common import (
@@ -339,6 +339,9 @@ class WebhookService:
             return
 
         # Partial refunds retain access; record the cumulative amount for audit.
+        # The email goes out only when this event adds money that was not recorded
+        # yet, so a repeated or out-of-order delivery never sends a second one.
+        already_refunded = payment.refunded_amount
         raw_refunded = session_value(charge, "amount_refunded")
         if raw_refunded is not None:
             amount = from_minor_units(raw_refunded, payment.currency)
@@ -346,7 +349,16 @@ class WebhookService:
                 raise ValueError("Refund amount is outside the payment amount.")
             payment.refunded_amount = max(payment.refunded_amount, amount)
             payment.save(update_fields=["refunded_amount", "updated_at"])
+        newly_refunded = payment.refunded_amount - already_refunded
         if not bool(session_value(charge, "refunded")):
+            if newly_refunded > 0:
+                enqueue_refund_notice(
+                    payment.order,
+                    newly_refunded,
+                    payment.refunded_amount,
+                    full=False,
+                    access_kept=payment.status == Payment.Status.SUCCEEDED,
+                )
             return
 
         if payment.status not in {Payment.Status.SUCCEEDED, Payment.Status.DISPUTED}:
@@ -371,6 +383,15 @@ class WebhookService:
                 payment.order_id,
             )
             raise
+
+        total_refunded = payment.refunded_amount or payment.amount
+        enqueue_refund_notice(
+            payment.order,
+            newly_refunded or total_refunded,
+            total_refunded,
+            full=True,
+            access_kept=False,
+        )
 
     @classmethod
     def _handle_dispute(cls, dispute):
