@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { SizedImage } from '../../components/SizedImage'
 import { WishlistToggle } from '../../components/wishlist/WishlistToggle'
 import { modelTypeCardLabel } from '../../lib/modelDetails'
+import { CARD_SIZES, CARD_WIDTHS } from '../../lib/pictureCopies'
 import { discountPercent } from '../../lib/pricing'
 import { productCardImageAlt, productCardPrice } from '../../lib/productPage'
 import { isFreeProduct } from '../../types/product'
@@ -10,13 +12,15 @@ import type { PublicProduct } from '../../types/product'
 
 interface ProductCardProps {
   product: PublicProduct
+  /** On screen as the page opens: not loaded lazily. 'first' is also fetched ahead of the rest. */
+  priority?: 'first' | 'eager'
 }
 
 function formatCardPrice(amount: number): string {
   return `$ ${amount.toFixed(2)}`
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, priority }: ProductCardProps) {
   const [imgError, setImgError] = useState(false)
 
   const isFree = isFreeProduct(product)
@@ -38,14 +42,17 @@ export function ProductCard({ product }: ProductCardProps) {
       <div className="product-card__media">
         <Link to={detailPath} className="product-card__media-link" tabIndex={-1} aria-label={`View ${product.name} 3D model`}>
           {product.thumbnail && !imgError ? (
-            <img
+            <SizedImage
               src={product.thumbnail}
+              widths={CARD_WIDTHS}
+              sizes={CARD_SIZES}
               alt={productCardImageAlt(product.name)}
               width={640}
               height={400}
               className="product-card__image"
               onError={() => setImgError(true)}
-              loading="lazy"
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority === 'first' ? 'high' : undefined}
               decoding="async"
             />
           ) : (

@@ -19,6 +19,7 @@ import { activateOnKey } from '../../lib/keyboard'
 import { trackCategoryClick } from '../../lib/trackCategoryClick'
 import { ALL_MODELS_SEO, buildCategoryTitle, categoryPath, getCategorySeo } from '../../lib/categorySeo'
 import { buildBreadcrumbJsonLd, buildItemListJsonLd, buildPageTitle } from '../../lib/seo'
+import { EAGER_CARDS } from '../../lib/pictureCopies'
 import { MODEL_PAGE_SIZE, catalogPagePath, hasCatalogFilters, readCatalogPage } from '../../lib/modelCatalogSeo'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import { NotFoundPage } from '../NotFound/NotFoundPage'
@@ -542,8 +543,12 @@ export function ModelsBrowsePage() {
           ) : (
             <>
               <div className="plugins-grid">
-                {products.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                {products.map((product, index) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    priority={index === 0 ? 'first' : index < EAGER_CARDS ? 'eager' : undefined}
+                  />
                 ))}
               </div>
 

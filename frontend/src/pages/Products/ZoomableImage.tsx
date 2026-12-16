@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { SizedImage } from '../../components/SizedImage'
+import { LIGHTBOX_WIDTH } from '../../lib/pictureCopies'
+
 type Point = { x: number; y: number }
 type View = Point & { scale: number }
 const initialView: View = { x: 0, y: 0, scale: 1 }
@@ -10,6 +13,8 @@ export function ZoomableImage({ src, alt }: { src: string; alt: string }) {
   const viewRef = useRef(initialView)
   const [view, setView] = useState(initialView)
   const [aspectRatio, setAspectRatio] = useState(1)
+  // Zoomed in once: show the stored picture, with all its detail, from then on.
+  const [fullDetail, setFullDetail] = useState(false)
   const pointers = useRef(new Map<number, Point>())
   const tap = useRef<{ time: number; point: Point } | null>(null)
   const press = useRef<Point | null>(null)
@@ -26,6 +31,7 @@ export function ZoomableImage({ src, alt }: { src: string; alt: string }) {
     }
     viewRef.current = bounded
     setView(bounded)
+    if (scale > 1) setFullDetail(true)
   }
 
   function zoom(scale: number, point: Point) {
@@ -106,9 +112,12 @@ export function ZoomableImage({ src, alt }: { src: string; alt: string }) {
       onPointerCancel={(event) => { pointers.current.delete(event.pointerId); press.current = null; tap.current = null }}
       onLostPointerCapture={(event) => pointers.current.delete(event.pointerId)}
     >
-      <img
+      {/* One element throughout, so the copy stays on screen while the stored picture loads. */}
+      <SizedImage
         ref={imageRef}
         src={src}
+        widths={[LIGHTBOX_WIDTH]}
+        original={fullDetail}
         alt={alt}
         onLoad={({ currentTarget }) => setAspectRatio(currentTarget.naturalWidth / currentTarget.naturalHeight)}
         draggable={false}

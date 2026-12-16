@@ -9,6 +9,7 @@
  */
 import { modelTypeCardLabel } from '../src/lib/modelDetails'
 import { OFFER_SERVICES, railDisplayItems, type OfferIconName } from '../src/lib/homeContent'
+import { CARD_SIZES, CARD_WIDTHS, pictureCopy, pictureSrcSet } from '../src/lib/pictureCopies'
 import { discountPercent } from '../src/lib/pricing'
 import { productCardImageAlt, productCardPrice } from '../src/lib/productPage'
 import type { PublicPlugin } from '../src/types/plugin'
@@ -51,15 +52,23 @@ export function safeImageSrc(src: string | null | undefined): string | undefined
   return src && publicImageUrl(src, 'https://assethive3d.com') ? src : undefined
 }
 
-function thumbnailHtml(value: string | null | undefined, alt: string, placeholder: string): string {
+/** ProductCard.tsx's `priority`. */
+export type CardPriority = 'first' | 'eager' | undefined
+
+function thumbnailHtml(value: string | null | undefined, alt: string, placeholder: string, priority?: CardPriority): string {
   const src = safeImageSrc(value)
-  return src
-    ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" width="640" height="400" class="product-card__image" loading="lazy" decoding="async" />`
-    : placeholder
+  if (!src) return placeholder
+  const srcset = pictureSrcSet(src, CARD_WIDTHS)
+  // The same copies as the app asks for (lib/pictureCopies), so one download serves both.
+  const address = srcset
+    ? `sizes="${CARD_SIZES}" srcset="${escapeHtml(srcset)}" src="${escapeHtml(pictureCopy(src, CARD_WIDTHS[CARD_WIDTHS.length - 1]))}"`
+    : `src="${escapeHtml(src)}"`
+  const loading = `loading="${priority ? 'eager' : 'lazy'}"${priority === 'first' ? ' fetchpriority="high"' : ''}`
+  return `<img ${address} alt="${escapeHtml(alt)}" width="640" height="400" class="product-card__image" ${loading} decoding="async" />`
 }
 
 /** ProductCard.tsx for a model, as a signed-out visitor sees it. */
-export function productCardHtml(product: PublicProduct, copy: boolean): string {
+export function productCardHtml(product: PublicProduct, copy: boolean, priority?: CardPriority): string {
   const free = isFreeProduct(product)
   const onSale = !free && Boolean(product.discount_price && Number(product.discount_price) < Number(product.price))
   const salePercent = onSale && product.discount_price ? discountPercent(product.price, product.discount_price) : null
@@ -71,7 +80,7 @@ export function productCardHtml(product: PublicProduct, copy: boolean): string {
     : onSale ? price(productCardPrice(product)) + price(money(Number(product.price)), true) : price(productCardPrice(product))
   return '<article class="product-card product-card--marketplace"><div class="product-card__media">' +
     `<a class="product-card__media-link" tabindex="-1" aria-label="View ${name} 3D model" href="${path}">` +
-    `${thumbnailHtml(product.thumbnail, productCardImageAlt(product.name), MODEL_PLACEHOLDER)}</a>` +
+    `${thumbnailHtml(product.thumbnail, productCardImageAlt(product.name), MODEL_PLACEHOLDER, priority)}</a>` +
     `<a class="product-card__wishlist product-card__wishlist--guest product-detail-stage__overlay-btn" href="/login"${focusable(copy)} aria-label="Sign in to add ${name} to wishlist">${HEART}</a>` +
     (typeLabel ? `<span class="product-card__badge-type" title="Model type: ${escapeHtml(typeLabel)}">${escapeHtml(typeLabel)}</span>` : '') +
     (product.has_360 ? '<span class="product-card__badge-360" title="This model has a 360° view">360°</span>' : '') +
