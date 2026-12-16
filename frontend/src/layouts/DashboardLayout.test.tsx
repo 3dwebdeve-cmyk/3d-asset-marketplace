@@ -28,7 +28,7 @@ function renderLayout(initialPath = '/dashboard') {
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<div>Home content</div>} />
             <Route path="/dashboard/wishlist" element={<div>Wishlist content</div>} />
-            <Route path="/contact" element={<div>Contact form</div>} />
+            <Route path="/custom-projects" element={<div>Custom projects page</div>} />
             <Route path="/" element={<div>Home</div>} />
             <Route path="/home" element={<div>Marketplace home</div>} />
           </Route>
@@ -44,13 +44,13 @@ beforeEach(() => {
 })
 
 describe('DashboardLayout', () => {
-  it('renders contact CTA and sidebar nav without My Projects', () => {
+  it('renders the custom project link and sidebar nav without My Projects', () => {
     renderLayout()
 
     expect(screen.queryByRole('link', { name: /3d hub/i })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /request a custom project/i })).toHaveAttribute(
       'href',
-      '/contact?enquiryType=Custom%203D%20Modeling',
+      '/custom-projects',
     )
     expect(screen.getByRole('link', { name: /^dashboard$/i })).toHaveAttribute(
       'href',
@@ -74,12 +74,12 @@ describe('DashboardLayout', () => {
     expect(screen.getByText('Home content')).toBeInTheDocument()
   })
 
-  it('navigates to contact enquiry from the sidebar CTA', async () => {
+  it('opens Custom Projects from the sidebar CTA', async () => {
     const user = userEvent.setup()
     renderLayout()
 
     await user.click(screen.getByRole('link', { name: /request a custom project/i }))
-    expect(await screen.findByText('Contact form')).toBeInTheDocument()
+    expect(await screen.findByText('Custom projects page')).toBeInTheDocument()
   })
 
   it('signs out and clears the session', async () => {

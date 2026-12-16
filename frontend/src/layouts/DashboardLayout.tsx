@@ -96,7 +96,7 @@ export function DashboardLayout() {
       >
         <Link
           className="dashboard-sidebar__cta"
-          to="/contact?enquiryType=Custom%203D%20Modeling"
+          to="/custom-projects"
           onClick={() => setIsMobileNavOpen(false)}
         >
           <span className="dashboard-sidebar__cta-icon" aria-hidden="true">

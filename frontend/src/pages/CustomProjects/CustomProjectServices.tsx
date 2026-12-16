@@ -48,7 +48,6 @@ export function CustomProjectServices({ onFormOpenChange }: { onFormOpenChange?:
     onFormOpenChange?.(form !== null)
   }
   const [selected, setSelected] = useState<string[]>([])
-  const nextPath = `/contact?${new URLSearchParams({ enquiryType: 'Custom 3D Modeling', services: selected.join(', ') })}`
 
   const selectedForm = selected.map((title) => ENQUIRY_FORMS[title]).find(Boolean)
 
@@ -90,7 +89,7 @@ export function CustomProjectServices({ onFormOpenChange }: { onFormOpenChange?:
         <div className="project-services__help-copy"><strong>Not sure which service fits your needs?</strong><p>Talk to our experts and we’ll help you choose the right solution for your project.</p></div>
         <div className="project-services__actions">
           <Link className="project-services__expert" to="/contact"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 13v-2a7 7 0 0 1 14 0v2M5 12H4v7h4v-7zM19 12h1v7h-4v-7z" /></svg> Talk to an Expert</Link>
-          {selectedForm ? <button type="button" className="project-services__next" onClick={() => setOpenForm(selectedForm)}>Next Step <span aria-hidden="true">?</span></button> : selected.length ? <Link className="project-services__next" to={nextPath}>Next Step <span aria-hidden="true">→</span></Link> : <button className="project-services__next" disabled>Next Step <span aria-hidden="true">→</span></button>}
+          {selectedForm ? <button type="button" className="project-services__next" onClick={() => setOpenForm(selectedForm)}>Next Step <span aria-hidden="true">?</span></button>  : <button className="project-services__next" disabled>Next Step <span aria-hidden="true">→</span></button>}
         </div>
       </div>
       {!selected.length && <p className="project-services__hint" role="status">Select at least one service to continue.</p>}

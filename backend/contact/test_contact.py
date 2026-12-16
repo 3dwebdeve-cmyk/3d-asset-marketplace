@@ -249,6 +249,20 @@ class ContactSubmissionAPITests(APITestCase):
         self.assertTrue(second.startswith("Contact form: Custom project enquiry | Alex Creator | #"))
         self.assertNotEqual(first, second)
 
+    def test_contact_page_message_is_not_announced_as_a_project(self) -> None:
+        message = "Topic: Complaint\nOrder number: INV-2026-7\n\nThe file will not open.\n\nBudget: none"
+        self.client.post(self.url, {**self.valid_payload, "message": message}, format="json")
+
+        email = mail.outbox[0]
+        html = email.alternatives[0][0]
+        self.assertIn("New contact message", html)
+        self.assertNotIn("project enquiry", html)
+        for label in ("Topic", "Order number", "Message"):
+            self.assertIn(f">{label}</th>", html)
+        # What the visitor typed stays in one piece, even a line that looks like a brief field.
+        self.assertNotIn(">Budget</th>", html)
+        self.assertIn(message, email.body)
+
     @patch("config.mail.EmailMultiAlternatives.send", side_effect=RuntimeError("smtp down"))
     def test_email_failure_still_returns_200(self, _mock_send) -> None:
         response = self.client.post(self.url, self.valid_payload, format="json")
