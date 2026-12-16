@@ -144,6 +144,11 @@ describe('product page in the first HTML response', () => {
       ['render_01.jpg', 'render_02.jpg', 'render_01.jpg'].map((file) => pictureCopy(`${media}/${file}`, THUMBNAIL_WIDTH)),
     )
     expect(thumbs.every((image) => image.getAttribute('loading') === 'lazy')).toBe(true)
+    // Search audits read every picture's alt text and size.
+    for (const image of [stage, ...thumbs]) {
+      expect(image.getAttribute('alt')).toBeTruthy()
+      expect(image.hasAttribute('width') && image.hasAttribute('height')).toBe(true)
+    }
     expect(main.querySelector('.product-detail-gallery')?.getAttribute('style')).toBe('--stage-ratio: 1.9056')
 
     // Similar models are real links, without the product itself.

@@ -9,7 +9,7 @@ export function CustomProjectsLandingPage() {
   return <main className="custom-studio">
     <div>
       <section className="hero" aria-labelledby="hero-title">
-        <SiteHeroImage src={CUSTOM_PROJECTS_HERO_IMAGE_SRC} width={4224} height={992} />
+        <SiteHeroImage alt="Custom 3D projects banner" src={CUSTOM_PROJECTS_HERO_IMAGE_SRC} width={4224} height={992} />
         <div className="hero-content">
           <h1 id="hero-title">
             <span style={{ whiteSpace: 'nowrap' }}>Can&rsquo;t find the model?</span>

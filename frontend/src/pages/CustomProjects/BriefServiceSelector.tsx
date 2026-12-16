@@ -43,7 +43,7 @@ export function BriefServiceSelector({ compact = false }: { compact?: boolean })
       <div className="brief-selector-grid">
         {services.map(([title, description, ai, image]) => <label className="brief-selector-card" key={title}>
           <input type="checkbox" checked={selected.includes(title)} onChange={() => setSelected(current => current.includes(title) ? current.filter(value => value !== title) : [...current, title])} />
-          <img src={`/images/brief-services/${image}${compact ? '-illustrated.png' : '.webp'}`} alt="" loading="lazy" width={compact ? 260 : 180} height={compact ? 260 : 130} />
+          <img src={`/images/brief-services/${image}${compact ? '-illustrated.png' : '.webp'}`} alt={title} aria-hidden="true" loading="lazy" width={compact ? 260 : 180} height={compact ? 260 : 130} />
           <span className="brief-selector-title">{title}</span><span className="brief-selector-description">{description}{ai && <> / <span className="brief-selector-ai">{ai}</span></>}</span>
         </label>)}
       </div>

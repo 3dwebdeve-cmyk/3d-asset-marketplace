@@ -25,7 +25,7 @@ export function homeServicesHtml(noPlugins = false): string {
     `<p class="browse-service-card__text">${escapeHtml(service.description)}</p>` +
     `<a class="browse-service-card__btn" href="${escapeHtml(service.path)}">${escapeHtml(noPlugins && service.path === '/plugins' ? 'Coming Soon' : service.buttonText)}</a></div>` +
     '<div class="browse-service-card__art" aria-hidden="true">' +
-    `<img src="${escapeHtml(service.iconSrc)}" alt="" width="${service.iconWidth}" height="${service.iconHeight}" class="browse-service-card__icon-img" loading="lazy" decoding="async" /></div>` +
+    `<img src="${escapeHtml(service.iconSrc)}" alt="${escapeHtml(service.title)}" width="${service.iconWidth}" height="${service.iconHeight}" class="browse-service-card__icon-img" loading="lazy" decoding="async" /></div>` +
     '</article>').join('')
   return '<section class="browse-service-cards" aria-labelledby="marketplace-services-heading">' +
     '<h2 id="marketplace-services-heading" class="visually-hidden">Explore the AssetHive3D marketplace</h2>' +

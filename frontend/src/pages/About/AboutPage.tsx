@@ -193,7 +193,7 @@ export function AboutPage() {
   return (
     <main className="about-page">
       <section className="about-hero site-hero-banner" aria-labelledby="about-title">
-        <SiteHeroImage src={ABOUT_HERO_IMAGE_SRC} width={2804} height={561} />
+        <SiteHeroImage alt="About AssetHive3D banner" src={ABOUT_HERO_IMAGE_SRC} width={2804} height={561} />
         <div className="about-hero__content">
           <div className="about-hero__copy">
             <h1 id="about-title">3D models, plugins and custom 3D design in one place</h1>
@@ -288,7 +288,10 @@ export function AboutPage() {
                 <div className="about-offer-card__media">
                   <img
                     src={card.image}
-                    alt=""
+                    alt={card.title}
+                    aria-hidden="true"
+                    width={1024}
+                    height={571}
                     style={{ objectPosition: card.imagePosition }}
                     loading="lazy"
                   />
@@ -317,7 +320,8 @@ export function AboutPage() {
           <div className="about-trust__visual">
             <img
               src="/images/about/about-trust-visual.webp"
-              alt=""
+              alt="A clear and reliable process"
+              aria-hidden="true"
               width={1600}
               height={1200}
             />
