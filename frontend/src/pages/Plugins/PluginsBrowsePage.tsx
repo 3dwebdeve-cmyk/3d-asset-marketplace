@@ -458,10 +458,11 @@ export function PluginsBrowsePage() {
             />
           ) : plugins.length === 0 ? (
             <div className="plugins-browse-state">
-              <h3>No Plugins Found</h3>
+              <h3>{catalogEmpty ? 'Plugins are coming soon' : 'No Plugins Found'}</h3>
               <p>
-                Try adjusting your search query, clearing filters, or choosing a different
-                category.
+                {catalogEmpty
+                  ? 'We are preparing Blender and Unreal plugins. Browse our 3D models in the meantime.'
+                  : 'Try adjusting your search query, clearing filters, or choosing a different category.'}
               </p>
               {isFiltered ? (
                 <Button variant="secondary" onClick={handleResetFilters}>

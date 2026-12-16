@@ -2,6 +2,8 @@ import type { PublicProductDetail } from '../types/product'
 import { modelTypeLabel } from './modelDetails'
 
 const ARCHIVE_FORMATS = ['ZIP', 'RAR', '7Z']
+/** The upload sheet's "Texture Type" often names the renderer the materials are made for. */
+const RENDERER_NAMES = /v-?ray|corona|arnold|redshift|octane|cycles|eevee/i
 
 /** The model formats a buyer gets, upper case (FBX, MAX); archives say nothing and are left out. */
 export function productFormats(product: Pick<PublicProductDetail, 'formats' | 'files'>): string[] {
@@ -44,11 +46,14 @@ export function productSpecifications(product: PublicProductDetail): Specificati
   if (textureType) {
     // "VRay Shader 2025, V-Ray 7Hotfix 1": two or more are shown as a list, one per line.
     const items = textureType.split(',').map((item) => item.trim()).filter(Boolean)
-    rows.push(items.length > 1 ? { label: 'Texture type', value: textureType, list: items } : { label: 'Texture type', value: textureType })
+    const label = RENDERER_NAMES.test(textureType) ? 'Renderer' : 'Texture type'
+    rows.push(items.length > 1 ? { label, value: textureType, list: items } : { label, value: textureType })
   }
   // The texture type already says PBR when it is: the row would repeat it.
   else if (product.pbr_ready) rows.push({ label: 'PBR materials', value: 'Yes' })
   if (product.texture_map_types?.length) rows.push({ label: 'Texture maps', value: product.texture_map_types.join(', ') })
+  const textureFormats = [...new Set((product.packages ?? []).flatMap((item) => item.contents?.texture_formats ?? []))]
+  if (textureFormats.length) rows.push({ label: 'Texture formats', value: textureFormats.join(', ') })
   if (product.license_type) {
     rows.push({ label: 'License', value: product.license_type.charAt(0).toUpperCase() + product.license_type.slice(1) })
   }

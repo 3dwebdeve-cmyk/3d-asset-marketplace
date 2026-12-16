@@ -18,12 +18,12 @@ export interface HomeCategory {
   image?: string | null
 }
 
-export function homeServicesHtml(): string {
+export function homeServicesHtml(noPlugins = false): string {
   const cards = BROWSE_SERVICES.map((service) =>
     '<article class="browse-service-card"><div class="browse-service-card__copy">' +
     `<h2 class="browse-service-card__title">${escapeHtml(service.title)}</h2>` +
     `<p class="browse-service-card__text">${escapeHtml(service.description)}</p>` +
-    `<a class="browse-service-card__btn" href="${escapeHtml(service.path)}">${escapeHtml(service.buttonText)}</a></div>` +
+    `<a class="browse-service-card__btn" href="${escapeHtml(service.path)}">${escapeHtml(noPlugins && service.path === '/plugins' ? 'Coming Soon' : service.buttonText)}</a></div>` +
     '<div class="browse-service-card__art" aria-hidden="true">' +
     `<img src="${escapeHtml(service.iconSrc)}" alt="" width="${service.iconWidth}" height="${service.iconHeight}" class="browse-service-card__icon-img" loading="lazy" decoding="async" /></div>` +
     '</article>').join('')

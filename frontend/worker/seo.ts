@@ -272,7 +272,7 @@ function renderPageSummary(html: string, seo: PageSeo, path: string, origin: str
   // The home page opens with the app's own top sections, in the app's page wrapper, so the home
   // page's stylesheets (linked below) draw them exactly as the app does.
   const homeTop = home
-    ? `<div class="products-browse-page products-browse-page--hub">${homeHeroHtml()}${homeServicesHtml()}${homeCategoriesHtml(seo.homeCategories ?? [])}` +
+    ? `<div class="products-browse-page products-browse-page--hub">${homeHeroHtml()}${homeServicesHtml(seo.homePlugins?.length === 0)}${homeCategoriesHtml(seo.homeCategories ?? [])}` +
       `${homeModelsRailHtml(seo.models ?? [])}${homePluginsRailHtml(seo.homePlugins ?? [])}${homeOffersHtml()}</div>`
     : ''
   // The app's own page sits in .app-shell, at least a screen tall; so does this copy

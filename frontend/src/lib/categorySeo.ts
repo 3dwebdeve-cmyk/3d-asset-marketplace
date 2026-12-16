@@ -13,7 +13,7 @@ export interface CategorySeoCopy {
   indexable: boolean
 }
 
-const BUY_LINE = 'Preview in 3D, secure checkout and instant download after purchase.'
+const BUY_LINE = 'Secure checkout and instant download after purchase.'
 
 interface Entry {
   title: string
@@ -37,7 +37,7 @@ const FURNITURE_AND_INTERIOR: Record<string, Entry> = {
     description: 'Interior 3D models for rooms, décor and visualization scenes. ' + BUY_LINE,
     intro:
       'Build believable interiors faster with 3D models made for visualization and design work. ' +
-      'Filter by software and format, compare license types, and turn each model around in your browser before you decide.',
+      'Filter by software and format, compare license types, and check each model\'s renders before you decide.',
   },
   household: {
     title: 'Household 3D Models – Home Décor & Everyday Objects',
@@ -53,7 +53,7 @@ const FURNITURE_AND_INTERIOR: Record<string, Entry> = {
     description: 'Lighting 3D models: lamps, pendants and fixtures for interior visualization. ' + BUY_LINE,
     intro:
       'Lamps, pendants and fixtures for interior visualization and design scenes. ' +
-      'Check each model in 3D, see its polygon count and file formats, and download it as soon as your order is paid.',
+      'See the renders and file formats of each model, and download it as soon as your order is paid.',
   },
   'plants-vegetation': {
     title: 'Plant 3D Models – Indoor Plants & Vegetation',
@@ -61,14 +61,14 @@ const FURNITURE_AND_INTERIOR: Record<string, Entry> = {
     description: 'Plant and vegetation 3D models for interiors, exteriors and visualization scenes. ' + BUY_LINE,
     intro:
       'Indoor plants and vegetation to bring interior and exterior scenes to life. ' +
-      'Preview each plant in 3D, compare formats and licenses, and download straight after checkout.',
+      'Compare renders, formats and licenses, and download straight after checkout.',
   },
   'lifestyle-visualisation': {
     title: 'Lifestyle Visualization 3D Models',
     description: 'Lifestyle and visualization 3D models for styled interior scenes and marketing renders. ' + BUY_LINE,
     intro:
       'Models for styled, lived-in scenes and marketing renders. ' +
-      'Preview each one in 3D and check its formats and license on the product page.',
+      'Check the renders, formats and license on each product page.',
   },
 }
 FURNITURE_AND_INTERIOR['lifestyle-visualization'] = FURNITURE_AND_INTERIOR['lifestyle-visualisation']
@@ -88,7 +88,7 @@ const OTHER_CATEGORIES: Record<string, Entry> = {
     description: 'Architectural 3D models for visualization and design presentations. ' + BUY_LINE,
     intro:
       'Architectural 3D models for visualization and design presentations. ' +
-      'Filter by software and format, and preview each model in 3D first.',
+      'Filter by software and format, and check the renders first.',
   },
   'interactive-webar': {
     title: 'Interactive & WebAR 3D Models',
@@ -174,7 +174,7 @@ export function getCategorySeo(slug: string, name: string, description = ''): Ca
     title: `${name} 3D Models`,
     h1: `${name} 3D Models`,
     description: written ? truncateText(written, 160) : `Browse ${name} 3D models. ${BUY_LINE}`,
-    intro: written || `Browse ${name} 3D models, filter by software and format, and preview each one in 3D before you buy.`,
+    intro: written || `Browse ${name} 3D models, filter by software and format, and check the renders before you buy.`,
     indexable,
   }
 }
@@ -191,5 +191,5 @@ export const ALL_MODELS_SEO = {
   intro:
     'Browse production-ready 3D models by category, software and format. ' +
     'Start with furniture and interior pieces, or explore household objects, lighting, plants and product models. ' +
-    'Compare polygon counts to find low poly assets that suit your scene and check each model in the 3D viewer.',
+    'Compare polygon counts to find low poly assets that suit your scene and check the renders before you buy.',
 } as const

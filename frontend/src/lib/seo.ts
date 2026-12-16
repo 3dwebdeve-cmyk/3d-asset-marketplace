@@ -12,11 +12,11 @@ export const LOGO_PATH = '/images/AssetHive%203D.svg'
 
 export const HOME_TITLE = `${SITE_NAME} | Buy, Sell & Download 3D Models and Blender Plugins`
 export const HOME_DESCRIPTION =
-  'Discover high-quality 3D models for visualization, architecture, interiors, and game development. ' +
-  'Download free & premium production-ready 3D assets, PBR textures, and workflow plugins.'
+  'Furniture and interior 3D models for visualization, architecture and games, ' +
+  'plus Blender and Unreal plugins. Secure checkout and instant download.'
 
 const TITLE_LIMIT = 60
-const DESCRIPTION_LIMIT = 160
+const DESCRIPTION_LIMIT = 155
 
 /**
  * The public address of the site, without a trailing slash. Set VITE_SITE_URL at build time
@@ -92,9 +92,9 @@ export interface ProductDescriptionInput {
 }
 
 /**
- * Meta description for a product, 160 characters at most and cut at a word, never with "…":
+ * Meta description for a product, 155 characters at most, made of whole sentences:
  * "{Name} 3D model for {Software}. Formats: {Formats}. PBR materials, N polygons. Standard
- * license, from $X." followed by as much of the written description as fits. Every part comes
+ * license, from $X." followed by the written sentences that fit. Every part comes
  * from the product's own data; a fact it lacks is left out, never guessed.
  */
 export function buildProductDescription(input: ProductDescriptionInput): string {
@@ -118,12 +118,17 @@ export function buildProductDescription(input: ProductDescriptionInput): string 
     price,
   ].filter(Boolean).join(' ')
   const written = plainText(input.short_description || input.description || '')
-  if (written) {
-    return truncateText(`${facts} ${written}`, DESCRIPTION_LIMIT)
+  // Only whole sentences of the written text are added, so the snippet never stops mid-sentence.
+  let text = facts
+  for (const sentence of written ? written.split(/(?<=[.!?])\s+/) : []) {
+    const next = `${text} ${sentence}`
+    if (next.length > DESCRIPTION_LIMIT) break
+    text = next
   }
-  // Nothing written by hand: close with what every purchase gets, so the snippet is not cut short.
+  // Nothing added: close with what every purchase gets.
   const closed = `${facts} Secure checkout and instant download.`
-  return truncateText(!input.isFree && closed.length <= DESCRIPTION_LIMIT ? closed : facts, DESCRIPTION_LIMIT)
+  if (text === facts && !input.isFree && closed.length <= DESCRIPTION_LIMIT) text = closed
+  return truncateText(text, DESCRIPTION_LIMIT)
 }
 
 function licenseName(value: string | undefined): string {
@@ -230,7 +235,7 @@ export function buildCollectionPageJsonLd(
 const JSON_LD_DESCRIPTION_LIMIT = 5000
 
 const COUNT_SPECS = new Set(['Polygons', 'Vertices', 'Materials'])
-const TECHNICAL_SPECS = ['Type', 'Software', 'Polygons', 'Vertices', 'Materials', 'Texture type', 'PBR materials', 'Texture maps']
+const TECHNICAL_SPECS = ['Type', 'Software', 'Polygons', 'Vertices', 'Materials', 'Renderer', 'Texture type', 'PBR materials', 'Texture maps', 'Texture formats']
 
 /**
  * The technical facts the page's specifications table shows, as schema.org PropertyValue rows. A

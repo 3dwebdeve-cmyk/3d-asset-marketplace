@@ -1,4 +1,4 @@
-import { HOME_TITLE, HOME_DESCRIPTION, SITE_NAME, buildPageTitle } from './seo'
+import { DEFAULT_SOCIAL_IMAGE, HOME_TITLE, HOME_DESCRIPTION, SITE_NAME, buildPageTitle } from './seo'
 import { ALL_MODELS_SEO } from './categorySeo'
 
 /**
@@ -21,10 +21,10 @@ export const HOME_SEO: StaticPageSeo = {
   description: HOME_DESCRIPTION,
   ogTitle: 'AssetHive3D - Marketplace for Production-Ready 3D Models',
   ogDescription: 'Download production-ready 3D models of furniture, interiors, architecture, and plugins for Blender and Unreal Engine.',
-  image: '/static/og-banner.jpg',
+  image: DEFAULT_SOCIAL_IMAGE,
   imageAlt: 'Sofa, armchair and coffee table in a modern interior, with the AssetHive3D name',
   keywords: [
-    '3d models', 'buy 3d models', 'free 3d models', 'furniture 3d model',
+    '3d models', 'buy 3d models', 'furniture 3d model',
     'interior 3d assets', 'blender plugins', 'architectural 3d models',
     'low poly 3d models', 'pbr models',
   ],
@@ -39,12 +39,12 @@ const MODELS_SEO: StaticPageSeo = {
 export const PLUGINS_SEO: StaticPageSeo = {
   title: buildPageTitle('Blender & Unreal Plugins and Tools'),
   description: 'Browse plugins and tools for Blender and Unreal to speed up your 3D workflow. Secure checkout and instant download after purchase.',
-  keywords: ['3D plugins', 'Blender plugins', 'Maya plugins', 'Cinema 4D plugins', '3D software add-ons'],
+  keywords: ['3D plugins', 'Blender plugins', 'Unreal Engine plugins', '3D software add-ons'],
 }
 
 export const CATEGORIES_SEO: StaticPageSeo = {
   title: buildPageTitle('3D Model Categories: Furniture, Interior & More'),
-  description: 'Browse 3D model categories: furniture, interior, household, lighting, plants, products and more. Preview in 3D, secure checkout and instant download after purchase.',
+  description: 'Browse 3D model categories: furniture, interior, household, lighting, plants, products and more. Secure checkout and instant download after purchase.',
 }
 
 export const ABOUT_SEO: StaticPageSeo = {

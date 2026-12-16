@@ -202,6 +202,7 @@ add it there.
   new model, and on a re-upload only when the model has none yet: an administrator's edit on the
   Pricing page is never overwritten. A value that is not a positive number is ignored.
 - `polygon_count`: read from the **full model** in the package, never from the preview GLB.
+  A re-upload that leaves it out keeps the stored count.
   The import rejects a preview with more than 50% of this count (`preview_not_reduced`).
 - `model_type` (optional): the Excel's Type: `HIGH POLY`, `MID POLY`, `SCENE` or
   `REAL TIME ASSET` (any capitals and spacing). The product page and the model card show it.

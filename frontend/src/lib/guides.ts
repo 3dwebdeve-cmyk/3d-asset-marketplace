@@ -46,7 +46,7 @@ export const GUIDES_SEO = {
   title: '3D Model Guides: Formats, Polygons & Textures',
   h1: '3D model guides',
   description:
-    'Plain-language guides to 3D model file formats, polygon counts, PBR textures and importing models into Blender, written for people who buy and use 3D assets.',
+    'Plain-language guides to 3D model file formats, polygon counts, PBR textures and Blender imports, for people who buy and use 3D assets.',
   intro:
     'Short, practical answers to the questions people ask before they buy a 3D model: which file format to pick, how many polygons are too many, what PBR textures are, and how to open a model in Blender.',
 } as const
@@ -296,7 +296,7 @@ export const GUIDES: readonly Guide[] = [
       {
         heading: '1. Real-world scale',
         paragraphs: [
-          'A sofa that is half a meter too wide ruins the whole room. Good models are built at true size in a stated unit. Open the 3D preview, compare the proportions with a known object such as a door or a table, and check the dimensions after import.',
+          'A sofa that is half a meter too wide ruins the whole room. Good models are built at true size in a stated unit. Where a listing has a 3D preview, open it, compare the proportions with a known object such as a door or a table, and check the dimensions after import.',
         ],
       },
       {
@@ -329,7 +329,7 @@ export const GUIDES: readonly Guide[] = [
       {
         heading: 'A quick checklist',
         list: [
-          'Turn the model around in the 3D preview and look for flat or broken areas.',
+          'Look at every render, and the 3D preview or 360° view where there is one, for flat or broken areas.',
           'Read the specifications: formats, polygons, textures and software.',
           'Confirm the license type before you buy.',
           'After download, check scale, then textures, then render a test frame.',
