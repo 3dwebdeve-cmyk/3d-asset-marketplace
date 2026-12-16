@@ -888,7 +888,7 @@ class PasswordResetConfirmView(APIView):
         serializer.is_valid(raise_exception=True)
 
         try:
-            PasswordResetService.confirm_reset(
+            newly_verified = PasswordResetService.confirm_reset(
                 uid=serializer.validated_data["uid"],
                 token=serializer.validated_data["token"],
                 new_password=serializer.validated_data["new_password"],
@@ -902,8 +902,13 @@ class PasswordResetConfirmView(APIView):
             # Same shape as a form error, so the page shows it under the password field.
             raise ValidationError({"new_password": list(exc.messages)}) from exc
 
+        detail = (
+            "Your email is verified. You can now sign in with your new password."
+            if newly_verified
+            else "Password has been reset. You can sign in with your new password."
+        )
         response = Response(
-            {"detail": "Password has been reset. You can sign in with your new password."},
+            {"detail": detail},
             status=status.HTTP_200_OK,
         )
         clear_refresh_cookie(response)
