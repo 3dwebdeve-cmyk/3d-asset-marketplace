@@ -100,7 +100,7 @@ function TermsBody() {
       <section>
         <h2>1. The marketplace</h2>
         <p>
-          These Terms govern your use of the 3D Asset Marketplace website, including purchases of
+          These Terms govern your use of the AssetHive3D website, including purchases of
           digital 3D models and plugins, and requests for custom 3D design work.
         </p>
       </section>

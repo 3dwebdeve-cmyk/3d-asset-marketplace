@@ -132,7 +132,7 @@ class AccountDeletionService:
             )
             return
         link = f"{frontend_base_url()}/account/delete/confirm?token={make_token(user)}"
-        subject = "Confirm deleting your 3D Asset Marketplace account"
+        subject = "Confirm deleting your AssetHive3D account"
         body = (
             "We received a request to delete your account.\n\n"
             f"Open this link to delete it:\n{link}\n\n"
@@ -148,7 +148,7 @@ class AccountDeletionService:
     @classmethod
     def deliver_deleted_notice(cls, email: str) -> None:
         """Tell the old address the account is gone (in the worker)."""
-        subject = "Your 3D Asset Marketplace account was deleted"
+        subject = "Your AssetHive3D account was deleted"
         body = (
             "Your account has been deleted as you asked.\n\n"
             "Your orders and invoices are kept for tax records. You can create a new account "

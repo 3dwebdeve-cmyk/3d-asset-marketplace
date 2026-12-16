@@ -647,7 +647,7 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "3D Asset Marketplace API",
+    "TITLE": "AssetHive3D API",
     "DESCRIPTION": "Canonical HTTP API under /api/v1/.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
@@ -860,7 +860,7 @@ ERROR_TRACKING_ENABLED = config("ERROR_TRACKING_ENABLED", default=not _running_t
 # Prefer Brevo HTTP API when BREVO_API_KEY is set (works on hosts that block
 # outbound SMTP, e.g. Render free web services). Otherwise default to console.
 BREVO_API_KEY = config("BREVO_API_KEY", default="").strip()
-BREVO_SENDER_NAME = config("BREVO_SENDER_NAME", default="3D Asset Marketplace")
+BREVO_SENDER_NAME = config("BREVO_SENDER_NAME", default="AssetHive3D")
 BREVO_API_URL = config(
     "BREVO_API_URL",
     default="https://api.brevo.com/v3/smtp/email",

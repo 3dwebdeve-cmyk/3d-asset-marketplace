@@ -94,7 +94,7 @@ describe('LoginPage redirect', () => {
     await user.type(screen.getByLabelText(/^password$/i), 'StrongPass123!')
     await user.click(
       within(screen.getByRole('form', { name: /welcome back/i })).getByRole('button', {
-        name: /sign in to 3d hub/i,
+        name: /sign in to assethive3d/i,
       }),
     )
 
@@ -126,7 +126,7 @@ describe('LoginPage redirect', () => {
     await user.type(screen.getByLabelText(/^password$/i), 'StrongPass123!')
     await user.click(
       within(screen.getByRole('form', { name: /welcome back/i })).getByRole('button', {
-        name: /sign in to 3d hub/i,
+        name: /sign in to assethive3d/i,
       }),
     )
 
@@ -172,7 +172,7 @@ describe('LoginPage redirect', () => {
     await user.type(screen.getByLabelText(/^password$/i), 'StrongPass123!')
     await user.click(
       within(screen.getByRole('form', { name: /welcome back/i })).getByRole('button', {
-        name: /sign in to 3d hub/i,
+        name: /sign in to assethive3d/i,
       }),
     )
 
@@ -199,7 +199,7 @@ describe('LoginPage redirect', () => {
     await user.type(screen.getByLabelText(/^password$/i), 'StrongPass123!')
     await user.click(
       within(screen.getByRole('form', { name: /welcome back/i })).getByRole('button', {
-        name: /sign in to 3d hub/i,
+        name: /sign in to assethive3d/i,
       }),
     )
 
@@ -230,7 +230,7 @@ describe('LoginPage redirect', () => {
     await user.click(screen.getByLabelText(/save the password/i))
     await user.click(
       within(screen.getByRole('form', { name: /welcome back/i })).getByRole('button', {
-        name: /sign in to 3d hub/i,
+        name: /sign in to assethive3d/i,
       }),
     )
 
@@ -283,7 +283,7 @@ describe('LoginPage redirect', () => {
     await user.type(screen.getByLabelText(/^password$/i), 'WrongPassword123!')
     await user.click(
       within(screen.getByRole('form', { name: /welcome back/i })).getByRole('button', {
-        name: /sign in to 3d hub/i,
+        name: /sign in to assethive3d/i,
       }),
     )
 

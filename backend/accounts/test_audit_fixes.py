@@ -98,7 +98,7 @@ class RegistrationNoticeTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         # The password is hashed on this branch too, so timing matches a new account.
         hasher.assert_called_once()
-        self.assertEqual([m.subject for m in mail.outbox], ["You already have a 3D Asset Marketplace account"])
+        self.assertEqual([m.subject for m in mail.outbox], ["You already have an AssetHive3D account"])
         self.assertEqual(User.objects.filter(email="already@example.com").count(), 1)
 
 

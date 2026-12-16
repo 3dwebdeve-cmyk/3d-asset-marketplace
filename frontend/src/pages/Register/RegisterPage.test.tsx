@@ -72,7 +72,7 @@ describe('RegisterPage', () => {
     await user.type(screen.getByLabelText(/country \(optional\)/i), 'India')
     await user.type(screen.getByLabelText(/^password$/i), 'StrongPass123!')
     await user.type(screen.getByLabelText(/confirm password/i), 'StrongPass123!')
-    await user.click(screen.getByLabelText(/i agree to 3d hub/i))
+    await user.click(screen.getByLabelText(/i agree to assethive3d/i))
     await user.click(screen.getByRole('button', { name: /create free studio account/i }))
 
     await waitFor(() => {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Disposable Postgres restore drill for 3D Asset Marketplace (Phase A5).
+# Disposable Postgres restore drill for AssetHive3D (Phase A5).
 #
 # Proves a dump from backup_postgres.sh can be restored WITHOUT touching the
 # live app database or Compose `postgres_data` volume.

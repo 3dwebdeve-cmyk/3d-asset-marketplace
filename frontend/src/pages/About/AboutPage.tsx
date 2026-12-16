@@ -209,7 +209,7 @@ export function AboutPage() {
               One Place for Everything <span>3D</span>
             </h2>
             <p>
-              3D Hub is a marketplace and studio built for people who ship real work — games, film,
+              AssetHive3D is a marketplace and studio built for people who ship real work — games, film,
               product visualization, architecture, and interactive experiences.
             </p>
             <p>
