@@ -116,7 +116,7 @@ function StepUpPrompt() {
           <p id={descriptionId} className="auth-card__subtitle">
             {useRecovery
               ? 'Enter one of your recovery codes. Each code works once.'
-              : 'Open your authenticator app and enter the 6-digit code for 3D Asset Marketplace.'}
+              : 'Open your authenticator app and enter the 6-digit code for AssetHive3D.'}
           </p>
         </header>
 

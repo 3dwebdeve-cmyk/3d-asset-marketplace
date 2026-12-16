@@ -144,7 +144,7 @@ class AdminMfaFlowTests(APITestCase):
             reverse("accounts:admin-me"), HTTP_AUTHORIZATION=f"Bearer {response.data['access']}"
         )
         self.assertEqual(me.status_code, status.HTTP_200_OK)
-        self.assertIn("Administrator sign-in to 3D Asset Marketplace", [m.subject for m in mail.outbox])
+        self.assertIn("Administrator sign-in to AssetHive3D", [m.subject for m in mail.outbox])
 
     def test_admin_sign_in_is_never_remembered_or_cached(self) -> None:
         secret, _codes = self._enroll()

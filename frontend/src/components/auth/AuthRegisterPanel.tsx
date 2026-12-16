@@ -268,7 +268,7 @@ export function AuthRegisterPanel({
             }}
           />
           <span className="auth-check__label">
-            I agree to 3D Hub&apos;s{' '}
+            I agree to AssetHive3D&apos;s{' '}
             <Link className="auth-link" to={TERMS_PATH} onClick={closeAuthModal}>
               Terms of Service
             </Link>

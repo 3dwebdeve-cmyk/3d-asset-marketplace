@@ -80,7 +80,7 @@ async function signIn(user: ReturnType<typeof userEvent.setup>) {
   const dialog = await popup()
   await user.type(within(dialog).getByLabelText('Email ID'), 'test@example.com')
   await user.type(within(dialog).getByLabelText('Password'), 'StrongPass123!')
-  await user.click(within(dialog).getByRole('button', { name: /sign in to 3d hub/i }))
+  await user.click(within(dialog).getByRole('button', { name: /sign in to assethive3d/i }))
 }
 
 async function landsOn(path: string) {

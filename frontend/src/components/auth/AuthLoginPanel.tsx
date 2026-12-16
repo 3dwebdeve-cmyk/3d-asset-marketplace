@@ -188,7 +188,7 @@ export function AuthLoginPanel({
           className="auth-submit"
           isLoading={isSubmitting || isGoogleSubmitting}
         >
-          Sign in to 3D Hub
+          Sign in to AssetHive3D
           <AuthSubmitArrow />
         </Button>
       </form>
