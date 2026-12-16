@@ -424,12 +424,24 @@ describe('PackageOptions', () => {
     expect(screen.getByText('$30.00')).toBeInTheDocument()
     expect(screen.queryByText('All variations')).not.toBeInTheDocument()
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Whole File' }))
+    // The only package starts ticked: the total and the buttons are there at once.
+    expect(screen.getByRole('checkbox', { name: 'Whole File' })).toBeChecked()
     expect(screen.getByText('1 package: $30.00')).toBeInTheDocument()
     await user.click(within(singlesFooter()).getByRole('button', { name: 'Add selected to cart' }))
     await vi.waitFor(() =>
       expect(cartApi.addCartItem).toHaveBeenCalledWith({ product_type: 'product', product_id: PRODUCT_ID, package_kind: 'whole', quantity: 1 }),
     )
+  })
+
+  it('lets the buyer untick the only package, which hides the buttons', async () => {
+    const user = userEvent.setup()
+    signIn()
+    renderOptions({ product: product([pkg('whole', 'Whole File', '30.00')], NOT_OFFERED), isFree: false })
+
+    await user.click(screen.getByRole('checkbox', { name: 'Whole File' }))
+
+    expect(screen.getByText('Tick the packages you want.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Buy now' })).not.toBeInTheDocument()
   })
 
   it('lists 3ds Max and Whole File of a one-variation model, and ticking one unticks the other', async () => {
