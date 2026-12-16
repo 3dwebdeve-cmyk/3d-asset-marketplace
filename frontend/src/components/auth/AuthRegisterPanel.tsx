@@ -12,6 +12,7 @@ import { useGoogleLogin } from '../../hooks/useGoogleLogin'
 import { isAdministrator } from '../../lib/roles'
 import { PRIVACY_PATH, TERMS_PATH } from '../../lib/legalDocuments'
 import { useAuthStore } from '../../store/authStore'
+import { rememberSignupReturn } from '../../lib/signupReturn'
 import { useAuthUiStore } from '../../store/authUiStore'
 import { useRegisterForm } from '../../pages/Register/useRegisterForm'
 
@@ -57,6 +58,14 @@ export function AuthRegisterPanel({
     signInWithGoogle,
   } = useGoogleLogin()
 
+  // Kept for the email link, which opens later (often in a new tab): someone who signed up to
+  // buy a model comes back to it.
+  useEffect(() => {
+    if (registeredUser) {
+      rememberSignupReturn(returnTo)
+    }
+  }, [registeredUser, returnTo])
+
   const passwordValue = watch('password') ?? ''
   const securityScore = useMemo(
     () => passwordSecurityScore(passwordValue),
@@ -70,7 +79,7 @@ export function AuthRegisterPanel({
 
     const role = useAuthStore.getState().user?.role
     closeAuthModal()
-    navigate(isAdministrator(role) ? '/console' : (returnTo ?? '/dashboard'), {
+    navigate(isAdministrator(role) ? '/console' : (returnTo ?? '/'), {
       replace: true,
     })
   }, [closeAuthModal, isGoogleSuccess, navigate, returnTo])

@@ -13,8 +13,10 @@ export function ScrollToTop() {
       window.history.scrollRestoration = 'manual'
     }
 
+    // A dialog open over the page keeps its focus: the sign-in popup opens as the visitor is
+    // sent home, and the page behind it can finish loading while they are already typing.
     const active = document.activeElement
-    if (active instanceof HTMLElement && active !== document.body) {
+    if (active instanceof HTMLElement && active !== document.body && !active.closest('[aria-modal="true"]')) {
       active.blur()
     }
 

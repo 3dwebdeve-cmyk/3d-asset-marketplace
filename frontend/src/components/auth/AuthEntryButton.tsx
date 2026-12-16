@@ -6,6 +6,7 @@ import { preloadAuthPanels } from './loadAuthPanels'
 
 interface AuthEntryButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   mode: AuthUiMode
+  /** Where to go after signing in: this page when left out, the home page when ``null``. */
   returnTo?: string | null
   children: ReactNode
 }
@@ -48,7 +49,7 @@ export function AuthEntryButton({
         }
         openAuthModal({
           mode,
-          returnTo: returnTo ?? location.pathname,
+          returnTo: returnTo === undefined ? location.pathname : returnTo,
         })
       }}
     >

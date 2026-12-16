@@ -15,9 +15,12 @@ from rest_framework_simplejwt.tokens import UntypedToken
 
 from accounts.auth_cookies import (
     clear_refresh_cookie,
+    clear_signup_cookie,
     get_refresh_from_request,
     get_remember_from_request,
     set_refresh_cookie,
+    set_signup_cookie,
+    signup_cookie_matches,
 )
 from accounts.admin_user_service import (
     AdminUserCreateData,
@@ -153,7 +156,11 @@ class RegisterView(APIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         response_serializer = UserResponseSerializer(user)
-        return Response(response_serializer.data, status=status.HTTP_201_CREATED)
+        response = Response(response_serializer.data, status=status.HTTP_201_CREATED)
+        # Set for an already registered email too (its id is random and matches no account),
+        # so the answer does not say which emails have accounts.
+        set_signup_cookie(response, user.pk)
+        return response
 
 
 class LegalDocumentsView(APIView):
@@ -946,7 +953,7 @@ class EmailVerificationConfirmView(APIView):
         serializer.is_valid(raise_exception=True)
 
         try:
-            EmailVerificationService.confirm_verification(
+            user, newly_verified = EmailVerificationService.confirm_verification(
                 uid=serializer.validated_data["uid"],
                 token=serializer.validated_data["token"],
             )
@@ -955,6 +962,19 @@ class EmailVerificationConfirmView(APIView):
                 {"detail": exc.message, "code": exc.code},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        # Signed in only when the link was just used and this browser did the sign-up: the
+        # link alone signs nobody in, and a stranger's sign-up gets no session from it.
+        if (
+            newly_verified
+            and signup_cookie_matches(request, user.pk)
+            and not AuthenticationService.is_administrator(user)
+        ):
+            response = _issue_auth_response(user, remember=True, request=request)
+            response.data["detail"] = "Your email is verified. You are signed in."
+            clear_signup_cookie(response)
+            register_sign_in(request, response, user)
+            return response
 
         return Response(
             {
