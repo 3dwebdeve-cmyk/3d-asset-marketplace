@@ -347,6 +347,15 @@
   color: rgba(17, 24, 39, 0.82);
 }
 
+/* Small tablets: wrap the lead so it stays clear of the objects in the banner.
+   Phones hide the lead, and wider screens have room for one line. */
+@media (min-width: 721px) and (max-width: 1000px) {
+  .enquiry-hero__lead {
+    max-width: 55%;
+    text-wrap: balance;
+  }
+}
+
 .enquiry-page__inner {
   width: 100%;
   max-width: 100rem;
