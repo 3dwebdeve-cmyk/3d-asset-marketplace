@@ -167,7 +167,7 @@ describe('server-rendered page head', () => {
     expect(document.head.querySelector('meta[name="keywords"]')?.getAttribute('content')).toBe(HOME_SEO.keywords!.join(', '))
     expect(document.head.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(HOME_SEO.ogTitle)
     expect(document.head.querySelector('meta[property="og:description"]')?.getAttribute('content')).toBe(HOME_SEO.ogDescription)
-    expect(document.head.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe('https://shop.example/static/og-banner.jpg')
+    expect(document.head.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe('https://shop.example/og-default.jpg')
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://shop.example/')
     expect(html).not.toContain('content="Default"')
     // The newest models, the category list, the trending categories and the newest plugins.
@@ -190,7 +190,7 @@ describe('server-rendered page head', () => {
       const html = await response.text()
       expect(html).toContain('rel="canonical" href="https://assethive3d.com/"')
       expect(html).toContain('property="og:url" content="https://assethive3d.com/"')
-      expect(html).toContain('property="og:image" content="https://assethive3d.com/static/og-banner.jpg"')
+      expect(html).toContain('property="og:image" content="https://assethive3d.com/og-default.jpg"')
       expect(html).toContain('"url":"https://assethive3d.com"')
       expect(html).not.toContain(origin)
     },

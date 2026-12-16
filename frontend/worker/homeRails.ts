@@ -123,6 +123,7 @@ export function homeModelsRailHtml(products: readonly PublicProduct[]): string {
 }
 
 export function homePluginsRailHtml(plugins: readonly PublicPlugin[]): string {
+  if (!plugins.length) return ''
   return railHtml('plugins', 'Explore Plugins', 'explore-plugins-heading', plugins, pluginCardHtml)
 }
 

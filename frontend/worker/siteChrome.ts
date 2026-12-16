@@ -56,10 +56,8 @@ export function siteHeaderHtml(path: string): string {
   // Phones: search in its own row under the header, as in the app. CSS shows one of the two.
   const phoneSearch = marketplaceHeader ? '' :
     `<div class="navbar navbar--search-row">${searchForm(`${searchLabel}...`, '')}</div>`
-  // The app's home page names the models link "3D Model" (Navbar.tsx); every other page "3D Models".
-  const home = path === '/' || path === '/home'
   const links = PRIMARY_LINKS.map(([href, label, isActive]) =>
-    link(href, home && href === '/3d-models' ? '3D Model' : label, 'navbar__link', isActive(path))).join('')
+    link(href, label, 'navbar__link', isActive(path))).join('')
 
   return `<header class="navbar${marketplaceHeader ? ' navbar--marketplace-home' : ''} site-page-summary__navbar">` +
     '<nav class="navbar__inner" aria-label="Main">' +
@@ -87,7 +85,7 @@ const FOOTER_COLUMNS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [st
     ['/3d-models/furniture', 'Furniture 3D Models'], ['/3d-models/interior-3d-models', 'Interior 3D Models'],
     ['/3d-models/household', 'Household 3D Models'], ['/3d-models/lights', 'Lighting 3D Models'],
   ]],
-  ['Company', [['/about', 'About Us'], ['/custom-projects', 'Hire a Freelancer'], ['/faq', 'Help & FAQ'], ['/guides', '3D Model Guides'], ['/contact', 'Contact']]],
+  ['Company', [['/about', 'About Us'], ['/custom-projects', 'Custom Projects'], ['/faq', 'Help & FAQ'], ['/guides', '3D Model Guides'], ['/contact', 'Contact']]],
   ['Legal & Trust', [
     ['/terms', 'Terms of Service'], ['/privacy', 'Privacy Policy'], ['/refunds', 'Refund Policy'],
     ['/license', 'License'], ['/cookies', 'Cookie Policy'],

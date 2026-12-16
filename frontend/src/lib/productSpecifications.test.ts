@@ -40,7 +40,7 @@ describe('verified model specifications', () => {
       material_count: 4,
     })
     expect(rows).toContainEqual({ label: 'Type', value: 'Real-time asset' })
-    expect(rows).toContainEqual({ label: 'Texture type', value: 'VRay Shader' })
+    expect(rows).toContainEqual({ label: 'Renderer', value: 'VRay Shader' })
     expect(rows).toContainEqual({ label: 'Texture maps', value: 'Diffuse, Normal' })
     expect(rows).toContainEqual({ label: 'Materials', value: '4' })
     // The texture type says what the PBR row would: it is not repeated.
@@ -50,7 +50,7 @@ describe('verified model specifications', () => {
   it('lists two or more texture types one per line, and never shows the Model ID', () => {
     const rows = productSpecifications({ ...product, sku: 'HOU-000054', texture_type: 'VRay Shader 2025, V-Ray 7Hotfix 1' })
     expect(rows).toContainEqual({
-      label: 'Texture type', value: 'VRay Shader 2025, V-Ray 7Hotfix 1', list: ['VRay Shader 2025', 'V-Ray 7Hotfix 1'],
+      label: 'Renderer', value: 'VRay Shader 2025, V-Ray 7Hotfix 1', list: ['VRay Shader 2025', 'V-Ray 7Hotfix 1'],
     })
     expect(rows).not.toContainEqual(expect.objectContaining({ label: 'Model ID' }))
   })

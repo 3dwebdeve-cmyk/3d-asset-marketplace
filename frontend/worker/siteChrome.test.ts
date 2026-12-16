@@ -20,10 +20,10 @@ describe('siteHeaderHtml', () => {
     expect(doc.querySelector('a.navbar__explore-trigger')?.getAttribute('href')).toBe('/categories')
   })
 
-  it('names the models link as the app does: "3D Model" on the home page only', () => {
+  it('names the models link "3D Models" on every page, as the app does', () => {
     const label = (path: string) => parse(siteHeaderHtml(path)).querySelector('.navbar__primary-links a[href="/3d-models"]')?.textContent
-    expect(label('/')).toBe('3D Model')
-    expect(label('/home')).toBe('3D Model')
+    expect(label('/')).toBe('3D Models')
+    expect(label('/home')).toBe('3D Models')
     expect(label('/plugins')).toBe('3D Models')
   })
 

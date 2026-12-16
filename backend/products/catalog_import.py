@@ -1216,9 +1216,9 @@ class CatalogImportService:
         ``_sync_packages``). Back to Pending review, except a live model (``live_update``),
         which stays published and is flagged for review by ``_sync_review_flags``.
         """
+        # Left out (the tool's "Send model stats" is off): the stored count is kept.
         polygon_count = item.get("polygon_count")
-        clear_polygon = polygon_count is None
-        polygon_value: int | None = None if clear_polygon else int(polygon_count)
+        polygon_value: int | None = None if polygon_count is None else int(polygon_count)
 
         updated = ProductService.update_product(
             product,
@@ -1226,7 +1226,6 @@ class CatalogImportService:
                 thumbnail=media_pointers["thumbnail_url"],
                 preview_model=media_pointers["preview_url"],
                 polygon_count=polygon_value,
-                clear_polygon_count=clear_polygon,
                 status=None if live_update else Product.Status.PENDING_REVIEW,
                 sku=sku,
                 import_batch_id=import_batch_id,

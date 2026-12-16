@@ -94,7 +94,7 @@ describe('text helpers', () => {
 describe('titles', () => {
   it('uses the requested homepage title and description', () => {
     expect(HOME_TITLE).toBe('AssetHive3D | Buy, Sell & Download 3D Models and Blender Plugins')
-    expect(HOME_DESCRIPTION).toBe('Discover high-quality 3D models for visualization, architecture, interiors, and game development. Download free & premium production-ready 3D assets, PBR textures, and workflow plugins.')
+    expect(HOME_DESCRIPTION).toBe('Furniture and interior 3D models for visualization, architecture and games, plus Blender and Unreal plugins. Secure checkout and instant download.')
   })
 
   it('adds the brand and never runs far past a result-friendly length', () => {
@@ -136,13 +136,12 @@ describe('product description', () => {
     isFrom: true,
   }
 
-  it('starts with the facts, fills up with the written description and never ends in "…"', () => {
-    const text = buildProductDescription(chandelier)
-    expect(text.startsWith('Chrome Glass Bubble Chandelier 3D model for 3ds max. Formats: FBX, MAX. Standard license, from $1.00. This chrome-look')).toBe(true)
-    expect(text.length).toBeLessThanOrEqual(160)
-    expect(text.length).toBeGreaterThanOrEqual(140)
-    expect(text).not.toContain('…')
-    expect(chandelier.description).toContain(text.split('from $1.00. ')[1])
+  it('adds only whole written sentences, 155 characters at most', () => {
+    const long = buildProductDescription(chandelier)
+    expect(long).toBe('Chrome Glass Bubble Chandelier 3D model for 3ds max. Formats: FBX, MAX. Standard license, from $1.00. Secure checkout and instant download.')
+    const short = buildProductDescription({ ...chandelier, description: 'A modern ceiling light. ' + chandelier.description })
+    expect(short).toBe('Chrome Glass Bubble Chandelier 3D model for 3ds max. Formats: FBX, MAX. Standard license, from $1.00. A modern ceiling light.')
+    expect(short.length).toBeLessThanOrEqual(155)
   })
 
   it('names only the facts the product has', () => {

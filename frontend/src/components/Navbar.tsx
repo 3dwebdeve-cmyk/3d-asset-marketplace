@@ -452,7 +452,7 @@ export function Navbar() {
                   to="/3d-models"
                   aria-current={isModelsRoute ? 'page' : undefined}
                 >
-                  {isMarketplaceHome ? '3D Model' : '3D Models'}
+                  3D Models
                 </Link>
                 <Link
                   className={`navbar__link${isPluginsRoute ? ' navbar__link--active' : ''}`}
@@ -742,13 +742,13 @@ export function Navbar() {
                       Home
                     </Link>
                     <Link className="navbar__drawer-sublink" to="/3d-models" onClick={closeMobileNav}>
-                      3D model
+                      3D Models
                     </Link>
                     <Link className="navbar__drawer-sublink" to="/plugins" onClick={closeMobileNav}>
-                      Plugin
+                      Plugins
                     </Link>
                     <Link className="navbar__drawer-sublink" to="/custom-projects" onClick={closeMobileNav}>
-                      Custom project
+                      Custom Projects
                     </Link>
                     <div className="navbar__drawer-subdivider" role="separator" />
                     <Link className="navbar__drawer-sublink" to="/about" onClick={closeMobileNav}>

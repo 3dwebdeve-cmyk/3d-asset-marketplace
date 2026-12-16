@@ -51,7 +51,7 @@ export function SiteFooter() {
               About Us
             </Link>
             <Link className="site-footer__link" to="/custom-projects">
-              Hire a Freelancer
+              Custom Projects
             </Link>
             <Link className="site-footer__link" to="/faq">
               Help &amp; FAQ
