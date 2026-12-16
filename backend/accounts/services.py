@@ -165,6 +165,13 @@ class RegistrationService:
 
     @staticmethod
     def deliver_existing_account_notice(email: str) -> None:
+        # Signed up before but never verified: a notice telling them to sign in or reset
+        # would be a dead end, so send the link that finishes the account.
+        unverified = User.objects.filter(email=email, is_active=True, email_verified=False).first()
+        if unverified is not None:
+            PasswordResetService.deliver_account_setup(unverified)
+            return
+
         try:
             send_text_mail(
                 subject="Account registration attempt",
@@ -491,19 +498,51 @@ class PasswordResetService:
             )
             return
 
+        cls._send_account_link(
+            user,
+            event_type="password_reset",
+            subject="Reset your 3D Asset Marketplace password",
+            body=(
+                "We received a request to reset your password.\n\n"
+                f"Open this link to choose a new password:\n{cls._build_reset_link(user)}\n\n"
+                "The link works once and expires in 15 minutes. If it has expired, ask for a new "
+                "one on the sign-in page.\n\n"
+                "If you did not request this, you can ignore this email."
+            ),
+        )
+
+    @classmethod
+    def deliver_account_setup(cls, user: User) -> None:
+        """A second sign-up for an account that never verified.
+
+        The mailbox owner chooses the password here instead of only confirming the address:
+        whoever signed up first may have been someone else, and their password must not
+        start working.
+        """
+        cls._send_account_link(
+            user,
+            event_type="account_setup",
+            subject="Finish setting up your 3D Asset Marketplace account",
+            body=(
+                "You signed up with this email address, but it has not been verified yet.\n\n"
+                "Open this link to choose your password and verify your email:\n"
+                f"{cls._build_reset_link(user)}?setup=1\n\n"
+                "The link works once and expires in 15 minutes. If it has expired, use "
+                "\"Forgot password?\" on the sign-in page to get a new one.\n\n"
+                "If you did not sign up, you can ignore this email."
+            ),
+        )
+
+    @staticmethod
+    def _build_reset_link(user: User) -> str:
         uid = urlsafe_base64_encode(force_bytes(str(user.pk)))
         token = password_reset_token_generator.make_token(user)
-        reset_link = f"{frontend_base_url()}/reset-password/{uid}/{token}"
-        subject = "Reset your 3D Asset Marketplace password"
-        body = (
-            "We received a request to reset your password.\n\n"
-            f"Open this link to choose a new password:\n{reset_link}\n\n"
-            "The link works once and expires in 15 minutes. If it has expired, ask for a new "
-            "one on the sign-in page.\n\n"
-            "If you did not request this, you can ignore this email."
-        )
+        return f"{frontend_base_url()}/reset-password/{uid}/{token}"
+
+    @staticmethod
+    def _send_account_link(user: User, *, event_type: str, subject: str, body: str) -> None:
         log_id = MailLogService.record_queued(
-            event_type="password_reset",
+            event_type=event_type,
             recipients=[user.email],
             related_object_type="user",
             related_object_id=str(user.pk),
@@ -527,7 +566,8 @@ class PasswordResetService:
         uid: str,
         token: str,
         new_password: str,
-    ) -> None:
+    ) -> bool:
+        """Set the new password. Returns True when this also verified the email address."""
         user = cls._get_user_from_uid(uid, for_update=True)
         if user is None or not password_reset_token_generator.check_token(user, token):
             log_password_reset(action="confirm_failure", email=None)
@@ -541,6 +581,10 @@ class PasswordResetService:
         AuthenticationService.bump_token_version(user)
         user.save(update_fields=["password", "token_version", "updated_at"])
         AuthenticationService.blacklist_all_refresh_tokens(user)
+        # Opening a link from the inbox proves the address, the same as a verification link.
+        newly_verified = not user.email_verified
+        if newly_verified:
+            EmailVerificationService.mark_verified(user, action="confirm_by_password_reset")
         from accounts.tasks import send_password_changed_task
         from config.celery_utils import enqueue_after_commit
 
@@ -550,6 +594,7 @@ class PasswordResetService:
             email=user.email,
             user_id=str(user.pk),
         )
+        return newly_verified
 
     @staticmethod
     def _get_user_from_uid(uid: str, *, for_update: bool = False) -> User | None:

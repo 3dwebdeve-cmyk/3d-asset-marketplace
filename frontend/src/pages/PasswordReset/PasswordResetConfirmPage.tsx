@@ -1,5 +1,5 @@
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
-import { useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 
 import { AuthEntryButton } from '../../components/auth/AuthEntryButton'
 import { Alert } from '../../components/ui/Alert'
@@ -9,8 +9,13 @@ import { Input } from '../../components/ui/Input'
 import { usePasswordResetConfirmForm } from './usePasswordResetConfirmForm'
 
 export function PasswordResetConfirmPage() {
+  // ?setup=1: the link sent when someone signs up again before verifying their email.
+  const [searchParams] = useSearchParams()
+  const isSetup = searchParams.get('setup') === '1'
   useDocumentSeo({
-    title: 'Choose a new password | AssetHive 3D',
+    title: isSetup
+      ? 'Finish setting up your account | AssetHive 3D'
+      : 'Choose a new password | AssetHive 3D',
     description: 'Set a new password for your AssetHive 3D account.',
     robots: 'noindex, nofollow',
   })
@@ -25,9 +30,13 @@ export function PasswordResetConfirmPage() {
       <section className="auth-card" aria-labelledby="reset-confirm-title">
         <header className="auth-card__header">
           <p className="auth-card__eyebrow">AssetHive3D</p>
-          <h1 id="reset-confirm-title">Choose a new password</h1>
+          <h1 id="reset-confirm-title">
+            {isSetup ? 'Finish setting up your account' : 'Choose a new password'}
+          </h1>
           <p className="auth-card__subtitle">
-            Enter and confirm your new password to finish resetting your account.
+            {isSetup
+              ? 'Choose a password to verify your email and finish creating your account.'
+              : 'Enter and confirm your new password to finish resetting your account.'}
           </p>
         </header>
 
@@ -39,6 +48,13 @@ export function PasswordResetConfirmPage() {
         ) : null}
 
         {serverError ? <Alert variant="error" message={serverError} /> : null}
+        {serverError ? (
+          <p className="auth-card__hint">
+            <Link className="auth-link" to="/forgot-password">
+              Send me a new link
+            </Link>
+          </p>
+        ) : null}
         {successMessage ? <Alert variant="success" message={successMessage} /> : null}
 
         {hasLink && !successMessage ? (
@@ -78,7 +94,7 @@ export function PasswordResetConfirmPage() {
             </FormField>
 
             <Button type="submit" isLoading={isSubmitting}>
-              Reset password
+              {isSetup ? 'Verify and set password' : 'Reset password'}
             </Button>
           </form>
         ) : null}
