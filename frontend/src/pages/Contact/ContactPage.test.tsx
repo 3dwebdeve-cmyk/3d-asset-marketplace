@@ -35,13 +35,6 @@ beforeEach(() => {
 })
 
 describe('ContactPage', () => {
-  it('prefills the selected custom project services', () => {
-    renderContactPage('/contact?enquiryType=Custom+3D+Modeling&services=3D+Modeling%2C+Packaging+Design')
-    expect(screen.getByLabelText(/^subject/i)).toHaveValue('Custom project enquiry')
-    expect(screen.getByLabelText(/your message/i)).toHaveValue('Selected services: 3D Modeling, Packaging Design\n\nProject details:\n')
-    expect(screen.getByLabelText(/enquiry type/i)).toHaveValue('Custom 3D Modeling')
-  })
-
   it('offers to fix a mistyped email domain', async () => {
     const user = userEvent.setup()
     renderContactPage()
@@ -54,33 +47,56 @@ describe('ContactPage', () => {
     expect(screen.queryByText(/did you mean/i)).not.toBeInTheDocument()
   })
 
-  it('renders the enquiry layout and form', () => {
+  it('reads as a contact form for problems, complaints and questions', () => {
     renderContactPage()
 
-    expect(
-      screen.getByRole('heading', {
-        name: /enquire about 3d models, plugins or custom work/i,
-      }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /send us an enquiry/i })).toBeInTheDocument()
-    expect(screen.getByLabelText(/your name/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/company \/ studio/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/email address/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Contact Us' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Send Us a Message' })).toBeInTheDocument()
+    for (const label of [/your name/i, /email address/i, /what is it about/i, /order number/i, /^subject/i, /your message/i, /screenshots or files/i]) {
+      expect(screen.getByLabelText(label)).toBeInTheDocument()
+    }
+    expect(screen.queryByLabelText(/company/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/phone/i)).not.toBeInTheDocument()
-    expect(screen.getByLabelText(/enquiry type/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/^subject/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/your message/i)).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Complaint' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Refund request' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Start a custom project' })).toHaveAttribute('href', '/custom-projects')
+    expect(screen.getByRole('heading', { name: 'How can we help?' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /send message/i })).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { name: /what can you enquire about/i }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText(/questions about our models, formats, licenses, or compatibility/i),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { name: /frequently asked questions/i }),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /view all/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/enquir/i)).not.toBeInTheDocument()
+  })
+
+  it('sends the attached screenshots and lets one be removed', async () => {
+    const user = userEvent.setup({ delay: null })
+    vi.mocked(contactApi.submitContactForm).mockResolvedValue({ detail: 'Sent' })
+    renderContactPage()
+    const keep = new File(['a'], 'error.png', { type: 'image/png' })
+    const drop = new File(['b'], 'other.pdf', { type: 'application/pdf' })
+
+    await user.upload(screen.getByLabelText(/screenshots or files/i), [keep, drop])
+    await user.click(screen.getByRole('button', { name: 'Remove other.pdf' }))
+    await user.type(screen.getByLabelText(/your name/i), 'Alex Creator')
+    await user.type(screen.getByLabelText(/email address/i), 'alex@example.com')
+    await user.selectOptions(screen.getByLabelText(/what is it about/i), 'Download problem')
+    await user.type(screen.getByLabelText(/^subject/i), 'File will not open')
+    await user.type(screen.getByLabelText(/your message/i), 'The zip file gives an error.')
+    await user.click(screen.getByRole('checkbox', { name: /privacy policy/i }))
+    await user.click(screen.getByRole('button', { name: /send message/i }))
+
+    await waitFor(() => expect(contactApi.submitContactForm).toHaveBeenCalled())
+    const payload = vi.mocked(contactApi.submitContactForm).mock.calls[0]?.[0]
+    expect(payload?.attachments).toEqual([keep])
+    // No order number was given, so the email has no empty line for it.
+    expect(payload?.message).toBe('Topic: Download problem\n\nThe zip file gives an error.')
+  })
+
+  it('refuses a file type that cannot be sent', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    renderContactPage()
+
+    await user.upload(screen.getByLabelText(/screenshots or files/i), new File(['x'], 'clip.mp4', { type: 'video/mp4' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('clip.mp4')
+    expect(screen.queryByRole('button', { name: 'Remove clip.mp4' })).not.toBeInTheDocument()
   })
 
   it('prefills email from the query string', () => {
@@ -96,7 +112,7 @@ describe('ContactPage', () => {
     await user.click(screen.getByRole('button', { name: /send message/i }))
 
     expect(await screen.findByText(/name must be at least 2 characters/i)).toBeInTheDocument()
-    expect(screen.getByText(/select an enquiry type/i)).toBeInTheDocument()
+    expect(screen.getByText(/choose what your message is about/i)).toBeInTheDocument()
     expect(
       screen.getByText(/please agree to the privacy policy to continue/i),
     ).toBeInTheDocument()
@@ -112,9 +128,9 @@ describe('ContactPage', () => {
     renderContactPage()
 
     await user.type(screen.getByLabelText(/your name/i), 'Alex Creator')
-    await user.type(screen.getByLabelText(/company \/ studio/i), 'Studio North')
     await user.type(screen.getByLabelText(/email address/i), 'alex@example.com')
-    await user.selectOptions(screen.getByLabelText(/enquiry type/i), 'Custom 3D Modeling')
+    await user.selectOptions(screen.getByLabelText(/what is it about/i), 'Complaint')
+    await user.type(screen.getByLabelText(/order number/i), 'INV-2026-7')
     await user.type(screen.getByLabelText(/^subject/i), 'Custom project question')
     await user.type(
       screen.getByLabelText(/your message/i),
@@ -135,9 +151,7 @@ describe('ContactPage', () => {
         subject: 'Custom project question',
       }),
     )
-    expect(payload?.message).toContain('Enquiry type: Custom 3D Modeling')
-    expect(payload?.message).toContain('Company / Studio: Studio North')
-    expect(payload?.message).not.toMatch(/phone/i)
+    expect(payload?.message).toBe('Topic: Complaint\nOrder number: INV-2026-7\n\nI would like to know more about timelines.')
     // The form gives way to a confirmation that names who we will reply to.
     expect(await screen.findByRole('heading', { name: 'Message sent!' })).toBeInTheDocument()
     expect(screen.getByText('alex@example.com', { selector: '.enquiry-sent__intro strong' })).toBeInTheDocument()
@@ -150,9 +164,9 @@ describe('ContactPage', () => {
     await user.click(screen.getByRole('button', { name: /send another message/i }))
     expect(screen.queryByRole('heading', { name: 'Message sent!' })).not.toBeInTheDocument()
     expect(screen.getByLabelText(/your name/i)).toHaveValue('')
-    expect(screen.getByLabelText(/company \/ studio/i)).toHaveValue('')
+    expect(screen.getByLabelText(/order number/i)).toHaveValue('')
     expect(screen.getByLabelText(/email address/i)).toHaveValue('')
-    expect(screen.getByLabelText(/enquiry type/i)).toHaveValue('')
+    expect(screen.getByLabelText(/what is it about/i)).toHaveValue('')
     expect(screen.getByLabelText(/^subject/i)).toHaveValue('')
     expect(screen.getByLabelText(/your message/i)).toHaveValue('')
     expect(screen.getByRole('checkbox', { name: /privacy policy/i })).not.toBeChecked()
@@ -166,7 +180,7 @@ describe('ContactPage', () => {
 
     await user.type(screen.getByLabelText(/your name/i), 'Alex Creator')
     await user.type(screen.getByLabelText(/email address/i), 'alex@example.com')
-    await user.selectOptions(screen.getByLabelText(/enquiry type/i), 'Custom 3D Modeling')
+    await user.selectOptions(screen.getByLabelText(/what is it about/i), 'Other')
     await user.type(screen.getByLabelText(/^subject/i), 'Custom project question')
     await user.type(screen.getByLabelText(/your message/i), 'I would like to know more about timelines.')
     await user.click(screen.getByRole('checkbox', { name: /privacy policy/i }))
@@ -183,10 +197,8 @@ describe('ContactPage', () => {
 
     expect(screen.queryByText(/we usually reply within 24 hours/i)).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /can you create a custom 3d model/i }))
+    await user.click(screen.getByRole('button', { name: /how do i ask for a refund/i }))
 
-    expect(
-      screen.getByText(/share your brief here or start a custom project request/i),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/refunds go back to your original payment method/i)).toBeInTheDocument()
   })
 })

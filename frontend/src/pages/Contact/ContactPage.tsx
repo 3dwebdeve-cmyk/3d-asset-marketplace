@@ -1,5 +1,5 @@
 import { CONTACT_SEO } from '../../lib/seoPages'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Alert } from '../../components/ui/Alert'
@@ -13,67 +13,65 @@ import {
 } from '../../components/SiteHeroImage'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import '../../styles/marketing.css'
-import { ENQUIRY_TYPES } from './contactSchema'
+import { REFERENCE_FILE_ACCEPT, REFERENCE_FILE_HINT } from '../CustomProjects/referenceFiles'
+import { CONTACT_TOPICS } from './contactSchema'
 import { ContactSent } from './ContactSent'
 import { useContactForm } from './useContactForm'
 
-const ENQUIRY_TOPICS = [
+const HELP_TOPICS = [
   {
-    title: '3D Model Information',
-    description: 'Questions about our models, formats, licenses, or compatibility.',
+    title: 'Orders & Payments',
+    description: 'A charge, a receipt or an order that does not look right.',
     icon: 'shield',
   },
   {
-    title: 'Plugins & Tools',
-    description: 'Product details, features, technical requirements or support.',
-    icon: 'plugin',
+    title: 'Downloads & Account',
+    description: 'A file that will not download or open, or trouble signing in.',
+    icon: 'support',
   },
   {
-    title: 'Custom 3D Modeling',
-    description: 'Need something special? Share your requirements for a custom quote.',
+    title: 'Refunds',
+    description: 'Ask for a refund. Include your order number.',
     icon: 'custom',
   },
   {
-    title: 'Bulk Purchase / Studio Licensing',
-    description: 'Get special pricing for teams, studios or large projects.',
+    title: 'Complaints',
+    description: 'Tell us what went wrong so we can put it right.',
     icon: 'bulk',
   },
   {
-    title: 'Technical Support',
-    description: 'Help with downloads, installation, or technical issues.',
-    icon: 'support',
+    title: 'Models, Plugins & Licenses',
+    description: 'Questions about an item, its license or buying in bulk.',
+    icon: 'plugin',
   },
 ] as const
 
 const FAQ_ITEMS = [
   {
     question: 'How soon will I get a response?',
-    answer:
-      'We usually reply within 24 hours on business days. Urgent production questions are prioritized whenever we can.',
+    answer: 'We usually reply within 24 hours on business days.',
   },
   {
-    question: 'Can you create a custom 3D model for my project?',
+    question: 'How do I ask for a refund?',
     answer:
-      'Yes. Share your brief here or start a custom project request so we can quote scope, formats, and delivery timelines.',
+      'Choose “Refund request”, add your order number, and tell us the item and what is wrong. Refunds go back to your original payment method, usually within 5 to 10 business days.',
   },
   {
-    question: 'Do you offer bulk or studio licensing?',
+    question: 'My download is not working. What should I do?',
     answer:
-      'We do. Tell us how many seats or assets you need and we will outline licensing options for your studio or team.',
+      'A download link works only for a short time, so first start the download again from your dashboard. If it still fails, choose “Download problem” and include your order number.',
   },
   {
-    question: 'Which file formats do you support?',
-    answer:
-      'Most catalog models ship with common DCC formats such as FBX, OBJ, and GLB, plus textures where available. Ask us if you need a specific pipeline.',
+    question: 'Where do I find my order number?',
+    answer: 'It is on the receipt email we sent after your payment, next to “Invoice”.',
   },
   {
-    question: 'Can I attach reference images to my enquiry?',
-    answer:
-      'Yes, on the Custom Projects enquiry forms: up to 10 files (10 MB in total) of images, PDFs, 3D, CAD or ZIP. On this contact form, add a link to your files in the message.',
+    question: 'Can I attach a screenshot?',
+    answer: 'Yes. You can attach up to 10 files, 10 MB in total, such as screenshots or a PDF.',
   },
 ] as const
 
-function TopicIcon({ name }: { name: (typeof ENQUIRY_TOPICS)[number]['icon'] }) {
+function TopicIcon({ name }: { name: (typeof HELP_TOPICS)[number]['icon'] }) {
   switch (name) {
     case 'shield':
       return (
@@ -130,10 +128,15 @@ export function ContactPage() {
     errors,
     isSubmitting,
     serverError,
+    files,
+    filesError,
+    addFiles,
+    removeFile,
     sent,
     sendAnother,
     onSubmit,
   } = useContactForm()
+  const fileInput = useRef<HTMLInputElement>(null)
 
   useDocumentSeo({
     title: CONTACT_SEO.title,
@@ -147,11 +150,10 @@ export function ContactPage() {
         <SiteHeroImage src={CONTACT_HERO_IMAGE_SRC} width={4216} height={992} />
         <div className="enquiry-hero__content">
           <h1 id="enquiry-title">
-            Enquire About 3D Models, Plugins or <span>Custom Work</span>.
+            Contact <span>Us</span>
           </h1>
           <p className="enquiry-hero__lead">
-            Ask a question, request a custom model, discuss bulk pricing, or get technical
-            support from our 3D specialists.
+            Tell us about a problem, a complaint or a question, and our team will reply by email.
           </p>
         </div>
       </header>
@@ -161,10 +163,10 @@ export function ContactPage() {
           <section className="enquiry-form-card" aria-labelledby={sent ? 'enquiry-sent-title' : 'enquiry-form-title'}>
             {sent ? <ContactSent sent={sent} onSendAnother={sendAnother} /> : (<>
             <header className="enquiry-form-card__header">
-              <h2 id="enquiry-form-title">Send Us an Enquiry</h2>
+              <h2 id="enquiry-form-title">Send Us a Message</h2>
               <p>
-                Fill in the details below and our team will get back to you as soon as
-                possible.
+                Problems with an order or download, refunds, complaints and questions.
+                Need custom 3D work? <Link to="/custom-projects">Start a custom project</Link>.
               </p>
             </header>
 
@@ -200,24 +202,6 @@ export function ContactPage() {
                 </FormField>
 
                 <FormField
-                  id="company"
-                  label="Company / Studio (Optional)"
-                  error={errors.company?.message}
-                >
-                  <Input
-                    id="company"
-                    type="text"
-                    autoComplete="organization"
-                    hasError={Boolean(errors.company)}
-                    aria-invalid={Boolean(errors.company)}
-                    aria-describedby={errors.company ? 'company-error' : undefined}
-                    {...register('company')}
-                  />
-                </FormField>
-              </div>
-
-              <div className="enquiry-form__row">
-                <FormField
                   id="email"
                   label="Email Address *"
                   error={errors.email?.message}
@@ -236,28 +220,43 @@ export function ContactPage() {
                     onAccept={(email) => setValue('email', email, { shouldValidate: true })}
                   />
                 </FormField>
+              </div>
 
-                <FormField
-                  id="enquiryType"
-                  label="Enquiry Type *"
-                  error={errors.enquiryType?.message}
-                >
+              <div className="enquiry-form__row">
+                <FormField id="topic" label="What is it about? *" error={errors.topic?.message}>
                   <select
-                    id="enquiryType"
-                    className={`ui-input enquiry-select${errors.enquiryType ? ' ui-input--error' : ''}`}
-                    aria-invalid={Boolean(errors.enquiryType)}
-                    aria-describedby={errors.enquiryType ? 'enquiryType-error' : undefined}
-                    {...register('enquiryType')}
+                    id="topic"
+                    className={`ui-input enquiry-select${errors.topic ? ' ui-input--error' : ''}`}
+                    aria-invalid={Boolean(errors.topic)}
+                    aria-describedby={errors.topic ? 'topic-error' : undefined}
+                    {...register('topic')}
                   >
                     <option value="" disabled>
-                      Choose an enquiry type
+                      Choose a topic
                     </option>
-                    {ENQUIRY_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
+                    {CONTACT_TOPICS.map((topic) => (
+                      <option key={topic} value={topic}>
+                        {topic}
                       </option>
                     ))}
                   </select>
+                </FormField>
+
+                <FormField
+                  id="orderNumber"
+                  label="Order Number (Optional)"
+                  error={errors.orderNumber?.message}
+                >
+                  <Input
+                    id="orderNumber"
+                    type="text"
+                    autoComplete="off"
+                    placeholder="From your receipt email"
+                    hasError={Boolean(errors.orderNumber)}
+                    aria-invalid={Boolean(errors.orderNumber)}
+                    aria-describedby={errors.orderNumber ? 'orderNumber-error' : undefined}
+                    {...register('orderNumber')}
+                  />
                 </FormField>
               </div>
 
@@ -289,13 +288,48 @@ export function ContactPage() {
                 />
               </FormField>
 
+              <div className="enquiry-files">
+                <label htmlFor="attachments" className="form-field__label">
+                  Screenshots or Files (Optional)
+                </label>
+                <input
+                  ref={fileInput}
+                  id="attachments"
+                  type="file"
+                  multiple
+                  accept={REFERENCE_FILE_ACCEPT}
+                  aria-describedby="attachments-hint"
+                  onChange={(event) => {
+                    addFiles(event.target.files)
+                    // The chosen files are listed below, so the same one can be picked again.
+                    if (fileInput.current) fileInput.current.value = ''
+                  }}
+                />
+                <p id="attachments-hint" className="enquiry-files__hint">{REFERENCE_FILE_HINT}</p>
+                {files.length ? (
+                  <ul className="enquiry-files__list">
+                    {files.map((file, index) => (
+                      <li key={`${file.name}-${index}`}>
+                        <span>{file.name}</span>
+                        <button type="button" onClick={() => removeFile(index)} aria-label={`Remove ${file.name}`}>
+                          ×
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {filesError ? (
+                  <p className="form-field__error" role="alert">{filesError}</p>
+                ) : null}
+              </div>
+
               <div className="enquiry-consent">
                 <label className="enquiry-consent__label">
                   <input type="checkbox" {...register('privacyAccepted')} />
                   <span>
                     I agree to the{' '}
                     <Link to="/privacy">Privacy Policy</Link> and allow the team to contact
-                    me regarding this enquiry.
+                    me about this message.
                   </span>
                 </label>
                 {errors.privacyAccepted ? (
@@ -323,7 +357,7 @@ export function ContactPage() {
             </>)}
           </section>
 
-          <aside className="enquiry-sidebar" aria-label="Enquiry help">
+          <aside className="enquiry-sidebar" aria-label="Contact help">
             <section className="enquiry-topics" aria-labelledby="enquiry-topics-title">
               <header className="enquiry-topics__header">
                 <div className="enquiry-topics__heading">
@@ -334,12 +368,12 @@ export function ContactPage() {
                     </svg>
                   </span>
                   <div>
-                    <h2 id="enquiry-topics-title">What can you enquire about?</h2>
+                    <h2 id="enquiry-topics-title">How can we help?</h2>
                   </div>
                 </div>
               </header>
               <ul className="enquiry-topics__list">
-                {ENQUIRY_TOPICS.map((topic) => (
+                {HELP_TOPICS.map((topic) => (
                   <li key={topic.title}>
                     <span
                       className={`enquiry-topics__icon enquiry-topics__icon--${topic.icon}`}

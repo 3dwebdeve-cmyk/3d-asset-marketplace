@@ -54,9 +54,9 @@ export const ABOUT_SEO: StaticPageSeo = {
 }
 
 export const CONTACT_SEO: StaticPageSeo = {
-  title: `Contact & Enquiries | ${SITE_NAME}`,
+  title: `Contact Us | ${SITE_NAME}`,
   description:
-    'Enquire about 3D models, plugins, custom work, bulk licensing, or technical support. We usually respond within 24 hours.',
+    'Contact AssetHive3D about an order, a download, a refund, a complaint or a question. We usually respond within 24 hours.',
 }
 
 export const CUSTOM_PROJECTS_SEO: StaticPageSeo = {

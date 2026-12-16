@@ -34,6 +34,25 @@ from mail_log.services import MailLogService
 logger = logging.getLogger("contact.notifications")
 
 
+# The lines the Contact page adds above what the visitor typed (frontend contactSchema.ts).
+_CONTACT_MESSAGE = re.compile(
+    r"\ATopic: *(?P<topic>[^\r\n]+)\r?\n(?:Order number: *(?P<order>[^\r\n]*)\r?\n)?\r?\n(?P<text>.*)\Z",
+    re.DOTALL,
+)
+
+
+def contact_message_rows(message: str) -> list[dict[str, str]]:
+    """The topic, order number and text of a Contact page message; empty for anything else."""
+    match = _CONTACT_MESSAGE.match(message.strip())
+    if not match:
+        return []
+    rows = [{"label": "Topic", "value": match["topic"].strip()}]
+    if match["order"] and match["order"].strip():
+        rows.append({"label": "Order number", "value": match["order"].strip()})
+    rows.append({"label": "Message", "value": match["text"].strip()})
+    return rows
+
+
 def project_detail_rows(message: str) -> list[dict[str, str]]:
     """Keep multiline values and URLs intact while separating known brief fields."""
     labels = (
@@ -214,6 +233,7 @@ class ContactService:
             },
         )
         subject = enquiry_subject(safe_subject, safe_name, data.message)
+        contact_rows = [] if data.customise_item else contact_message_rows(data.message)
         log_id = MailLogService.record_queued(
             event_type="contact_submission",
             recipients=recipients,
@@ -227,7 +247,8 @@ class ContactService:
             html_body=render_to_string("contact/emails/submission.html", {
                 "sender_name": safe_name, "sender_email": safe_email,
                 "subject": safe_subject, "message": data.message.strip(),
-                "detail_rows": project_detail_rows(data.message),
+                "detail_rows": contact_rows or project_detail_rows(data.message),
+                "is_contact_message": bool(contact_rows),
                 "attachments": data.attachments,
                 "item": data.customise_item,
             }),

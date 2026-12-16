@@ -27,7 +27,7 @@ describe('text pages rendered for the first HTML', () => {
     expect(html).not.toContain('3dhub')
     const doc = parse(html)
     expect(doc.querySelector('form textarea')).not.toBeNull()
-    expect(doc.querySelector('select option[selected]')?.textContent).toBe('Choose an enquiry type')
+    expect(doc.querySelector('select option[selected]')?.textContent).toBe('Choose a topic')
     expect(doc.body.textContent).toContain('Working Hours')
   })
 
