@@ -212,7 +212,7 @@ describe('Navbar', () => {
     expect(screen.queryByRole('search')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /for business/i })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /^home$/i })).toHaveAttribute('href', '/')
-    expect(screen.getByRole('link', { name: /^3d model$/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /^3d models$/i })).toHaveAttribute(
       'href',
       '/3d-models',
     )
@@ -471,9 +471,9 @@ describe('Navbar', () => {
 
     // Menu headings should be present
     expect(screen.getByRole('link', { name: /^home$/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /^3d model$/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /^plugin$/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /^custom project$/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^3d models$/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^plugins$/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^custom projects$/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /^about$/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /^contact$/i })).toBeInTheDocument()
 

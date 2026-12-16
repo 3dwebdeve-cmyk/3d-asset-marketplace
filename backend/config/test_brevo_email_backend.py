@@ -29,7 +29,7 @@ class SplitFromEmailTests(SimpleTestCase):
 
 @override_settings(
     BREVO_API_KEY="test-brevo-key",
-    DEFAULT_FROM_EMAIL="webmaster@c-design.in",
+    DEFAULT_FROM_EMAIL="webmaster@example.com",
     EMAIL_BACKEND="config.brevo_email_backend.BrevoAPIEmailBackend",
 )
 class BrevoAPIEmailBackendTests(SimpleTestCase):
@@ -57,7 +57,7 @@ class BrevoAPIEmailBackendTests(SimpleTestCase):
         self.assertEqual(request.full_url, "https://api.brevo.com/v3/smtp/email")
         self.assertEqual(request.get_header("Api-key"), "test-brevo-key")
         payload = json.loads(request.data.decode("utf-8"))
-        self.assertEqual(payload["sender"]["email"], "webmaster@c-design.in")
+        self.assertEqual(payload["sender"]["email"], "webmaster@example.com")
         self.assertEqual(payload["to"], [{"email": "user@example.com"}])
         self.assertEqual(payload["subject"], "Hello")
         self.assertEqual(payload["textContent"], "Body text")

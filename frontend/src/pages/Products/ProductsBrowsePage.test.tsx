@@ -338,10 +338,10 @@ describe('ProductsBrowsePage', () => {
     expect(document.querySelector('meta[name="keywords"]')).toHaveAttribute('content', HOME_SEO.keywords!.join(', '))
     expect(document.querySelector('meta[property="og:title"]')).toHaveAttribute('content', HOME_SEO.ogTitle)
     expect(document.querySelector('meta[property="og:description"]')).toHaveAttribute('content', HOME_SEO.ogDescription)
-    expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toMatch(/\/static\/og-banner\.jpg$/)
+    expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toMatch(/\/og-default\.jpg$/)
     expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
       'content',
-      expect.stringContaining('Discover high-quality 3D models for visualization, architecture, interiors, and game development'),
+      expect.stringContaining('Furniture and interior 3D models for visualization, architecture and games'),
     )
     expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute('href', expect.stringMatching(/\/$/))
     const data = [...document.querySelectorAll('script[type="application/ld+json"]')].flatMap((node) =>

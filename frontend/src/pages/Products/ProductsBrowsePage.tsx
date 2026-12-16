@@ -191,14 +191,14 @@ function OfferIcon({ name }: { name: OfferIconName }) {
   }
 }
 
-function ServiceModule({ service }: { service: BrowseService }) {
+function ServiceModule({ service, comingSoon }: { service: BrowseService; comingSoon: boolean }) {
   return (
     <article className="browse-service-card">
       <div className="browse-service-card__copy">
         <h2 className="browse-service-card__title">{service.title}</h2>
         <p className="browse-service-card__text">{service.description}</p>
         <Link to={service.path} className="browse-service-card__btn">
-          {service.buttonText}
+          {comingSoon ? 'Coming Soon' : service.buttonText}
         </Link>
       </div>
       <div className="browse-service-card__art" aria-hidden="true">
@@ -303,6 +303,7 @@ export function ProductsBrowsePage() {
     : SHOW_DEMO_FALLBACK ? FALLBACK_CATEGORIES : []
   const categories = homeTrendingCategories(categoriesSource)
   const plugins = pluginsData?.results ?? []
+  const noPlugins = pluginsData !== undefined && plugins.length === 0
 
   useAutoScrollRail(productsRailRef, !isCatalogMode && !isLoading && filteredProducts.length > 1)
   useAutoScrollRail(pluginsRailRef, !isCatalogMode && !pluginsLoading && plugins.length > 1)
@@ -323,7 +324,7 @@ export function ProductsBrowsePage() {
         <section className="browse-service-cards" aria-labelledby="marketplace-services-heading">
           <h2 id="marketplace-services-heading" className="visually-hidden">Explore the AssetHive3D marketplace</h2>
           {BROWSE_SERVICES.map((service) => (
-            <ServiceModule key={service.path} service={service} />
+            <ServiceModule key={service.path} service={service} comingSoon={noPlugins && service.path === '/plugins'} />
           ))}
         </section>
 
@@ -402,7 +403,7 @@ export function ProductsBrowsePage() {
           )}
         </section>
 
-        <section className="browse-rail-section browse-rail-section--plugins" aria-labelledby="explore-plugins-heading">
+        {noPlugins ? null : <section className="browse-rail-section browse-rail-section--plugins" aria-labelledby="explore-plugins-heading">
           <div className="browse-rail-section__header">
             <h2 id="explore-plugins-heading" className="browse-rail-section__title">
               Explore Plugins
@@ -447,7 +448,7 @@ export function ProductsBrowsePage() {
               ))}
             </div>
           )}
-        </section>
+        </section>}
 
         <section
           className="browse-rail-section browse-rail-section--models hub-offer"

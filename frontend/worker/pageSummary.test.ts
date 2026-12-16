@@ -112,8 +112,10 @@ describe('page content in the real preloader shell', () => {
     const hub = home.querySelector('#page-summary > .products-browse-page--hub')!
     expect(Array.from(hub.children, (child) => child.getAttribute('aria-labelledby') ?? child.classList[0])).toEqual([
       'home-marketplace-hero', 'marketplace-services-heading', 'trending-categories-heading',
-      'shop-models-heading', 'explore-plugins-heading', 'what-we-offer-heading',
+      'shop-models-heading', 'what-we-offer-heading',
     ])
+    // No plugin is published: no empty rail, and the service card says so.
+    expect(home.querySelector('.browse-service-card__btn[href="/plugins"]')?.textContent).toBe('Coming Soon')
     // The models are in the app's rail, not also in the plain list under it.
     expect(home.querySelector('.site-page-summary__content .site-page-summary__cards')).toBeNull()
     // The app's order puts furniture first; an unusable slug is left out.

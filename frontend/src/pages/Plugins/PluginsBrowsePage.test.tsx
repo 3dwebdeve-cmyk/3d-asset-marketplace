@@ -181,7 +181,7 @@ describe('PluginsBrowsePage', () => {
     })
   })
 
-  it('shows empty state when no plugins match filters', async () => {
+  it('says plugins are coming soon while none is published', async () => {
     vi.mocked(pluginsApi.listPublicPlugins).mockResolvedValue({
       count: 0,
       next: null,
@@ -192,7 +192,7 @@ describe('PluginsBrowsePage', () => {
     renderPluginsBrowsePage()
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /no plugins found/i })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: /plugins are coming soon/i })).toBeInTheDocument()
     })
     // An empty hub stays out of search, like an empty category.
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex, follow')
