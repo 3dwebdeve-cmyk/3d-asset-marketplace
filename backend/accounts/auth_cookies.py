@@ -6,7 +6,12 @@ from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
+from django.core import signing
 from django.http import HttpRequest, HttpResponse
+
+# Marks the browser that filled in the sign-up form, so the email link can sign it in.
+SIGNUP_COOKIE_NAME = "signup_browser"
+_SIGNUP_COOKIE_SALT = "accounts.signup_browser"
 
 
 def refresh_cookie_name() -> str:
@@ -75,6 +80,37 @@ def set_refresh_cookie(response: HttpResponse, token: str, *, remember: bool) ->
             path=refresh_cookie_path(),
             samesite=refresh_cookie_samesite(),
         )
+
+
+def set_signup_cookie(response: HttpResponse, user_id) -> None:
+    response.set_cookie(
+        SIGNUP_COOKIE_NAME,
+        signing.dumps(str(user_id), salt=_SIGNUP_COOKIE_SALT),
+        max_age=settings.EMAIL_VERIFICATION_TIMEOUT,
+        path=refresh_cookie_path(),
+        httponly=True,
+        secure=refresh_cookie_secure(),
+        samesite=refresh_cookie_samesite(),
+    )
+
+
+def signup_cookie_matches(request: HttpRequest, user_id) -> bool:
+    """True when this browser is the one that signed this account up."""
+    try:
+        value = signing.loads(
+            request.COOKIES.get(SIGNUP_COOKIE_NAME, ""),
+            salt=_SIGNUP_COOKIE_SALT,
+            max_age=settings.EMAIL_VERIFICATION_TIMEOUT,
+        )
+    except signing.BadSignature:
+        return False
+    return value == str(user_id)
+
+
+def clear_signup_cookie(response: HttpResponse) -> None:
+    response.delete_cookie(
+        SIGNUP_COOKIE_NAME, path=refresh_cookie_path(), samesite=refresh_cookie_samesite()
+    )
 
 
 def clear_refresh_cookie(response: HttpResponse) -> None:

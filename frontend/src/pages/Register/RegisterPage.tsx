@@ -35,7 +35,7 @@ export function RegisterPage() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to={redirectFrom ?? '/dashboard'} replace />
+    return <Navigate to={redirectFrom ?? '/'} replace />
   }
 
   return <Navigate to="/" replace />

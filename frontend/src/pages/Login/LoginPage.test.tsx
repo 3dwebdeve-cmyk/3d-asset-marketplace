@@ -154,7 +154,7 @@ describe('LoginPage redirect', () => {
     expect(screen.getByText('My orders')).toBeInTheDocument()
   })
 
-  it('falls back to dashboard when no from state is present', async () => {
+  it('goes home when no from state is present', async () => {
     const user = userEvent.setup()
     vi.mocked(authApi.loginUser).mockResolvedValue({
       access: 'access-token',
@@ -177,7 +177,8 @@ describe('LoginPage redirect', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent('/dashboard')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.getByText('Home')).toBeInTheDocument()
     })
   })
 
@@ -203,7 +204,8 @@ describe('LoginPage redirect', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent('/dashboard')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.getByText('Home')).toBeInTheDocument()
     })
     expect(useAuthStore.getState().isAuthenticated).toBe(true)
     expect(useAuthStore.getState().accessToken).toBe('access-token')
@@ -233,7 +235,8 @@ describe('LoginPage redirect', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent('/dashboard')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.getByText('Home')).toBeInTheDocument()
     })
     expect(authApi.loginUser).toHaveBeenCalledWith(
       expect.objectContaining({ remember_me: false }),

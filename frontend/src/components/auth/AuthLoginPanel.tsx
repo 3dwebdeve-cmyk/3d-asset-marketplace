@@ -49,7 +49,7 @@ export function AuthLoginPanel({
 
     const role = useAuthStore.getState().user?.role
     closeAuthModal()
-    navigate(isAdministrator(role) ? '/console' : (returnTo ?? '/dashboard'), {
+    navigate(isAdministrator(role) ? '/console' : (returnTo ?? '/'), {
       replace: true,
     })
   }, [closeAuthModal, isGoogleSuccess, isSuccess, navigate, returnTo])

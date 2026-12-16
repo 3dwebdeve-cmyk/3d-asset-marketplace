@@ -1,9 +1,14 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { useForm } from 'react-hook-form'
+import { useNavigate } from 'react-router-dom'
 
 import { changePassword } from '../../api/authApi'
+import { ADMIN_LOGIN } from '../../config/adminPaths'
+import { isAdministrator } from '../../lib/roles'
 import { toast } from '../../lib/toast'
+import { useAuthStore } from '../../store/authStore'
+import { useAuthUiStore } from '../../store/authUiStore'
 import type { ApiErrorResponse } from '../../types/auth'
 import {
   changePasswordSchema,
@@ -65,11 +70,25 @@ export function useChangePasswordForm(
     mode: 'onBlur',
   })
 
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+
   const mutation = useMutation({
     mutationFn: changePassword,
     onSuccess: () => {
       reset(defaultChangePasswordValues)
-      toast.success('Password updated')
+      // The server has ended every session of the account, this one included: sign out here
+      // and ask for the new password, instead of "session expired" on the next click.
+      const { user, clearSession } = useAuthStore.getState()
+      const admin = isAdministrator(user?.role)
+      const signInAt = admin ? ADMIN_LOGIN : '/'
+      clearSession({ redirectTo: signInAt })
+      queryClient.clear()
+      toast.success('Password updated. Please sign in again.')
+      navigate(signInAt, { replace: true })
+      if (!admin) {
+        useAuthUiStore.getState().open({ mode: 'login', returnTo: null })
+      }
       options.onSuccess?.()
     },
     onError: (error) => {
