@@ -37,6 +37,7 @@ export type ModelSummary = PublicProduct
 /** Which page's stylesheets the Worker links (scripts/pageStyles.ts): the home page, the model
  * page or the 3D models listing. */
 export type PageStyles = 'home' | 'product' | 'models'
+  | 'about' | 'terms' | 'privacy' | 'cookies' | 'refunds' | 'license' | 'faq' | 'contact' | 'custom-projects'
 
 export interface PageSeo {
   heading?: string
@@ -51,7 +52,7 @@ export interface PageSeo {
    * markup (the model page, worker/productDetail.ts; the 3D models listing, worker/modelsBrowse.ts):
    * it takes the place of the heading and content.
    */
-  appPage?: { html: string; styles: PageStyles }
+  appPage?: { html: string; styles: PageStyles; titleId?: string }
   /** Extra escaped HTML after the models, such as the category list. */
   extraContent?: string
   /** Public catalog JSON the app starts from (src/lib/initialData.ts). */
@@ -279,7 +280,7 @@ function renderPageSummary(html: string, seo: PageSeo, path: string, origin: str
   const main = seo.appPage
     ? `<div class="site-page-summary__app">${seo.appPage.html}</div>`
     : `<div class="site-page-summary__content">${crumbs}${title}${body}${models}${pagination}${seo.extraContent ?? ''}</div>`
-  const content = `<main id="page-summary" class="site-page-summary${home ? ' site-page-summary--home' : ''}" aria-labelledby="page-summary-title"${marker}>` +
+  const content = `<main id="page-summary" class="site-page-summary${home ? ' site-page-summary--home' : ''}" aria-labelledby="${escapeHtml(seo.appPage?.titleId ?? 'page-summary-title')}"${marker}>` +
     siteHeaderHtml(path) + homeTop + main +
     `${siteBenefitsHtml()}${siteFooterHtml()}</main>`
   let page = html
@@ -290,7 +291,7 @@ function renderPageSummary(html: string, seo: PageSeo, path: string, origin: str
   // index.html lists the stylesheets of the pages the Worker draws in the app's own markup
   // (scripts/pageStyles.ts); each page links its own and drops the rest.
   const styles: PageStyles | undefined = home ? 'home' : seo.appPage?.styles
-  page = page.replace(/<meta name="(home|product|models)-styles" content="([^"]*)"\s*\/?>/g, (_tag, name: string, files: string) => name === styles
+  page = page.replace(/<meta name="([a-z-]+)-styles" content="([^"]*)"\s*\/?>/g, (_tag, name: string, files: string) => name === styles
     ? files.split(' ').filter(Boolean).map((file) => `<link rel="stylesheet" crossorigin href="${escapeHtml(file)}">`).join('')
     : '')
   if (seo.serverRendered) {
@@ -371,6 +372,15 @@ export function renderSeoHead(
 
   const indented = tags.map((tag) => `    ${tag}`).join('\n')
   return renderPageSummary(`${shell.slice(0, headEnd)}${indented}\n  ${shell.slice(headEnd)}`, seo, page.path, page.origin)
+}
+
+/** The app shell for a page meant for one visitor (login, cart, dashboard): marked noindex in
+ * the HTML too, and without the shell's canonical link, which names the home page. */
+export function renderPrivateHead(html: string): string {
+  return html
+    .replace(/<link rel="canonical"[^>]*>\s*/gi, '')
+    .replace(/<meta name="robots"[^>]*>\s*/gi, '')
+    .replace(/<\/head>/i, '  <meta name="robots" content="noindex, nofollow" />\n  </head>')
 }
 
 /** Adds the absolute sitemap location to robots.txt, which must use a full URL. */

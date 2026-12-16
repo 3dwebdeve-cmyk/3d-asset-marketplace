@@ -44,13 +44,18 @@ export function siteHeaderHtml(path: string): string {
   // The home page and the category list show no search box in the header (Navbar.tsx).
   const marketplaceHeader = path === '/' || path === '/home' || path === '/categories'
   const searchPath = path.startsWith('/plugins') ? '/plugins' : '/3d-models'
-  const search = marketplaceHeader ? '' :
+  const searchLabel = searchPath === '/plugins' ? 'Search plugins' : 'Search 3D models'
+  const searchForm = (placeholder: string, triggerId: string) =>
     `<form class="navbar__search" role="search" action="${searchPath}" method="get">` +
     // Narrow screens: the category picker before the box (shown by src/styles/preloader.css).
-    '<div class="navbar__search-cat"><button type="button" id="navbar-category-select" class="navbar__search-cat-trigger" aria-expanded="false" aria-haspopup="menu" aria-label="All Categories">' +
+    `<div class="navbar__search-cat"><button type="button"${triggerId} class="navbar__search-cat-trigger" aria-expanded="false" aria-haspopup="menu" aria-label="All Categories">` +
     '<span class="navbar__search-cat-trigger-label">All Categories</span><span class="navbar__search-cat-trigger-chevron" aria-hidden="true"></span></button></div>' +
-    `<input type="search" name="search" maxlength="100" class="navbar__search-input" placeholder="Search 3D models, plugins, creators..." aria-label="${searchPath === '/plugins' ? 'Search plugins' : 'Search 3D models'}" />` +
+    `<input type="search" name="search" maxlength="100" class="navbar__search-input" placeholder="${placeholder}" aria-label="${searchLabel}" />` +
     `<button type="submit" class="navbar__search-submit" aria-label="Search">${SEARCH_ICON}</button></form>`
+  const search = marketplaceHeader ? '' : searchForm('Search 3D models, plugins, creators...', ' id="navbar-category-select"')
+  // Phones: search in its own row under the header, as in the app. CSS shows one of the two.
+  const phoneSearch = marketplaceHeader ? '' :
+    `<div class="navbar navbar--search-row">${searchForm(`${searchLabel}...`, '')}</div>`
   // The app's home page names the models link "3D Model" (Navbar.tsx); every other page "3D Models".
   const home = path === '/' || path === '/home'
   const links = PRIMARY_LINKS.map(([href, label, isActive]) =>
@@ -70,7 +75,7 @@ export function siteHeaderHtml(path: string): string {
     `<div class="navbar__account-actions" data-session="signed-in">${cartLink('desktop')}` +
     '<div class="navbar__account"><a class="navbar__account-trigger" href="/profile" aria-label="Your account">' +
     '<span class="navbar__account-avatar" aria-hidden="true"></span></a></div></div></div>' +
-    '</nav></header>'
+    '</nav></header>' + phoneSearch
 }
 
 const FOOTER_COLUMNS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]> = [

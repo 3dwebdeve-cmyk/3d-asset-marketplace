@@ -7,6 +7,7 @@ import {
   isLikelyAssetPath,
   normalizePath,
   pageHeadingFromTitle,
+  renderPrivateHead,
   renderSeoHead,
   escapeHtml,
   SLUG_PATTERN,
@@ -39,6 +40,7 @@ import { ALL_MODELS_SEO } from '../src/lib/categorySeo'
 import { HOME_RAIL_SIZE, homeTrendingCategories } from '../src/lib/homeContent'
 import { isAdminSpaPath } from '../src/config/adminPaths'
 import { watchBackend, type UptimeEnv } from './uptimeWatch'
+import { withTextPage } from './textPages'
 
 interface AssetsBinding {
   fetch(request: Request): Promise<Response>
@@ -557,7 +559,9 @@ async function handleSitePath(request: Request, env: WorkerEnv, url: URL): Promi
   }
 
   const path = normalizePath(url.pathname)
-  const seo = missingFile ? getNotFoundPageSeo('Page') : await resolvePageSeo(path, env, siteOrigin, url.searchParams)
+  let seo = missingFile ? getNotFoundPageSeo('Page') : await resolvePageSeo(path, env, siteOrigin, url.searchParams)
+  // Policy, help, contact and company pages: their whole text goes into the first HTML.
+  if (seo && !isHead) seo = await withTextPage(seo, path, env.ASSETS, url.origin)
   if (seo?.redirectTo) {
     // An old address: send browsers and crawlers to the current one, keeping the query.
     const target = new URL(seo.redirectTo, url)
@@ -576,8 +580,12 @@ async function handleSitePath(request: Request, env: WorkerEnv, url: URL): Promi
   }
   if (!seo) {
     // Account, cart, checkout and sign-in pages are for one visitor: never in search results.
-    if (isPrivatePagePath(path)) headers.set('X-Robots-Tag', 'noindex, nofollow')
-    return withSecurityHeaders(new Response(assetResponse.body, { status: assetResponse.status, headers }))
+    if (!isPrivatePagePath(path)) return withSecurityHeaders(new Response(assetResponse.body, { status: assetResponse.status, headers }))
+    headers.set('X-Robots-Tag', 'noindex, nofollow')
+    headers.delete('Content-Length')
+    headers.delete('ETag')
+    const body = isHead ? null : renderPrivateHead(await assetResponse.text())
+    return withSecurityHeaders(new Response(body, { status: assetResponse.status, headers }))
   }
   if ((path === '/3d-models' || path.startsWith('/3d-models/') || path === '/plugins') && url.searchParams.get('search')?.trim()) {
     seo.robots = 'noindex, follow'

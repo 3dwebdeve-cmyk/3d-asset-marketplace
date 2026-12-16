@@ -1660,4 +1660,26 @@ button.navbar__link {
     left: var(--site-gutter);
   }
 
+  /* Search has its own full-width row under the header. It is outside the sticky header,
+     so it scrolls away with the page and passes under the logo row. It keeps the .navbar
+     class for the search box and category menu styles above. */
+  .navbar.navbar--search-row {
+    position: relative;
+    z-index: 99;
+    display: flex;
+    padding: 0.4rem calc(0.5 * var(--site-font-size));
+  }
+
+  .navbar.navbar--search-row .navbar__search {
+    height: 2.5rem;
+  }
+
+  .navbar.navbar--search-row .navbar__search-cat-trigger {
+    max-width: 42vw;
+  }
+
+  .navbar.navbar--search-row .navbar__category-picker.navbar__explore-menu {
+    max-height: calc(100dvh - var(--navbar-min-height) - 72px);
+  }
+
 }

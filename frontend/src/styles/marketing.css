@@ -2013,3 +2013,51 @@
 .custom-studio .hive-enquiry-copy > h2 + p{font-size:14px;line-height:1.55;font-weight:400;color:#2c3a4b}
 .custom-studio .brief-selector-wrap--compact .brief-selector-steps li{font-weight:600}
 @media(min-width:901px){.custom-studio .brief-selector-wrap--compact .brief-selector-steps li{font-size:15px}}
+
+.enquiry-files {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.enquiry-files input {
+  max-width: 100%;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.enquiry-files__hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.enquiry-files__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.enquiry-files__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.enquiry-files__list button {
+  min-width: 2rem;
+  min-height: 2rem;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.enquiry-form-card__header a {
+  color: var(--action-color);
+  font-weight: 600;
+}

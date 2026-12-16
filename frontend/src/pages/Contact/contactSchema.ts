@@ -1,15 +1,17 @@
 import { z } from 'zod'
 
-export const ENQUIRY_TYPES = [
-  '3D Model Information',
-  'Plugins & Tools',
-  'Custom 3D Modeling',
-  'Bulk Purchase / Studio Licensing',
-  'Technical Support',
+export const CONTACT_TOPICS = [
+  'Order or payment',
+  'Download problem',
+  'Refund request',
+  'Complaint',
+  'Account or sign-in',
+  'Question about a model or plugin',
+  'License or bulk purchase',
   'Other',
 ] as const
 
-export type EnquiryType = (typeof ENQUIRY_TYPES)[number]
+export type ContactTopic = (typeof CONTACT_TOPICS)[number]
 
 export const contactSchema = z.object({
   name: z
@@ -17,15 +19,14 @@ export const contactSchema = z.object({
     .trim()
     .min(2, 'Name must be at least 2 characters.')
     .max(120, 'Name must be at most 120 characters.'),
-  company: z.string().trim().max(160, 'Company must be at most 160 characters.'),
   email: z.email('Enter a valid email address.'),
-  enquiryType: z
+  topic: z
     .string()
     .refine(
-      (value): value is EnquiryType =>
-        (ENQUIRY_TYPES as readonly string[]).includes(value),
-      'Select an enquiry type.',
+      (value): value is ContactTopic => (CONTACT_TOPICS as readonly string[]).includes(value),
+      'Choose what your message is about.',
     ),
+  orderNumber: z.string().trim().max(80, 'Order number must be at most 80 characters.'),
   subject: z
     .string()
     .trim()
@@ -35,7 +36,8 @@ export const contactSchema = z.object({
     .string()
     .trim()
     .min(10, 'Message must be at least 10 characters.')
-    .max(5000, 'Message must be at most 5000 characters.'),
+    // The topic and order number lines are added to the message, and the server takes 5000.
+    .max(4800, 'Message must be at most 4800 characters.'),
   privacyAccepted: z
     .boolean()
     .refine((value) => value === true, 'Please agree to the Privacy Policy to continue.'),
@@ -44,9 +46,9 @@ export const contactSchema = z.object({
 
 export type ContactFormValues = {
   name: string
-  company: string
   email: string
-  enquiryType: EnquiryType | ''
+  topic: ContactTopic | ''
+  orderNumber: string
   subject: string
   message: string
   privacyAccepted: boolean
@@ -55,25 +57,26 @@ export type ContactFormValues = {
 
 export const defaultContactValues: ContactFormValues = {
   name: '',
-  company: '',
   email: '',
-  enquiryType: '',
+  topic: '',
+  orderNumber: '',
   subject: '',
   message: '',
   privacyAccepted: false,
   website: '',
 }
 
+/** The message as the team's email reads it (backend/contact/services.py splits these lines). */
 export function composeContactMessage(values: {
-  enquiryType: string
-  company: string
+  topic: string
+  orderNumber: string
   message: string
 }): string {
-  const lines = [
-    `Enquiry type: ${values.enquiryType}`,
-    values.company.trim() ? `Company / Studio: ${values.company.trim()}` : null,
+  const orderNumber = values.orderNumber.replace(/\s+/g, ' ').trim()
+  return [
+    `Topic: ${values.topic}`,
+    ...(orderNumber ? [`Order number: ${orderNumber}`] : []),
     '',
     values.message.trim(),
-  ]
-  return lines.filter((line) => line !== null).join('\n')
+  ].join('\n')
 }
