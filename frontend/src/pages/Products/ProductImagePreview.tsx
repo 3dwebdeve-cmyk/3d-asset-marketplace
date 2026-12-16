@@ -1,3 +1,6 @@
+import { SizedImage } from '../../components/SizedImage'
+import { STAGE_SIZES, STAGE_WIDTHS } from '../../lib/pictureCopies'
+
 interface ProductImagePreviewProps {
   src: string
   alt: string
@@ -12,8 +15,10 @@ export function ProductImagePreview({ src, alt, edgeColors, onError }: ProductIm
     : undefined
 
   return (
-    <img
+    <SizedImage
       src={src}
+      widths={STAGE_WIDTHS}
+      sizes={STAGE_SIZES}
       alt={alt}
       decoding="async"
       fetchPriority="high"

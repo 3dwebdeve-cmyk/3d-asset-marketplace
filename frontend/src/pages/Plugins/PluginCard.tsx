@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { SizedImage } from '../../components/SizedImage'
+import { CARD_SIZES, CARD_WIDTHS } from '../../lib/pictureCopies'
 import type { PublicPlugin } from '../../types/plugin'
 
 interface PluginCardProps {
@@ -27,8 +29,10 @@ export function PluginCard({ plugin }: PluginCardProps) {
       <div className="product-card__media">
         <Link to={detailPath} className="product-card__media-link" tabIndex={-1} aria-label={`View ${plugin.name} plugin`}>
           {plugin.thumbnail && !imgError ? (
-            <img
+            <SizedImage
               src={plugin.thumbnail}
+              widths={CARD_WIDTHS}
+              sizes={CARD_SIZES}
               alt={`${plugin.name} plugin preview`}
               width={640}
               height={400}
