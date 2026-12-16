@@ -20,4 +20,4 @@ View your order:
 If you did not expect this refund or have a question, contact us here and quote the order number above:
 {{ contact_link }}
 
-— 3D Asset Marketplace
+— AssetHive3D

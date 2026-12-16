@@ -174,7 +174,7 @@ class RegistrationService:
 
         try:
             send_text_mail(
-                subject="You already have a 3D Asset Marketplace account",
+                subject="You already have an AssetHive3D account",
                 body=(
                     "Someone tried to sign up with this email address, which already has "
                     "an account.\n\n"
@@ -448,7 +448,7 @@ class AuthenticationService:
             return
 
         reset_link = f"{frontend_base_url()}/forgot-password"
-        subject = "Your 3D Asset Marketplace password was changed"
+        subject = "Your AssetHive3D password was changed"
         body = (
             "Your account password was just changed.\n\n"
             "If you made this change, no further action is needed.\n"
@@ -504,7 +504,7 @@ class PasswordResetService:
         cls._send_account_link(
             user,
             event_type="password_reset",
-            subject="Reset your 3D Asset Marketplace password",
+            subject="Reset your AssetHive3D password",
             body=(
                 "We received a request to reset your password.\n\n"
                 f"Open this link to choose a new password:\n{cls._build_reset_link(user)}\n\n"
@@ -525,7 +525,7 @@ class PasswordResetService:
         cls._send_account_link(
             user,
             event_type="account_setup",
-            subject="Finish setting up your 3D Asset Marketplace account",
+            subject="Finish setting up your AssetHive3D account",
             body=(
                 "You signed up with this email address, but it has not been verified yet.\n\n"
                 "Open this link to choose your password and verify your email:\n"
@@ -650,7 +650,7 @@ class EmailVerificationService:
             return
 
         verification_link = cls._build_verification_link(user)
-        subject = "Verify your 3D Asset Marketplace email"
+        subject = "Verify your AssetHive3D email"
         body = (
             "Thanks for registering.\n\n"
             f"Confirm your email address by opening this link:\n{verification_link}\n\n"

@@ -64,7 +64,7 @@ class FinishSignupLinkTests(APITestCase):
 
         self.assertEqual(
             [m.subject for m in mail.outbox],
-            ["Finish setting up your 3D Asset Marketplace account"],
+            ["Finish setting up your AssetHive3D account"],
         )
         self.assertRegex(mail.outbox[0].body, r"/reset-password/[^/\s]+/[^/\s?]+\?setup=1")
         self.user.refresh_from_db()
@@ -92,4 +92,4 @@ class FinishSignupLinkTests(APITestCase):
 
         self._sign_up_again()
 
-        self.assertEqual([m.subject for m in mail.outbox], ["You already have a 3D Asset Marketplace account"])
+        self.assertEqual([m.subject for m in mail.outbox], ["You already have an AssetHive3D account"])

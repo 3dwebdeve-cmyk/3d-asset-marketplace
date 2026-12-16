@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PostgreSQL logical backup for 3D Asset Marketplace (Feature 13 / Backend 10/10 Phase J).
+# PostgreSQL logical backup for AssetHive3D (Feature 13 / Backend 10/10 Phase J).
 #
 # Prefer running from the repo root with Compose up:
 #   ./backend/scripts/backup_postgres.sh

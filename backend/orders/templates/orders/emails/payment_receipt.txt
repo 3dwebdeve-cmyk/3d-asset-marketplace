@@ -20,4 +20,4 @@ You can download them as often as you need for {{ download_hours }} hours, until
 {% endif %}
 Your invoice PDF is attached to this email.
 
-— 3D Asset Marketplace
+— AssetHive3D

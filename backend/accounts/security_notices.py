@@ -159,7 +159,7 @@ def deliver_mfa_enrollment_code(user: User, code: str) -> None:
         subject="Your administrator two-factor setup code",
         body=(
             "Someone entered your password on the administrator sign-in page of "
-            "3D Asset Marketplace and asked to set up two-factor sign-in.\n\n"
+            "AssetHive3D and asked to set up two-factor sign-in.\n\n"
             f"Setup code: {code}\n\n"
             "The code works once and expires in 15 minutes.\n"
             "If this was not you, do not use the code. Change your password now:\n"
@@ -177,7 +177,7 @@ def deliver_new_device_sign_in(user: User, user_agent: str) -> None:
     _deliver(
         user,
         event_type="new_device_sign_in",
-        subject="New sign-in to your 3D Asset Marketplace account",
+        subject="New sign-in to your AssetHive3D account",
         body=(
             "Your account was just signed in to from a browser we have not seen before.\n\n"
             f"When: {_when()}\n"
@@ -193,7 +193,7 @@ def deliver_admin_sign_in_alert(user: User, user_agent: str, method: str) -> Non
     from accounts.mfa import remaining_recovery_codes
 
     lines = [
-        "An administrator sign-in to the 3D Asset Marketplace console just completed.\n",
+        "An administrator sign-in to the AssetHive3D console just completed.\n",
         f"Account: {user.email}",
         f"When: {_when()}",
         f"Browser: {safe_email_text(user_agent) or 'unknown'}",
@@ -210,7 +210,7 @@ def deliver_admin_sign_in_alert(user: User, user_agent: str, method: str) -> Non
     _deliver(
         user,
         event_type="admin_sign_in",
-        subject="Administrator sign-in to 3D Asset Marketplace",
+        subject="Administrator sign-in to AssetHive3D",
         body="\n".join(lines) + "\n",
     )
 
@@ -221,7 +221,7 @@ def deliver_admin_session_reused_alert(user: User, user_agent: str, ip_address: 
         event_type="admin_session_reused",
         subject="Your administrator session was ended for safety",
         body=(
-            "Your 3D Asset Marketplace administrator session was just ended, because the same "
+            "Your AssetHive3D administrator session was just ended, because the same "
             "sign-in was used from two browsers.\n\n"
             f"When: {_when()}\n"
             f"Browser that used the old sign-in: {safe_email_text(user_agent) or 'unknown'}\n"
@@ -244,7 +244,7 @@ def deliver_admin_session_browser_changed_alert(
         event_type="admin_session_browser_changed",
         subject="Your administrator session was ended: a different browser used it",
         body=(
-            "Your 3D Asset Marketplace administrator session was just ended, because a "
+            "Your AssetHive3D administrator session was just ended, because a "
             "different browser tried to use it.\n\n"
             f"When: {_when()}\n"
             f"Signed in with: {safe_email_text(signed_in_browser) or 'unknown'}\n"
@@ -268,7 +268,7 @@ def deliver_admin_session_ip_changed_alert(
         event_type="admin_session_ip_changed",
         subject="Your administrator session is now used from a different network",
         body=(
-            "Your 3D Asset Marketplace administrator session is now being used from a "
+            "Your AssetHive3D administrator session is now being used from a "
             "different network address.\n\n"
             f"When: {_when()}\n"
             f"Before: {safe_email_text(previous_ip_address) or 'unknown'}\n"
@@ -287,7 +287,7 @@ def deliver_mfa_enabled(user: User) -> None:
         event_type="admin_mfa_enabled",
         subject="Two-factor sign-in was set up on your administrator account",
         body=(
-            "Two-factor sign-in was just set up on your 3D Asset Marketplace "
+            "Two-factor sign-in was just set up on your AssetHive3D "
             "administrator account.\n\n"
             f"When: {_when()}\n\n"
             "If you did not do this, someone has your password. Contact the other "

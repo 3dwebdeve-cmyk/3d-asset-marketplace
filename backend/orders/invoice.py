@@ -149,7 +149,7 @@ def build_invoice_pdf(order: Order) -> bytes:
     story.append(
         Paragraph(
             "Thank you for your purchase. This invoice is a record of payment "
-            "for digital assets on 3D Asset Marketplace.",
+            "for digital assets on AssetHive3D.",
             styles["Normal"],
         )
     )
