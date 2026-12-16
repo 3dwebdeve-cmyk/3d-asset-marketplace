@@ -36,6 +36,8 @@ export function Navbar() {
   const isMarketplaceHome = currentPath === '/' || currentPath === '/home'
   const isMarketplaceHeader = isMarketplaceHome || currentPath === '/categories'
   const isCompactNav = useMediaQuery('(max-width: 1200px)')
+  // Phones give search its own row under the header (navbar.css, .navbar--search-row).
+  const isPhone = useMediaQuery('(max-width: 640px)')
   const searchParams = new URLSearchParams(location.search)
   const categoryFromUrl = searchParams.get('category')?.trim() ?? ''
   const searchFromUrl = searchParams.get('search')?.trim() ?? ''
@@ -287,475 +289,483 @@ export function Navbar() {
       </button>
     ) : null
 
+  const phonePlaceholder = isPluginsRoute ? 'Search plugins...' : 'Search 3D models...'
+  const searchPlaceholder = isPhone ? phonePlaceholder : 'Search 3D models, plugins, creators...'
+  const searchForm = isMarketplaceHeader ? null : (
+    <form className="navbar__search" onSubmit={handleSearchSubmit} role="search">
+      {isCompactNav ? <div
+        className="navbar__search-cat"
+        ref={searchCatRef}
+        onMouseEnter={handleSearchCatMouseEnter}
+        onMouseLeave={handleSearchCatMouseLeave}
+      >
+        <button
+          type="button"
+          id="navbar-category-select"
+          className="navbar__search-cat-trigger"
+          aria-expanded={searchCatOpen}
+          aria-haspopup="menu"
+          aria-label={searchCatLabel}
+          onClick={() => setSearchCatOpen(true)}
+        >
+          <span className="navbar__search-cat-trigger-label">{searchCatLabel}</span>
+          <span className="navbar__search-cat-trigger-chevron" aria-hidden="true" />
+        </button>
+        {searchCatOpen ? (
+          <CategoryMenu
+            className="navbar__search-cat-menu"
+            categories={exploreTree}
+            selectedId={categoryId}
+            label="Search categories"
+            loading={productCategoriesQuery.isLoading}
+            error={productCategoriesQuery.isError}
+            onSelect={handleSelectCategory}
+            onClose={() => {
+              setSearchCatOpen(false)
+              searchCatRef.current?.querySelector<HTMLButtonElement>('.navbar__search-cat-trigger')?.focus()
+            }}
+          />
+        ) : null}
+      </div> : null}
+      <input
+        type="search"
+        className="navbar__search-input"
+        placeholder={searchPlaceholder}
+        value={searchInput}
+        onChange={(event) => setSearchInput(event.target.value)}
+        aria-label={isPluginsRoute ? 'Search plugins' : 'Search 3D models'}
+      />
+      <button type="submit" className="navbar__search-submit" aria-label="Search">
+        <svg
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+      </button>
+    </form>
+  )
+
   return (
-    <header
-      className={`navbar${isMarketplaceHeader ? ' navbar--marketplace-home' : ''}${mobileNavOpen ? ' navbar--mobile-open' : ''
-        }`}
-    >
-      <nav className="navbar__inner" aria-label="Main">
-        <div className="navbar__start">
-          <Link className="navbar__brand" to="/" onClick={closeMobileNav} aria-label="AssetHive3D">
-            <img
-              src="/images/AssetHive%203D.svg"
-              alt="AssetHive3D"
-              className="navbar__brand-logo"
-              width={176}
-              height={30}
-            />
-          </Link>
+    <>
+      <header
+        className={`navbar${isMarketplaceHeader ? ' navbar--marketplace-home' : ''}${mobileNavOpen ? ' navbar--mobile-open' : ''
+          }`}
+      >
+        <nav className="navbar__inner" aria-label="Main">
+          <div className="navbar__start">
+            <Link className="navbar__brand" to="/" onClick={closeMobileNav} aria-label="AssetHive3D">
+              <img
+                src="/images/AssetHive%203D.svg"
+                alt="AssetHive3D"
+                className="navbar__brand-logo"
+                width={176}
+                height={30}
+              />
+            </Link>
 
-          {!isCompactNav ? (
-            <div
-              className="navbar__explore navbar__explore--desktop"
-              ref={exploreRef}
-              onMouseEnter={handleExploreMouseEnter}
-              onMouseLeave={handleExploreMouseLeave}
-            >
+            {!isCompactNav ? (
+              <div
+                className="navbar__explore navbar__explore--desktop"
+                ref={exploreRef}
+                onMouseEnter={handleExploreMouseEnter}
+                onMouseLeave={handleExploreMouseLeave}
+              >
+                <button
+                  type="button"
+                  className="navbar__explore-trigger"
+                  aria-expanded={exploreOpen}
+                  aria-haspopup="menu"
+                  onClick={() => {
+                    if (exploreTimerRef.current) {
+                      clearTimeout(exploreTimerRef.current)
+                      exploreTimerRef.current = null
+                    }
+                    setExploreOpen(true)
+                  }}
+                >
+                  Explore
+                  <span className="navbar__explore-trigger-chevron" aria-hidden="true" />
+                </button>
+                {exploreOpen ? (
+                  <CategoryMenu
+                    categories={exploreTree}
+                    selectedId={categoryId}
+                    label="Explore categories"
+                    loading={productCategoriesQuery.isLoading}
+                    error={productCategoriesQuery.isError}
+                    onSelect={handleSelectCategory}
+                    onClose={() => {
+                      setExploreOpen(false)
+                      exploreRef.current?.querySelector<HTMLButtonElement>('.navbar__explore-trigger')?.focus()
+                    }}
+                  />
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          {isPhone ? null : searchForm}
+
+          {isCompactNav ? (
+            <div className="navbar__toolbar">
+              {renderCartButton('navbar__cart-button--mobile')}
               <button
                 type="button"
-                className="navbar__explore-trigger"
-                aria-expanded={exploreOpen}
-                aria-haspopup="menu"
-                onClick={() => {
-                  if (exploreTimerRef.current) {
-                    clearTimeout(exploreTimerRef.current)
-                    exploreTimerRef.current = null
-                  }
-                  setExploreOpen(true)
-                }}
+                className="navbar__menu-button"
+                aria-expanded={mobileNavOpen}
+                aria-controls={mobileNavId}
+                aria-label={mobileNavOpen ? 'Close menu' : 'Open menu'}
+                onClick={() => setMobileNavOpen((open) => !open)}
               >
-                Explore
-                <span className="navbar__explore-trigger-chevron" aria-hidden="true" />
+                <span className="navbar__menu-icon" aria-hidden="true">
+                  {mobileNavOpen ? (
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M4 7h16M4 12h16M4 17h16" />
+                    </svg>
+                  )}
+                </span>
               </button>
-              {exploreOpen ? (
-                <CategoryMenu
-                  categories={exploreTree}
-                  selectedId={categoryId}
-                  label="Explore categories"
-                  loading={productCategoriesQuery.isLoading}
-                  error={productCategoriesQuery.isError}
-                  onSelect={handleSelectCategory}
-                  onClose={() => {
-                    setExploreOpen(false)
-                    exploreRef.current?.querySelector<HTMLButtonElement>('.navbar__explore-trigger')?.focus()
-                  }}
-                />
-              ) : null}
             </div>
-          ) : null}
-        </div>
+          ) : (
+            <div className="navbar__actions navbar__actions--desktop">
+              <div className="navbar__primary-links">
+                <Link
+                  className={`navbar__link${isMarketplaceHome ? ' navbar__link--active' : ''}`}
+                  to="/"
+                  aria-current={isMarketplaceHome ? 'page' : undefined}
+                >
+                  Home
+                </Link>
+                <Link
+                  className={`navbar__link${isModelsRoute ? ' navbar__link--active' : ''}`}
+                  to="/3d-models"
+                  aria-current={isModelsRoute ? 'page' : undefined}
+                >
+                  {isMarketplaceHome ? '3D Model' : '3D Models'}
+                </Link>
+                <Link
+                  className={`navbar__link${isPluginsRoute ? ' navbar__link--active' : ''}`}
+                  to="/plugins"
+                  aria-current={isPluginsRoute ? 'page' : undefined}
+                >
+                  Plugins
+                </Link>
+                <Link
+                  className={`navbar__link${currentPath.startsWith('/custom-projects') ? ' navbar__link--active' : ''}`}
+                  to="/custom-projects"
+                  aria-current={currentPath.startsWith('/custom-projects') ? 'page' : undefined}
+                >
+                  Custom Projects
+                </Link>
+                <Link
+                  className={`navbar__link${currentPath === '/about' ? ' navbar__link--active' : ''}`}
+                  to="/about"
+                  aria-current={currentPath === '/about' ? 'page' : undefined}
+                >
+                  About
+                </Link>
+                <Link
+                  className={`navbar__link${currentPath === '/contact' ? ' navbar__link--active' : ''}`}
+                  to="/contact"
+                  aria-current={currentPath === '/contact' ? 'page' : undefined}
+                >
+                  Contact
+                </Link>
+              </div>
 
-        {!isMarketplaceHeader ? (
-          <form className="navbar__search" onSubmit={handleSearchSubmit} role="search">
-            {isCompactNav ? <div
-              className="navbar__search-cat"
-              ref={searchCatRef}
-              onMouseEnter={handleSearchCatMouseEnter}
-              onMouseLeave={handleSearchCatMouseLeave}
-            >
-              <button
-                type="button"
-                id="navbar-category-select"
-                className="navbar__search-cat-trigger"
-                aria-expanded={searchCatOpen}
-                aria-haspopup="menu"
-                aria-label={searchCatLabel}
-                onClick={() => setSearchCatOpen(true)}
+              <div
+                className={`navbar__account-actions${!isAuthenticated ? ' navbar__account-actions--guest' : ''
+                  }`}
               >
-                <span className="navbar__search-cat-trigger-label">{searchCatLabel}</span>
-                <span className="navbar__search-cat-trigger-chevron" aria-hidden="true" />
-              </button>
-              {searchCatOpen ? (
-                <CategoryMenu
-                  className="navbar__search-cat-menu"
-                  categories={exploreTree}
-                  selectedId={categoryId}
-                  label="Search categories"
-                  loading={productCategoriesQuery.isLoading}
-                  error={productCategoriesQuery.isError}
-                  onSelect={handleSelectCategory}
-                  onClose={() => {
-                    setSearchCatOpen(false)
-                    searchCatRef.current?.querySelector<HTMLButtonElement>('.navbar__search-cat-trigger')?.focus()
-                  }}
-                />
-              ) : null}
-            </div> : null}
-            <input
-              type="search"
-              className="navbar__search-input"
-              placeholder="Search 3D models, plugins, creators..."
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              aria-label={isPluginsRoute ? 'Search plugins' : 'Search 3D models'}
-            />
-            <button type="submit" className="navbar__search-submit" aria-label="Search">
-              <svg
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                aria-hidden="true"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <circle cx="11" cy="11" r="7" />
-                <path d="M20 20l-3.5-3.5" />
-              </svg>
-            </button>
-          </form>
+                {isAuthenticated ? (
+                  <>
+                    {renderCartButton('navbar__cart-button--desktop')}
+
+                    <div className="navbar__account" ref={accountRef}>
+                      <button
+                        type="button"
+                        className="navbar__account-trigger"
+                        data-testid="customer-account-trigger"
+                        aria-label={firstName}
+                        aria-expanded={accountOpen}
+                        aria-haspopup="menu"
+                        onClick={() => setAccountOpen((open) => !open)}
+                      >
+                        {user?.avatar ? (
+                          <img
+                            className="navbar__account-avatar"
+                            src={user.avatar}
+                            alt=""
+                            width={26}
+                            height={26}
+                          />
+                        ) : (
+                          <span className="navbar__account-avatar" aria-hidden="true" />
+                        )}
+                      </button>
+                      {accountOpen ? (
+                        <div className="navbar__account-menu" role="menu">
+                          <div className="navbar__account-menu-header">
+                            {user?.avatar ? (
+                              <img className="navbar__account-menu-avatar" src={user.avatar} alt="" />
+                            ) : (
+                              <span className="navbar__account-menu-avatar" aria-hidden="true" />
+                            )}
+                            <div className="navbar__account-menu-identity">
+                              <strong>{user?.full_name || firstName}</strong>
+                            </div>
+                          </div>
+                          <div className="navbar__account-menu-links">
+                          {isAdministrator(user?.role) ? (
+                            <>
+                              <Link
+                                role="menuitem"
+                                className={`navbar__account-item${currentPath === '/console' ? ' navbar__account-item--active' : ''}`}
+                                to="/console"
+                                onClick={() => setAccountOpen(false)}
+                              >
+                                <span className="navbar__account-item-icon navbar__account-item-icon--grid" aria-hidden="true" />
+                                Admin
+                              </Link>
+                              <Link
+                                role="menuitem"
+                                className={`navbar__account-item${currentPath === '/profile' ? ' navbar__account-item--active' : ''}`}
+                                to="/profile"
+                                onClick={() => setAccountOpen(false)}
+                              >
+                                <span className="navbar__account-item-icon navbar__account-item-icon--profile" aria-hidden="true" />
+                                Profile
+                              </Link>
+                            </>
+                          ) : (
+                            <>
+                              <Link
+                                role="menuitem"
+                                className={`navbar__account-item${currentPath === '/dashboard' ? ' navbar__account-item--active' : ''}`}
+                                to="/dashboard"
+                                onClick={() => setAccountOpen(false)}
+                              >
+                                <span className="navbar__account-item-icon navbar__account-item-icon--grid" aria-hidden="true" />
+                                Dashboard
+                              </Link>
+                              <Link
+                                role="menuitem"
+                                className={`navbar__account-item${currentPath === '/profile' ? ' navbar__account-item--active' : ''}`}
+                                to="/profile"
+                                onClick={() => setAccountOpen(false)}
+                              >
+                                <span className="navbar__account-item-icon navbar__account-item-icon--profile" aria-hidden="true" />
+                                Profile
+                              </Link>
+                            </>
+                          )}
+                          </div>
+                          <div className="navbar__account-menu-signout">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="navbar__account-item navbar__account-item--button"
+                            onClick={signOut}
+                          >
+                            <span className="navbar__account-item-icon navbar__account-item-icon--signout" aria-hidden="true" />
+                            Sign out
+                          </button>
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="navbar__guest-auth-pill">
+                      <AuthEntryButton
+                        mode="login"
+                        returnTo={null}
+                        className="navbar__link"
+                        data-testid="customer-login-trigger"
+                      >
+                        Login
+                      </AuthEntryButton>
+                      <span className="navbar__guest-auth-divider" aria-hidden="true" />
+                      <AuthEntryButton
+                        mode="register"
+                        returnTo={null}
+                        className="navbar__link navbar__link--primary"
+                      >
+                        Sign Up
+                      </AuthEntryButton>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </nav>
+
+        {isCompactNav && mobileNavOpen ? (
+          <button
+            type="button"
+            className="navbar__mobile-overlay"
+            aria-label="Close navigation menu"
+            onClick={closeMobileNav}
+          />
         ) : null}
 
         {isCompactNav ? (
-          <div className="navbar__toolbar">
-            {renderCartButton('navbar__cart-button--mobile')}
-            <button
-              type="button"
-              className="navbar__menu-button"
-              aria-expanded={mobileNavOpen}
-              aria-controls={mobileNavId}
-              aria-label={mobileNavOpen ? 'Close menu' : 'Open menu'}
-              onClick={() => setMobileNavOpen((open) => !open)}
-            >
-              <span className="navbar__menu-icon" aria-hidden="true">
-                {mobileNavOpen ? (
-                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
+          <div
+            id={mobileNavId}
+            className={`navbar__drawer${mobileNavOpen ? ' navbar__drawer--open' : ''}`}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site menu"
+            hidden={!mobileNavOpen}
+          >
+            {/* Top Header & Auth Section (matches Image 2) */}
+            <div className="navbar__drawer-top">
+              <div className="navbar__drawer-top-header">
+                <Link to="/" onClick={closeMobileNav} className="navbar__drawer-brand-link">
+                  <img
+                    src="/images/AssetHive%203D.svg"
+                    alt="AssetHive3D"
+                    className="navbar__drawer-brand-logo"
+                    width={176}
+                    height={30}
+                  />
+                </Link>
+                <button
+                  type="button"
+                  className="navbar__drawer-close"
+                  aria-label="Close menu"
+                  onClick={closeMobileNav}
+                >
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2">
                     <path d="M6 6l12 12M18 6L6 18" />
                   </svg>
-                ) : (
-                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M4 7h16M4 12h16M4 17h16" />
-                  </svg>
-                )}
-              </span>
-            </button>
-          </div>
-        ) : (
-          <div className="navbar__actions navbar__actions--desktop">
-            <div className="navbar__primary-links">
-              <Link
-                className={`navbar__link${isMarketplaceHome ? ' navbar__link--active' : ''}`}
-                to="/"
-                aria-current={isMarketplaceHome ? 'page' : undefined}
-              >
-                Home
-              </Link>
-              <Link
-                className={`navbar__link${isModelsRoute ? ' navbar__link--active' : ''}`}
-                to="/3d-models"
-                aria-current={isModelsRoute ? 'page' : undefined}
-              >
-                {isMarketplaceHome ? '3D Model' : '3D Models'}
-              </Link>
-              <Link
-                className={`navbar__link${isPluginsRoute ? ' navbar__link--active' : ''}`}
-                to="/plugins"
-                aria-current={isPluginsRoute ? 'page' : undefined}
-              >
-                Plugins
-              </Link>
-              <Link
-                className={`navbar__link${currentPath.startsWith('/custom-projects') ? ' navbar__link--active' : ''}`}
-                to="/custom-projects"
-                aria-current={currentPath.startsWith('/custom-projects') ? 'page' : undefined}
-              >
-                Custom Projects
-              </Link>
-              <Link
-                className={`navbar__link${currentPath === '/about' ? ' navbar__link--active' : ''}`}
-                to="/about"
-                aria-current={currentPath === '/about' ? 'page' : undefined}
-              >
-                About
-              </Link>
-              <Link
-                className={`navbar__link${currentPath === '/contact' ? ' navbar__link--active' : ''}`}
-                to="/contact"
-                aria-current={currentPath === '/contact' ? 'page' : undefined}
-              >
-                Contact
-              </Link>
-            </div>
+                </button>
+              </div>
 
-            <div
-              className={`navbar__account-actions${!isAuthenticated ? ' navbar__account-actions--guest' : ''
-                }`}
-            >
               {isAuthenticated ? (
-                <>
-                  {renderCartButton('navbar__cart-button--desktop')}
-
-                  <div className="navbar__account" ref={accountRef}>
+                <div className="navbar__drawer-user">
+                  <div className="navbar__drawer-user-info">
+                    {user?.avatar ? (
+                      <img className="navbar__account-avatar" src={user.avatar} alt="" />
+                    ) : (
+                      <span className="navbar__account-avatar" />
+                    )}
+                    <span className="navbar__drawer-user-name">{firstName}</span>
+                  </div>
+                  <div className="navbar__drawer-auth-buttons">
+                    {isAdministrator(user?.role) ? (
+                      <Link className="navbar__drawer-btn navbar__drawer-btn--subtle" to="/console" onClick={closeMobileNav}>
+                        ADMIN
+                      </Link>
+                    ) : (
+                      <Link className="navbar__drawer-btn navbar__drawer-btn--subtle" to="/dashboard" onClick={closeMobileNav}>
+                        DASHBOARD
+                      </Link>
+                    )}
+                    <Link className="navbar__drawer-btn navbar__drawer-btn--subtle" to="/profile" onClick={closeMobileNav}>
+                      PROFILE
+                    </Link>
                     <button
                       type="button"
-                      className="navbar__account-trigger"
-                      data-testid="customer-account-trigger"
-                      aria-label={firstName}
-                      aria-expanded={accountOpen}
-                      aria-haspopup="menu"
-                      onClick={() => setAccountOpen((open) => !open)}
+                      className="navbar__drawer-btn navbar__drawer-btn--signup"
+                      onClick={() => {
+                        closeMobileNav()
+                        signOut()
+                      }}
                     >
-                      {user?.avatar ? (
-                        <img
-                          className="navbar__account-avatar"
-                          src={user.avatar}
-                          alt=""
-                          width={26}
-                          height={26}
-                        />
-                      ) : (
-                        <span className="navbar__account-avatar" aria-hidden="true" />
-                      )}
+                      SIGN OUT
                     </button>
-                    {accountOpen ? (
-                      <div className="navbar__account-menu" role="menu">
-                        <div className="navbar__account-menu-header">
-                          {user?.avatar ? (
-                            <img className="navbar__account-menu-avatar" src={user.avatar} alt="" />
-                          ) : (
-                            <span className="navbar__account-menu-avatar" aria-hidden="true" />
-                          )}
-                          <div className="navbar__account-menu-identity">
-                            <strong>{user?.full_name || firstName}</strong>
-                          </div>
-                        </div>
-                        <div className="navbar__account-menu-links">
-                        {isAdministrator(user?.role) ? (
-                          <>
-                            <Link
-                              role="menuitem"
-                              className={`navbar__account-item${currentPath === '/console' ? ' navbar__account-item--active' : ''}`}
-                              to="/console"
-                              onClick={() => setAccountOpen(false)}
-                            >
-                              <span className="navbar__account-item-icon navbar__account-item-icon--grid" aria-hidden="true" />
-                              Admin
-                            </Link>
-                            <Link
-                              role="menuitem"
-                              className={`navbar__account-item${currentPath === '/profile' ? ' navbar__account-item--active' : ''}`}
-                              to="/profile"
-                              onClick={() => setAccountOpen(false)}
-                            >
-                              <span className="navbar__account-item-icon navbar__account-item-icon--profile" aria-hidden="true" />
-                              Profile
-                            </Link>
-                          </>
-                        ) : (
-                          <>
-                            <Link
-                              role="menuitem"
-                              className={`navbar__account-item${currentPath === '/dashboard' ? ' navbar__account-item--active' : ''}`}
-                              to="/dashboard"
-                              onClick={() => setAccountOpen(false)}
-                            >
-                              <span className="navbar__account-item-icon navbar__account-item-icon--grid" aria-hidden="true" />
-                              Dashboard
-                            </Link>
-                            <Link
-                              role="menuitem"
-                              className={`navbar__account-item${currentPath === '/profile' ? ' navbar__account-item--active' : ''}`}
-                              to="/profile"
-                              onClick={() => setAccountOpen(false)}
-                            >
-                              <span className="navbar__account-item-icon navbar__account-item-icon--profile" aria-hidden="true" />
-                              Profile
-                            </Link>
-                          </>
-                        )}
-                        </div>
-                        <div className="navbar__account-menu-signout">
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="navbar__account-item navbar__account-item--button"
-                          onClick={signOut}
-                        >
-                          <span className="navbar__account-item-icon navbar__account-item-icon--signout" aria-hidden="true" />
-                          Sign out
-                        </button>
-                        </div>
-                      </div>
-                    ) : null}
                   </div>
-                </>
+                </div>
               ) : (
-                <>
-                  <div className="navbar__guest-auth-pill">
-                    <AuthEntryButton
-                      mode="login"
-                      returnTo={null}
-                      className="navbar__link"
-                      data-testid="customer-login-trigger"
-                    >
-                      Login
-                    </AuthEntryButton>
-                    <span className="navbar__guest-auth-divider" aria-hidden="true" />
-                    <AuthEntryButton
-                      mode="register"
-                      returnTo={null}
-                      className="navbar__link navbar__link--primary"
-                    >
-                      Sign Up
-                    </AuthEntryButton>
-                  </div>
-                </>
+                <div className="navbar__drawer-auth-buttons">
+                  <AuthEntryButton
+                    mode="login"
+                    returnTo={null}
+                    className="navbar__drawer-btn navbar__drawer-btn--login"
+                    data-testid="mobile-drawer-login-btn"
+                    onClick={closeMobileNav}
+                  >
+                    LOGIN
+                  </AuthEntryButton>
+                  <AuthEntryButton
+                    mode="register"
+                    returnTo={null}
+                    className="navbar__drawer-btn navbar__drawer-btn--signup"
+                    data-testid="mobile-drawer-signup-btn"
+                    onClick={closeMobileNav}
+                  >
+                    SIGN UP
+                  </AuthEntryButton>
+                </div>
               )}
             </div>
-          </div>
-        )}
-      </nav>
 
-      {isCompactNav && mobileNavOpen ? (
-        <button
-          type="button"
-          className="navbar__mobile-overlay"
-          aria-label="Close navigation menu"
-          onClick={closeMobileNav}
-        />
-      ) : null}
-
-      {isCompactNav ? (
-        <div
-          id={mobileNavId}
-          className={`navbar__drawer${mobileNavOpen ? ' navbar__drawer--open' : ''}`}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Site menu"
-          hidden={!mobileNavOpen}
-        >
-          {/* Top Header & Auth Section (matches Image 2) */}
-          <div className="navbar__drawer-top">
-            <div className="navbar__drawer-top-header">
-              <Link to="/" onClick={closeMobileNav} className="navbar__drawer-brand-link">
-                <img
-                  src="/images/AssetHive%203D.svg"
-                  alt="AssetHive3D"
-                  className="navbar__drawer-brand-logo"
-                  width={176}
-                  height={30}
-                />
-              </Link>
-              <button
-                type="button"
-                className="navbar__drawer-close"
-                aria-label="Close menu"
-                onClick={closeMobileNav}
-              >
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-            </div>
-
-            {isAuthenticated ? (
-              <div className="navbar__drawer-user">
-                <div className="navbar__drawer-user-info">
-                  {user?.avatar ? (
-                    <img className="navbar__account-avatar" src={user.avatar} alt="" />
-                  ) : (
-                    <span className="navbar__account-avatar" />
-                  )}
-                  <span className="navbar__drawer-user-name">{firstName}</span>
-                </div>
-                <div className="navbar__drawer-auth-buttons">
-                  {isAdministrator(user?.role) ? (
-                    <Link className="navbar__drawer-btn navbar__drawer-btn--subtle" to="/console" onClick={closeMobileNav}>
-                      ADMIN
-                    </Link>
-                  ) : (
-                    <Link className="navbar__drawer-btn navbar__drawer-btn--subtle" to="/dashboard" onClick={closeMobileNav}>
-                      DASHBOARD
-                    </Link>
-                  )}
-                  <Link className="navbar__drawer-btn navbar__drawer-btn--subtle" to="/profile" onClick={closeMobileNav}>
-                    PROFILE
-                  </Link>
-                  <button
-                    type="button"
-                    className="navbar__drawer-btn navbar__drawer-btn--signup"
-                    onClick={() => {
-                      closeMobileNav()
-                      signOut()
-                    }}
+            {/* Drawer Menu & Explore Accordions */}
+            <div className="navbar__drawer-body">
+              {/* Menu Dropdown Accordion */}
+              <div className={`navbar__drawer-accordion${drawerMenuOpen ? ' navbar__drawer-accordion--open' : ''}`}>
+                <button
+                  type="button"
+                  className="navbar__drawer-accordion-trigger"
+                  aria-expanded={drawerMenuOpen}
+                  onClick={() => setDrawerMenuOpen((open) => !open)}
+                >
+                  <span>MENU</span>
+                  <svg
+                    className={`navbar__drawer-chevron${drawerMenuOpen ? ' navbar__drawer-chevron--open' : ''}`}
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="currentColor"
+                    aria-hidden="true"
                   >
-                    SIGN OUT
-                  </button>
-                </div>
+                    <path d="M7 10l5 5 5-5z" />
+                  </svg>
+                </button>
+                {drawerMenuOpen ? (
+                  <nav className="navbar__drawer-subnav" aria-label="Menu links">
+                    <Link className="navbar__drawer-sublink" to="/" onClick={closeMobileNav}>
+                      Home
+                    </Link>
+                    <Link className="navbar__drawer-sublink" to="/3d-models" onClick={closeMobileNav}>
+                      3D model
+                    </Link>
+                    <Link className="navbar__drawer-sublink" to="/plugins" onClick={closeMobileNav}>
+                      Plugin
+                    </Link>
+                    <Link className="navbar__drawer-sublink" to="/custom-projects" onClick={closeMobileNav}>
+                      Custom project
+                    </Link>
+                    <div className="navbar__drawer-subdivider" role="separator" />
+                    <Link className="navbar__drawer-sublink" to="/about" onClick={closeMobileNav}>
+                      About
+                    </Link>
+                    <Link className="navbar__drawer-sublink" to="/contact" onClick={closeMobileNav}>
+                      Contact
+                    </Link>
+                  </nav>
+                ) : null}
               </div>
-            ) : (
-              <div className="navbar__drawer-auth-buttons">
-                <AuthEntryButton
-                  mode="login"
-                  returnTo={null}
-                  className="navbar__drawer-btn navbar__drawer-btn--login"
-                  data-testid="mobile-drawer-login-btn"
-                  onClick={closeMobileNav}
-                >
-                  LOGIN
-                </AuthEntryButton>
-                <AuthEntryButton
-                  mode="register"
-                  returnTo={null}
-                  className="navbar__drawer-btn navbar__drawer-btn--signup"
-                  data-testid="mobile-drawer-signup-btn"
-                  onClick={closeMobileNav}
-                >
-                  SIGN UP
-                </AuthEntryButton>
-              </div>
-            )}
-          </div>
-
-          {/* Drawer Menu & Explore Accordions */}
-          <div className="navbar__drawer-body">
-            {/* Menu Dropdown Accordion */}
-            <div className={`navbar__drawer-accordion${drawerMenuOpen ? ' navbar__drawer-accordion--open' : ''}`}>
-              <button
-                type="button"
-                className="navbar__drawer-accordion-trigger"
-                aria-expanded={drawerMenuOpen}
-                onClick={() => setDrawerMenuOpen((open) => !open)}
-              >
-                <span>MENU</span>
-                <svg
-                  className={`navbar__drawer-chevron${drawerMenuOpen ? ' navbar__drawer-chevron--open' : ''}`}
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path d="M7 10l5 5 5-5z" />
-                </svg>
-              </button>
-              {drawerMenuOpen ? (
-                <nav className="navbar__drawer-subnav" aria-label="Menu links">
-                  <Link className="navbar__drawer-sublink" to="/" onClick={closeMobileNav}>
-                    Home
-                  </Link>
-                  <Link className="navbar__drawer-sublink" to="/3d-models" onClick={closeMobileNav}>
-                    3D model
-                  </Link>
-                  <Link className="navbar__drawer-sublink" to="/plugins" onClick={closeMobileNav}>
-                    Plugin
-                  </Link>
-                  <Link className="navbar__drawer-sublink" to="/custom-projects" onClick={closeMobileNav}>
-                    Custom project
-                  </Link>
-                  <div className="navbar__drawer-subdivider" role="separator" />
-                  <Link className="navbar__drawer-sublink" to="/about" onClick={closeMobileNav}>
-                    About
-                  </Link>
-                  <Link className="navbar__drawer-sublink" to="/contact" onClick={closeMobileNav}>
-                    Contact
-                  </Link>
-                </nav>
-              ) : null}
             </div>
           </div>
-        </div>
-      ) : null}
-    </header>
+        ) : null}
+      </header>
+      {/* Outside the header, so it scrolls away while the logo row stays stuck. */}
+      {isPhone && searchForm ? <div className="navbar navbar--search-row">{searchForm}</div> : null}
+    </>
   )
 }

@@ -159,6 +159,33 @@ describe('Navbar', () => {
     }
   })
 
+  it.each([
+    ['/3d-models', 'Search 3D models...'],
+    ['/plugins', 'Search plugins...'],
+  ])('gives search its own row under the header on phones (%s)', (path, placeholder) => {
+    const originalMatchMedia = window.matchMedia
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('max-width'),
+      media: query, onchange: null,
+      addListener: vi.fn(), removeListener: vi.fn(),
+      addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+    }))
+    try {
+      renderNavbar(path)
+      const search = screen.getByRole('search')
+      expect(screen.getByRole('banner')).not.toContainElement(search)
+      expect(search.parentElement).toHaveClass('navbar--search-row')
+      expect(screen.getByRole('searchbox')).toHaveAttribute('placeholder', placeholder)
+    } finally {
+      window.matchMedia = originalMatchMedia
+    }
+  })
+
+  it('keeps search inside the header on wider screens', () => {
+    renderNavbar('/3d-models')
+    expect(screen.getByRole('banner')).toContainElement(screen.getByRole('search'))
+  })
+
   it('uses the white marketplace header and existing categories on home', async () => {
     const user = userEvent.setup()
     const categoryId = '44bba207-8a0c-490d-abdf-5a383ed2111b'
