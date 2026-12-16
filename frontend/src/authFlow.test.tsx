@@ -49,6 +49,8 @@ beforeAll(async () => {
       return reply(linkSignsIn ? { detail: 'ok', ...session } : { detail: 'ok' })
     }
     if (url.includes('password-reset')) return reply({ detail: 'Password has been reset.' })
+    if (url.endsWith('/auth/change-password/')) return reply('', 204)
+    if (url.endsWith('/auth/profile/')) return reply({ ...testUser, avatar: '' })
     // Page content is not under test.
     throw new AxiosError('not mocked', 'ERR_BAD_REQUEST', config, {}, reply({}, 404))
   }
@@ -155,6 +157,24 @@ describe('the email verification link', () => {
     const user = open('/verify-email/abc/def')
     await popup()
     expect(window.location.pathname).toBe('/')
+    await signIn(user)
+    await landsOn('/')
+  })
+})
+
+describe('changing the password on the profile page', () => {
+  it('signs out, goes home with the sign-in popup, then home', slow, async () => {
+    useAuthStore.setState({ accessToken: 'token', user: testUser, isAuthenticated: true })
+    const user = open('/profile')
+    await user.type(await screen.findByLabelText(/current password/i, {}, wait), 'OldPass123!')
+    await user.type(screen.getByLabelText(/^new password$/i), 'NewPass123!')
+    await user.type(screen.getByLabelText(/^confirm password$/i), 'NewPass123!')
+    await user.click(screen.getByRole('button', { name: /update password/i }))
+
+    await popup()
+    expect(window.location.pathname).toBe('/')
+    expect(useAuthStore.getState().isAuthenticated).toBe(false)
+
     await signIn(user)
     await landsOn('/')
   })
