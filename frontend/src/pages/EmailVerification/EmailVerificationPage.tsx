@@ -1,7 +1,6 @@
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import { Link, useParams } from 'react-router-dom'
 
-import { AuthEntryButton } from '../../components/auth/AuthEntryButton'
 import { Alert } from '../../components/ui/Alert'
 import { Spinner } from '../../components/ui/Spinner'
 import { useEmailVerification } from './useEmailVerification'
@@ -15,7 +14,7 @@ export function EmailVerificationPage() {
 
   const { uid = '', token = '' } = useParams<{ uid: string; token: string }>()
   const hasLink = Boolean(uid && token)
-  const { isVerifying, serverError, successMessage } = useEmailVerification(uid, token)
+  const { isVerifying, serverError } = useEmailVerification(uid, token)
 
   return (
     <main className="auth-page">
@@ -38,18 +37,11 @@ export function EmailVerificationPage() {
         {hasLink && isVerifying ? <Spinner label="Verifying your email..." /> : null}
 
         {serverError ? <Alert variant="error" message={serverError} /> : null}
-        {successMessage ? <Alert variant="success" message={successMessage} /> : null}
 
         <p className="auth-card__footer">
-          {successMessage ? (
-            <AuthEntryButton mode="login" className="auth-link auth-link--button">
-              Continue to sign in
-            </AuthEntryButton>
-          ) : (
-            <Link className="auth-link" to="/verify-email/resend">
-              Resend verification email
-            </Link>
-          )}
+          <Link className="auth-link" to="/verify-email/resend">
+            Resend verification email
+          </Link>
         </p>
       </section>
     </main>

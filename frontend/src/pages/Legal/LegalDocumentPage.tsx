@@ -302,6 +302,13 @@ function CookiesBody() {
               </tr>
               <tr>
                 <td>
+                  <code>signup_browser</code>
+                </td>
+                <td>Signs you in when you open the email link after signing up in this browser.</td>
+                <td>24 hours</td>
+              </tr>
+              <tr>
+                <td>
                   <code>csrftoken</code>
                 </td>
                 <td>Protects staff back-office forms against cross-site request forgery.</td>

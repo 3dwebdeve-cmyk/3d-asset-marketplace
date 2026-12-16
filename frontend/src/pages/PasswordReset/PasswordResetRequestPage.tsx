@@ -51,7 +51,7 @@ export function PasswordResetRequestPage() {
         ) : null}
 
         <p className="auth-card__footer">
-          <AuthEntryButton mode="login" className="auth-link auth-link--button">
+          <AuthEntryButton mode="login" returnTo={null} className="auth-link auth-link--button">
             Back to sign in
           </AuthEntryButton>
         </p>

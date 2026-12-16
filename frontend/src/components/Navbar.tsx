@@ -584,7 +584,7 @@ export function Navbar() {
                   <div className="navbar__guest-auth-pill">
                     <AuthEntryButton
                       mode="login"
-                      returnTo={location.pathname}
+                      returnTo={null}
                       className="navbar__link"
                       data-testid="customer-login-trigger"
                     >
@@ -593,7 +593,7 @@ export function Navbar() {
                     <span className="navbar__guest-auth-divider" aria-hidden="true" />
                     <AuthEntryButton
                       mode="register"
-                      returnTo={location.pathname}
+                      returnTo={null}
                       className="navbar__link navbar__link--primary"
                     >
                       Sign Up
@@ -687,7 +687,7 @@ export function Navbar() {
               <div className="navbar__drawer-auth-buttons">
                 <AuthEntryButton
                   mode="login"
-                  returnTo={location.pathname}
+                  returnTo={null}
                   className="navbar__drawer-btn navbar__drawer-btn--login"
                   data-testid="mobile-drawer-login-btn"
                   onClick={closeMobileNav}
@@ -696,7 +696,7 @@ export function Navbar() {
                 </AuthEntryButton>
                 <AuthEntryButton
                   mode="register"
-                  returnTo={location.pathname}
+                  returnTo={null}
                   className="navbar__drawer-btn navbar__drawer-btn--signup"
                   data-testid="mobile-drawer-signup-btn"
                   onClick={closeMobileNav}

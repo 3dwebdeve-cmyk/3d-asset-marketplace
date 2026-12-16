@@ -92,4 +92,4 @@ class FinishSignupLinkTests(APITestCase):
 
         self._sign_up_again()
 
-        self.assertEqual([m.subject for m in mail.outbox], ["Account registration attempt"])
+        self.assertEqual([m.subject for m in mail.outbox], ["You already have a 3D Asset Marketplace account"])

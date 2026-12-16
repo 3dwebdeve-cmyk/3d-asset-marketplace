@@ -202,10 +202,11 @@ export async function resendEmailVerification(
   return response.data
 }
 
+/** ``access`` and ``user`` come only when the link signs this browser in. */
 export async function confirmEmailVerification(
   payload: EmailVerificationConfirmPayload,
-): Promise<{ detail: string }> {
-  const response = await apiClient.post<{ detail: string }>(
+): Promise<{ detail: string } & Partial<LoginResponse>> {
+  const response = await apiClient.post<{ detail: string } & Partial<LoginResponse>>(
     '/api/v1/auth/email-verification/confirm/',
     payload,
   )

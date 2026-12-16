@@ -1,11 +1,16 @@
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 
 import { AuthEntryButton } from '../../components/auth/AuthEntryButton'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
+import { toast } from '../../lib/toast'
+import { useAuthStore } from '../../store/authStore'
+import { useAuthUiStore } from '../../store/authUiStore'
 import { usePasswordResetConfirmForm } from './usePasswordResetConfirmForm'
 
 export function PasswordResetConfirmPage() {
@@ -24,6 +29,24 @@ export function PasswordResetConfirmPage() {
   const hasLink = Boolean(uid && token)
   const { register, handleSubmit, errors, isSubmitting, serverError, successMessage, onSubmit } =
     usePasswordResetConfirmForm(uid, token)
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+
+  // Done: go home with the sign-in popup open. The server has ended every session of the
+  // account, so this browser drops its own too instead of looking signed in.
+  useEffect(() => {
+    if (!successMessage) {
+      return
+    }
+    const { isAuthenticated, clearSession } = useAuthStore.getState()
+    if (isAuthenticated) {
+      clearSession()
+      queryClient.clear()
+    }
+    toast.success(successMessage)
+    navigate('/', { replace: true })
+    useAuthUiStore.getState().open({ mode: 'login', returnTo: null })
+  }, [successMessage, navigate, queryClient])
 
   return (
     <main className="auth-page">
@@ -100,7 +123,7 @@ export function PasswordResetConfirmPage() {
         ) : null}
 
         <p className="auth-card__footer">
-          <AuthEntryButton mode="login" className="auth-link auth-link--button">
+          <AuthEntryButton mode="login" returnTo={null} className="auth-link auth-link--button">
             Back to sign in
           </AuthEntryButton>
         </p>

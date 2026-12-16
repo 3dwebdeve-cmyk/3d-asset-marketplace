@@ -174,12 +174,15 @@ class RegistrationService:
 
         try:
             send_text_mail(
-                subject="Account registration attempt",
+                subject="You already have a 3D Asset Marketplace account",
                 body=(
-                    "Someone tried to create a 3D Asset Marketplace account with this "
-                    "email address.\n\n"
-                    "If this was you, sign in or reset your password instead. "
-                    "If it was not you, you can ignore this message.\n"
+                    "Someone tried to sign up with this email address, which already has "
+                    "an account.\n\n"
+                    f"Sign in: {frontend_base_url()}/login\n"
+                    "If you signed up with Google, use \"Sign in with Google\".\n\n"
+                    "Forgot your password, or want one as well as Google?\n"
+                    f"{frontend_base_url()}/forgot-password\n\n"
+                    "If this was not you, you can ignore this message.\n"
                 ),
                 recipients=[email],
             )
@@ -696,7 +699,8 @@ class EmailVerificationService:
 
     @classmethod
     @transaction.atomic
-    def confirm_verification(cls, uid: str, token: str) -> User:
+    def confirm_verification(cls, uid: str, token: str) -> tuple[User, bool]:
+        """Returns the user, and True when this link is what verified the address."""
         user = PasswordResetService._get_user_from_uid(uid)
         if user is None:
             log_email_verification(action="confirm_failure", email=None)
@@ -708,14 +712,14 @@ class EmailVerificationService:
                 email=user.email,
                 user_id=str(user.pk),
             )
-            return user
+            return user, False
 
         if not email_verification_token_generator.check_token(user, token):
             log_email_verification(action="confirm_failure", email=user.email)
             raise AuthenticationError("Invalid or expired email verification link.")
 
         cls.mark_verified(user, action="confirm_success")
-        return user
+        return user, True
 
     @classmethod
     def mark_verified(cls, user: User, *, action: str = "mark_verified") -> User:
