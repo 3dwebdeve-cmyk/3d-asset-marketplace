@@ -48,6 +48,15 @@ describe('siteHeaderHtml', () => {
     expect(parse(siteHeaderHtml('/plugins')).querySelector('form')?.getAttribute('action')).toBe('/plugins')
   })
 
+  it('repeats the search box in a row under the header, for phones', () => {
+    const doc = parse(siteHeaderHtml('/plugins'))
+    const row = doc.querySelector('header + .navbar--search-row')!
+    expect(row.querySelector('form')?.getAttribute('action')).toBe('/plugins')
+    expect(row.querySelector('input')?.getAttribute('placeholder')).toBe('Search plugins...')
+    expect(parse(siteHeaderHtml('/about')).querySelector('.navbar--search-row input')?.getAttribute('placeholder')).toBe('Search 3D models...')
+    expect(doc.querySelectorAll('#navbar-category-select')).toHaveLength(1)
+  })
+
   it('leaves the search box out on the home page and the category list, as the app does', () => {
     for (const path of ['/', '/categories']) {
       const doc = parse(siteHeaderHtml(path))

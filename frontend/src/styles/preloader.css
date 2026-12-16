@@ -173,6 +173,20 @@ html[data-session-hint] .site-page-summary [data-session="guest"] {
   }
 }
 
+/* It also holds the search box twice: in the header, and in the row under it that phones
+   use (navbar.css, .navbar--search-row). The app draws only the one that fits. */
+@media (max-width: 640px) {
+  .site-page-summary__navbar .navbar__inner > .navbar__search {
+    display: none;
+  }
+}
+
+@media not all and (max-width: 640px) {
+  .site-page-summary .navbar.navbar--search-row {
+    display: none;
+  }
+}
+
 /* The model page's similar models are in the server page twice (worker/productDetail.ts): beside
    the gallery for a two-column page, under it for one column, as the app places them. On one
    column the side list stays, empty, as in the app (it keeps its gap in the column). */
