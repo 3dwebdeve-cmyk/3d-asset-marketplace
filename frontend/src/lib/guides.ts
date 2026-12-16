@@ -289,7 +289,7 @@ export const GUIDES: readonly Guide[] = [
     title: 'Choosing 3D Furniture Models for Visualization',
     h1: 'How to choose 3D furniture models for interior visualization',
     description:
-      'What to check before you buy furniture 3D models for interior renders: real-world scale, mesh quality, textures, file formats and how they fit your render engine.',
+      'What to check before you buy furniture 3D models for interior renders: real-world scale, mesh quality, textures, file formats and fit with your render engine.',
     intro:
       'For interior visualization, look for correct real-world scale, clean geometry, usable textures and a file format your render software opens. Checking those four things on the listing before you buy saves most of the work of fixing a model afterwards.',
     sections: [

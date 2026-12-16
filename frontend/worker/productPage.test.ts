@@ -194,7 +194,7 @@ describe('product page in the first HTML response', () => {
   it('sets the head from the same data: title, description, canonical and product price', async () => {
     backend(catalog)
     const { doc } = await page()
-    expect(doc.title).toBe('Chrome Glass Bubble Chandelier – Lights 3D Model (FBX, MAX) | AssetHive3D')
+    expect(doc.title).toBe('Chrome Glass Bubble Chandelier 3D Model | AssetHive3D')
     const description = doc.querySelector('meta[name="description"]')!.getAttribute('content')!
     expect(description.startsWith('Chrome Glass Bubble Chandelier 3D model for 3ds max. Formats: FBX, MAX. Standard license, from $1.00. Secure checkout and instant download.')).toBe(true)
     expect(description.length).toBeLessThanOrEqual(155)

@@ -40,7 +40,7 @@ const FURNITURE_AND_INTERIOR: Record<string, Entry> = {
       'Filter by software and format, compare license types, and check each model\'s renders before you decide.',
   },
   household: {
-    title: 'Household 3D Models – Home Décor & Everyday Objects',
+    title: 'Household & Home Décor 3D Models',
     h1: 'Household 3D Models',
     description: 'Household 3D models: everyday objects and décor for interior scenes and visualization. ' + BUY_LINE,
     intro:
@@ -48,7 +48,7 @@ const FURNITURE_AND_INTERIOR: Record<string, Entry> = {
       'Every listing shows its formats and license before you buy.',
   },
   lights: {
-    title: 'Lighting 3D Models – Lamps, Pendants & Fixtures',
+    title: 'Lighting 3D Models – Lamps & Pendants',
     h1: 'Lighting 3D Models',
     description: 'Lighting 3D models: lamps, pendants and fixtures for interior visualization. ' + BUY_LINE,
     intro:
@@ -75,7 +75,7 @@ FURNITURE_AND_INTERIOR['lifestyle-visualization'] = FURNITURE_AND_INTERIOR['life
 
 const OTHER_CATEGORIES: Record<string, Entry> = {
   products: {
-    title: 'Product 3D Models for Visualization & E-commerce',
+    title: 'Product 3D Models for E-commerce',
     h1: 'Product 3D Models',
     description: 'Product 3D models for visualization, advertising and e-commerce viewers. ' + BUY_LINE,
     intro:
@@ -184,7 +184,7 @@ export function buildCategoryTitle(copy: CategorySeoCopy): string {
 }
 
 export const ALL_MODELS_SEO = {
-  title: '3D Models for Furniture, Interiors & Visualization',
+  title: '3D Models for Furniture & Interiors',
   h1: '3D Models for Furniture, Interiors & Visualization',
   description:
     'Browse 3D models for furniture, interiors, lighting, plants and product visualization. ' + BUY_LINE,

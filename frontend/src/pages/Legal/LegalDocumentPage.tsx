@@ -10,6 +10,7 @@ import {
   PRIVACY_PATH,
   TERMS_PATH,
 } from '../../lib/legalDocuments'
+import { STATIC_PAGE_SEO } from '../../lib/seoPages'
 
 type LegalKind = 'terms' | 'privacy' | 'cookies'
 
@@ -29,7 +30,7 @@ const COPY: Record<
   privacy: {
     title: 'Privacy Policy | AssetHive3D',
     description:
-      'How AssetHive3D collects, uses, and protects account and order information.',
+      STATIC_PAGE_SEO['/privacy'].description,
     heading: 'Privacy Policy',
     version: LEGAL_DOCUMENT_VERSIONS.privacy,
     otherLabel: 'Terms of Service',
@@ -355,7 +356,7 @@ function CookiesBody() {
             className="auth-link"
             href="https://stripe.com/legal/cookies-policy"
             target="_blank"
-            rel="noreferrer"
+            rel="noreferrer nofollow"
           >
             Stripe&apos;s cookie policy
           </a>
