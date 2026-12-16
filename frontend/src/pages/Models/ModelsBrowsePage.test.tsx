@@ -471,7 +471,7 @@ describe('ModelsBrowsePage', () => {
     await waitFor(() => {
       expect(container.querySelector('.site-hero-banner__image')).toHaveAttribute(
         'src',
-        '/images/new%20banner%20image%20size/Food%20&%20Drink.webp',
+        '/images/new%20banner%20image%20size/Food%20%26%20Drink.webp',
       )
     })
   })
