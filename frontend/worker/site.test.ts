@@ -46,7 +46,8 @@ const plugin = {
 function createEnv(assetResponse: Response = htmlShell()): WorkerEnv {
   return {
     BACKEND_ORIGIN: BACKEND_ORIGIN,
-    ASSETS: { fetch: vi.fn().mockResolvedValue(assetResponse) },
+    // A new response for each request, as the real asset binding gives.
+    ASSETS: { fetch: vi.fn().mockImplementation(async () => assetResponse.clone()) },
   }
 }
 

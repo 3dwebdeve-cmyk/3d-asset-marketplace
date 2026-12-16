@@ -72,6 +72,8 @@ export function automaticWebp(): Plugin {
 
   return {
     name: 'automatic-public-webp',
+    // The same renaming for HTML built elsewhere (scripts/textPagesPlugin.ts).
+    api: { rename: (code: string) => replaceImageUrls(code, urls) },
     enforce: 'pre',
     configResolved(resolved) { config = resolved },
     async buildStart() { if (config.publicDir) await refresh() },
