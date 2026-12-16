@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { pictureCopy, pictureSrcSet, STAGE_SIZES, STAGE_WIDTHS, THUMBNAIL_WIDTH } from '../src/lib/pictureCopies'
 import type { PublicProductDetail } from '../src/types/product'
 import worker, { type WorkerEnv } from './index'
 
@@ -128,22 +129,21 @@ describe('product page in the first HTML response', () => {
       ['Chrome Glass Bubble Chandelier', null],
     ])
 
-    // The stage shows the first render on a wide screen, as the app does, fetched first; a narrow
-    // screen gets the small preview thumbnail until the app takes over.
+    // The stage shows the first render as the app does, in a copy sized for the screen, fetched
+    // first. The stored 20 MB renders are never asked for.
     const stage = main.querySelector('.product-detail-stage__image')!
-    expect(stage.closest('picture')!.querySelector('source')?.getAttribute('srcset')).toBe(`${media}/render_01.jpg`)
-    expect(stage.closest('picture')!.querySelector('source')?.getAttribute('media')).toBe('(min-width: 960px)')
-    expect(stage.getAttribute('src')).toBe(chandelier.thumbnail)
+    expect(stage.getAttribute('srcset')).toBe(pictureSrcSet(`${media}/render_01.jpg`, STAGE_WIDTHS))
+    expect(stage.getAttribute('sizes')).toBe(STAGE_SIZES)
+    expect(stage.getAttribute('src')).toBe(pictureCopy(`${media}/render_01.jpg`, 1920))
     expect(stage.getAttribute('alt')).toBe('Chrome Glass Bubble Chandelier 3D model, image 1')
     expect(stage.getAttribute('fetchpriority')).toBe('high')
     expect(stage.hasAttribute('loading')).toBe(false)
-    // The thumbnails hold every render, on a wide screen only and once in view.
-    const thumbs = Array.from(main.querySelectorAll('.product-detail-gallery__thumbs picture'))
-    expect(thumbs.map((picture) => picture.querySelector('source')?.getAttribute('srcset'))).toEqual([
-      `${media}/render_01.jpg`, `${media}/render_02.jpg`, `${media}/render_01.jpg`,
-    ])
-    expect(thumbs.every((picture) => picture.querySelector('img')?.getAttribute('loading') === 'lazy')).toBe(true)
-    expect(thumbs.every((picture) => picture.querySelector('img')?.getAttribute('src')?.startsWith('data:image/gif'))).toBe(true)
+    // The thumbnails are small copies, loaded once in view.
+    const thumbs = Array.from(main.querySelectorAll('.product-detail-gallery__thumbs img'))
+    expect(thumbs.map((image) => image.getAttribute('src'))).toEqual(
+      ['render_01.jpg', 'render_02.jpg', 'render_01.jpg'].map((file) => pictureCopy(`${media}/${file}`, THUMBNAIL_WIDTH)),
+    )
+    expect(thumbs.every((image) => image.getAttribute('loading') === 'lazy')).toBe(true)
     expect(main.querySelector('.product-detail-gallery')?.getAttribute('style')).toBe('--stage-ratio: 1.9056')
 
     // Similar models are real links, without the product itself.
@@ -159,14 +159,24 @@ describe('product page in the first HTML response', () => {
       backend((url) => url.pathname === '/api/v1/products/' ? Response.json(related) : Response.json(product))
       const { doc } = await page()
       return {
-        stage: doc.querySelector('.product-detail-stage source')?.getAttribute('srcset') ?? null,
-        thumbs: Array.from(doc.querySelectorAll('.product-detail-gallery__thumbs source'), (source) => source.getAttribute('srcset')),
+        stage: doc.querySelector('.product-detail-stage__image')?.getAttribute('src') ?? null,
+        thumbs: Array.from(doc.querySelectorAll('.product-detail-gallery__thumbs img'), (image) => image.getAttribute('src')),
       }
     }
     // Only a thumbnail: it is the one picture (the customise card shows it too).
+    const small = pictureCopy(chandelier.thumbnail, THUMBNAIL_WIDTH)
     expect(await gallery({ ...chandelier, images: [] })).toEqual({
-      stage: chandelier.thumbnail, thumbs: [chandelier.thumbnail, chandelier.thumbnail],
+      stage: pictureCopy(chandelier.thumbnail, 1920), thumbs: [small, small],
     })
+    // A picture stored elsewhere has no copies: the render on a wide screen, the preview
+    // thumbnail on a narrow one until the app takes over.
+    const elsewhere = 'https://files.example.com/render.jpg'
+    backend((url) => url.pathname === '/api/v1/products/' ? Response.json(related)
+      : Response.json({ ...chandelier, images: [{ ...chandelier.images![0], image_url: elsewhere }] }))
+    const { doc: other } = await page()
+    const stage = other.querySelector('.product-detail-stage__image')!
+    expect(stage.closest('picture')!.querySelector('source')?.getAttribute('srcset')).toBe(elsewhere)
+    expect(stage.getAttribute('src')).toBe(chandelier.thumbnail)
     // No pictures at all: the app's empty stage.
     const { doc } = (backend((url) => url.pathname === '/api/v1/products/' ? Response.json(related) : Response.json({ ...chandelier, thumbnail: '', images: [] })), await page())
     expect(doc.querySelector('.product-detail-stage__empty-title')?.textContent).toBe('No preview image')

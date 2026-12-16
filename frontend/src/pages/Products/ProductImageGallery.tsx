@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from 'react'
 import { Link } from 'react-router-dom'
 
+import { SizedImage } from '../../components/SizedImage'
 import { LazyModelViewer } from '../../components/viewer/LazyModelViewer'
 import type { ModelViewerProps } from '../../components/viewer/ModelViewer'
 import { isSafePreviewModelUrl } from '../../components/viewer/isSafePreviewModelUrl'
 import type { ProductImage } from '../../types/product'
-import { productGalleryImages } from '../../lib/productPage'
+import { pictureCopy, STAGE_SIZES, STAGE_WIDTHS, THUMBNAIL_WIDTH } from '../../lib/pictureCopies'
+import { productGalleryImages, type GalleryImage } from '../../lib/productPage'
 import { ProductImagePreview } from './ProductImagePreview'
 import { hasSpin } from '../../lib/spin'
 import { ProductSpinViewer } from './ProductSpinViewer'
@@ -46,31 +48,43 @@ const MIN_STAGE_RATIO = 0.5
 const MAX_STAGE_RATIO = 3
 const stageRatioCache = new Map<string, number>()
 
+function clampStageRatio(ratio: number): number {
+  return Math.min(MAX_STAGE_RATIO, Math.max(MIN_STAGE_RATIO, ratio))
+}
+
 /**
  * The real shape of the product's first render, so the stage (3D viewer, 360° and
  * images alike) hugs it at every screen size with no empty bands around it.
  */
-function useStageRatio(src: string | undefined): number {
+function useStageRatio(image: GalleryImage | undefined): number {
+  const src = image?.src
+  const known = image?.aspectRatio && Number.isFinite(image.aspectRatio) && image.aspectRatio > 0
+    ? clampStageRatio(image.aspectRatio)
+    : undefined
   const [measured, setMeasured] = useState<{ src: string; ratio: number } | null>(null)
 
   useEffect(() => {
-    if (!src || stageRatioCache.has(src) || typeof Image === 'undefined') return
+    if (!src || known !== undefined || stageRatioCache.has(src) || typeof Image === 'undefined') return
     let cancelled = false
     const probe = new Image()
     probe.decoding = 'async'
     probe.onload = () => {
       if (cancelled || !probe.naturalWidth || !probe.naturalHeight) return
-      const ratio = Math.min(MAX_STAGE_RATIO, Math.max(MIN_STAGE_RATIO, probe.naturalWidth / probe.naturalHeight))
+      const ratio = clampStageRatio(probe.naturalWidth / probe.naturalHeight)
       stageRatioCache.set(src, ratio)
       setMeasured({ src, ratio })
     }
-    probe.src = src
+    const copy = pictureCopy(src, THUMBNAIL_WIDTH)
+    if (copy !== src) probe.onerror = () => { if (!cancelled) probe.src = src }
+    probe.src = copy
     return () => {
       cancelled = true
       probe.onload = null
+      probe.onerror = null
     }
-  }, [src])
+  }, [src, known])
 
+  if (known !== undefined) return known
   if (!src) return DEFAULT_STAGE_RATIO
   return stageRatioCache.get(src) ?? (measured?.src === src ? measured.ratio : DEFAULT_STAGE_RATIO)
 }
@@ -169,7 +183,7 @@ export function ProductImageGallery({
   const showImageStage = !showModelStage && !showSpinStage && !showCustomiseStage
   // The first render that loads: behind the 360° thumbnail and the customise card.
   const firstWorkingImage = galleryImages.find((image) => !imgErrorIds.has(image.id))
-  const stageRatio = useStageRatio(firstWorkingImage?.src)
+  const stageRatio = useStageRatio(firstWorkingImage)
 
   const markFailed = useCallback((id: string) => {
     setImgErrorIds((current) => {
@@ -431,9 +445,11 @@ export function ProductImageGallery({
         ) : showCustomiseStage && customise ? (
           <div className="product-detail-stage__customise" {...swipeHandlers}>
             {firstWorkingImage ? (
-              <img
+              <SizedImage
                 className="product-detail-stage__customise-backdrop"
                 src={firstWorkingImage.src}
+                widths={STAGE_WIDTHS}
+                sizes={STAGE_SIZES}
                 alt=""
                 aria-hidden="true"
                 onError={() => markFailed(firstWorkingImage.id)}
@@ -561,8 +577,9 @@ export function ProductImageGallery({
                     aria-current={showCustomiseStage ? 'true' : undefined}
                   >
                     {firstWorkingImage ? (
-                      <img
+                      <SizedImage
                         src={firstWorkingImage.src}
+                        widths={[THUMBNAIL_WIDTH]}
                         alt=""
                         className="product-detail-gallery__thumb-image"
                         onError={() => markFailed(firstWorkingImage.id)}
@@ -594,8 +611,9 @@ export function ProductImageGallery({
                     aria-current={showSpinStage ? 'true' : undefined}
                   >
                     {backgroundImage ? (
-                      <img
+                      <SizedImage
                         src={backgroundImage.src}
+                        widths={[THUMBNAIL_WIDTH]}
                         alt=""
                         className="product-detail-gallery__thumb-image"
                         onError={() => markFailed(backgroundImage.id)}
@@ -630,10 +648,13 @@ export function ProductImageGallery({
                   aria-label={`Show image ${index + 1} of ${galleryImages.length}`}
                   aria-current={showImageStage && index === safeIndex ? 'true' : undefined}
                 >
-                  <img
+                  <SizedImage
                     src={image.src}
+                    widths={[THUMBNAIL_WIDTH]}
                     alt=""
                     className="product-detail-gallery__thumb-image"
+                    loading="lazy"
+                    decoding="async"
                     onError={() => markFailed(image.id)}
                   />
                 </button>

@@ -14,6 +14,14 @@
 import { isSafePreviewModelUrl } from '../src/components/viewer/isSafePreviewModelUrl'
 import { formatFileSize, formatMoney } from '../src/lib/format'
 import { packageContentsText } from '../src/lib/modelDetails'
+import {
+  hasPictureCopies,
+  pictureCopy,
+  pictureSrcSet,
+  STAGE_SIZES,
+  STAGE_WIDTHS,
+  THUMBNAIL_WIDTH,
+} from '../src/lib/pictureCopies'
 import { discountPercent, formatSaleEnd } from '../src/lib/pricing'
 import {
   freeDownloadPath,
@@ -96,6 +104,9 @@ function fitsSrcset(src: string): boolean {
  * screen only, once in view, and stay blank on a narrow one until the app takes over.
  */
 function thumbImage(src: string): string {
+  if (hasPictureCopies(src)) {
+    return `<img src="${escapeHtml(pictureCopy(src, THUMBNAIL_WIDTH))}" alt="" class="product-detail-gallery__thumb-image" loading="lazy" decoding="async" />`
+  }
   if (!fitsSrcset(src)) return `<img src="${escapeHtml(src)}" alt="" class="product-detail-gallery__thumb-image" loading="lazy" decoding="async" />`
   return `<picture><source media="${WIDE}" srcset="${escapeHtml(src)}" />` +
     `<img src="${BLANK}" alt="" class="product-detail-gallery__thumb-image" loading="lazy" decoding="async" /></picture>`
@@ -125,10 +136,18 @@ function galleryHtml(product: PublicProductDetail): string {
   // The stage shows the app's first picture on a wide screen; on a narrow one the small preview
   // thumbnail (tens of KB, where a render is often over half a megabyte) until the app takes over.
   const light = first && fitsSrcset(first.src) ? safeImageSrc(product.thumbnail) ?? first.src : first?.src
+  const picture = first && hasPictureCopies(first.src)
+    // The app's own picture, at the size this screen needs: the app then asks for the same file.
+    ? `<img sizes="${STAGE_SIZES}" srcset="${escapeHtml(pictureSrcSet(first.src, STAGE_WIDTHS)!)}" ` +
+      `src="${escapeHtml(pictureCopy(first.src, STAGE_WIDTHS[STAGE_WIDTHS.length - 1]))}" alt="${escapeHtml(first.alt)}" ` +
+      `decoding="async" fetchpriority="high" class="product-detail-stage__image"${edges} />`
+    : first
+      ? `<picture><source media="${WIDE}" srcset="${escapeHtml(first.src)}" />` +
+        `<img src="${escapeHtml(light!)}" alt="${escapeHtml(first.alt)}" decoding="async" fetchpriority="high" class="product-detail-stage__image"${edges} /></picture>`
+      : ''
   const stage = first
     ? `<button type="button" class="product-detail-stage__main" aria-label="View larger image of ${escapeHtml(name)}" aria-expanded="false">` +
-      `<picture><source media="${WIDE}" srcset="${escapeHtml(first.src)}" />` +
-      `<img src="${escapeHtml(light!)}" alt="${escapeHtml(first.alt)}" decoding="async" fetchpriority="high" class="product-detail-stage__image"${edges} /></picture></button>`
+      `${picture}</button>`
     : `<div class="product-detail-stage__empty" role="img" aria-label="${escapeHtml(name)} has no preview image">` +
       '<p class="product-detail-stage__empty-title">No preview image</p><p class="product-detail-stage__empty-body">' +
       `${hasModel ? 'Interactive preview model is loading when available.' : 'No preview image or model is available for this product yet.'}</p></div>`

@@ -14,6 +14,7 @@ import { buildCategoryTree } from '../src/lib/categoryTree'
 import { ALL_MODELS_SEO, getCategorySeo } from '../src/lib/categorySeo'
 import { HERO_IMAGE_SIZES, MODELS_HERO_IMAGE_SRC, PRODUCTS_BANNER_IMAGE_SRC, categoryBanner, heroSrcSet } from '../src/lib/heroBanners'
 import { MODEL_PAGE_SIZE } from '../src/lib/modelCatalogSeo'
+import { EAGER_CARDS } from '../src/lib/pictureCopies'
 import type { CategoryPublic } from '../src/types/category'
 import type { PublicProduct } from '../src/types/product'
 import { productCardHtml } from './homeRails'
@@ -138,7 +139,8 @@ function listingHtml(view: ModelsBrowseView): string {
   const pagination = links?.previous || links?.next
     ? `<nav aria-label="Catalog pagination">${links.previous ? `<a href="${escapeHtml(links.previous)}">Previous page</a>` : ''}${links.next ? `<a href="${escapeHtml(links.next)}">Next page</a>` : ''}</nav>`
     : ''
-  return `<div class="plugins-grid">${shown.map((product) => productCardHtml(product, false)).join('')}</div>${loadMore}${pagination}`
+  return `<div class="plugins-grid">${shown.map((product, index) =>
+    productCardHtml(product, false, index === 0 ? 'first' : index < EAGER_CARDS ? 'eager' : undefined)).join('')}</div>${loadMore}${pagination}`
 }
 
 /** ModelsBrowsePage.tsx for a clean catalog address, as it first shows it. */
