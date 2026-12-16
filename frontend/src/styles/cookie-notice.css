@@ -71,16 +71,67 @@
   outline-offset: 2px;
 }
 
+/* Phones: a slim bar. The text and policy link are on the left, OK on the right, and the
+   title is only read out. */
 @media (max-width: 640px) {
   .cookie-notice {
-    right: 50%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    right: 8px;
     bottom: 0;
-    max-width: calc(100vw - 16px);
-    min-height: calc(183px + env(safe-area-inset-bottom));
-    transform: translateX(50%);
-    padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+    left: 8px;
+    width: auto;
+    max-width: none;
+    min-height: 0;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
     border-width: 1px 0 0;
     border-radius: 14px 14px 0 0;
+  }
+
+  .cookie-notice__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .cookie-notice__text {
+    grid-column: 1;
+    grid-row: 1;
+    line-height: 1.35;
+  }
+
+  .cookie-notice__actions {
+    display: contents;
+  }
+
+  .cookie-notice__actions > .cookie-notice__policy {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #1049da;
+    text-decoration: underline;
+  }
+
+  .cookie-notice__actions > .cookie-notice__ok {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    min-width: 64px;
+    min-height: 44px;
+  }
+
+  /* Room at the end of the page, so nothing stays hidden behind the bar. */
+  body:has(.cookie-notice) {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
   }
 }
 
