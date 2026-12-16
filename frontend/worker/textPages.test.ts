@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest'
+
+import { getStaticPageSeo, renderPrivateHead, renderSeoHead } from './seo'
+import { withTextPage } from './textPages'
+
+const ORIGIN = 'https://shop.test'
+const SHELL = '<!doctype html><html><head><meta charset="UTF-8" /><title>x</title>' +
+  '<meta name="faq-styles" content="/assets/FaqPage.css" /><meta name="about-styles" content="/assets/About.css" />' +
+  '</head><body><div id="root"><main id="page-summary">shell</main></div></body></html>'
+
+const PAGE = { html: '<div class="faq-page"><h1 id="page-summary-title">Frequently asked questions</h1></div>', titleId: 'page-summary-title', questions: [{ question: 'Is it safe?', answer: 'Yes.' }] }
+
+function assets(body: string, status = 200) {
+  const asked: string[] = []
+  return {
+    asked,
+    fetch: async (request: Request) => {
+      asked.push(request.url)
+      return new Response(body, { status })
+    },
+  }
+}
+
+describe('renderPrivateHead', () => {
+  it('marks a private page noindex and drops the home page canonical link', () => {
+    const html = renderPrivateHead('<html><head><link rel="canonical" href="https://shop.test/" /></head><body></body></html>')
+
+    expect(html).toContain('<meta name="robots" content="noindex, nofollow" />')
+    expect(html).not.toContain('canonical')
+  })
+})
+
+describe('withTextPage', () => {
+  const seo = getStaticPageSeo('/faq', ORIGIN)!
+
+  it('puts the page, its stylesheets and its questions into the first HTML', async () => {
+    const source = assets(JSON.stringify(PAGE))
+
+    const full = await withTextPage(seo, '/faq', source, ORIGIN)
+    const html = renderSeoHead(SHELL, full, { origin: ORIGIN, path: '/faq' })
+
+    expect(source.asked).toEqual([`${ORIGIN}/server-pages/faq.json`])
+    expect(html).toContain(PAGE.html)
+    expect(html).toContain('data-ssr=""')
+    expect(html).toContain('<link rel="stylesheet" crossorigin href="/assets/FaqPage.css">')
+    expect(html).not.toContain('/assets/About.css')
+    expect(html).toContain('"@type":"FAQPage"')
+    expect(html).toContain('"acceptedAnswer":{"@type":"Answer","text":"Yes."}')
+  })
+
+  it.each([
+    ['the file is missing and the app shell comes back', assets(SHELL)],
+    ['the request fails', assets('', 500)],
+  ])('keeps the heading and intro when %s', async (_name, source) => {
+    expect(await withTextPage(seo, '/faq', source, ORIGIN)).toBe(seo)
+  })
+
+  it('reads nothing for any other page', async () => {
+    const source = assets(JSON.stringify(PAGE))
+    const home = getStaticPageSeo('/', ORIGIN)!
+
+    expect(await withTextPage(home, '/', source, ORIGIN)).toBe(home)
+    expect(source.asked).toEqual([])
+  })
+})

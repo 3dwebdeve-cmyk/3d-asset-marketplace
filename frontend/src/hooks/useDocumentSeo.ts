@@ -44,7 +44,9 @@ function getSiteOrigin(): string {
 }
 
 function absoluteUrl(pathOrUrl: string): string {
-  return new URL(pathOrUrl, `${getSiteOrigin()}/`).toString()
+  const origin = getSiteOrigin()
+  // No address at all only while the build renders the text pages, where no tag is written.
+  return origin ? new URL(pathOrUrl, `${origin}/`).toString() : pathOrUrl
 }
 
 /**
@@ -125,7 +127,7 @@ export function useDocumentSeo({
   structuredData,
 }: UseDocumentSeoOptions): void {
   const keywordsContent = keywords?.length ? keywords.join(', ') : undefined
-  const canonicalUrl = absoluteUrl(canonicalPath ?? (window.location.pathname.replace(/\/+$/, '') || '/'))
+  const canonicalUrl = absoluteUrl(canonicalPath ?? (typeof window === 'undefined' ? '/' : window.location.pathname.replace(/\/+$/, '') || '/'))
   const imageUrl = absoluteUrl(image ?? DEFAULT_OG_IMAGE_PATH)
   const defaultImage = imageUrl === absoluteUrl(DEFAULT_OG_IMAGE_PATH)
   const structuredDataJson = structuredData

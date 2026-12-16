@@ -1,10 +1,20 @@
 import type { Plugin } from 'vite'
 
 /** The pages the Worker draws in the app's own markup, and the tag that lists each one's stylesheets. */
-const PAGES: ReadonlyArray<readonly [name: string, module: RegExp]> = [
+const PAGES: ReadonlyArray<readonly [name: string, module: RegExp, mayBeEmpty?: boolean]> = [
   ['home-styles', /[\\/]src[\\/]pages[\\/]Products[\\/]ProductsBrowsePage\.tsx$/],
   ['product-styles', /[\\/]src[\\/]pages[\\/]Products[\\/]ProductDetailsPage\.tsx$/],
   ['models-styles', /[\\/]src[\\/]pages[\\/]Models[\\/]ModelsBrowsePage\.tsx$/],
+  // The text pages (src/lib/textPages.ts). Some have no stylesheet beyond the ones every page loads.
+  ['about-styles', /[\\/]src[\\/]pages[\\/]About[\\/]AboutPage\.tsx$/, true],
+  ['terms-styles', /[\\/]src[\\/]pages[\\/]Legal[\\/]LegalDocumentPage\.tsx$/, true],
+  ['privacy-styles', /[\\/]src[\\/]pages[\\/]Legal[\\/]LegalDocumentPage\.tsx$/, true],
+  ['cookies-styles', /[\\/]src[\\/]pages[\\/]Legal[\\/]LegalDocumentPage\.tsx$/, true],
+  ['refunds-styles', /[\\/]src[\\/]pages[\\/]Legal[\\/]RefundPolicyPage\.tsx$/, true],
+  ['license-styles', /[\\/]src[\\/]pages[\\/]Legal[\\/]LicensePage\.tsx$/, true],
+  ['faq-styles', /[\\/]src[\\/]pages[\\/]Faq[\\/]FaqPage\.tsx$/, true],
+  ['contact-styles', /[\\/]src[\\/]pages[\\/]Contact[\\/]ContactPage\.tsx$/, true],
+  ['custom-projects-styles', /[\\/]src[\\/]pages[\\/]CustomProjects[\\/]CustomProjectsLandingPage\.tsx$/, true],
 ]
 
 type BundleChunk = {
@@ -35,7 +45,7 @@ export function pageStyles(): Plugin {
           .filter((entry): entry is [string, BundleChunk & (typeof entry)[1]] => entry[1].type === 'chunk')
         const byName = new Map(chunks)
         const inPage = new Set(Array.from(html.matchAll(/<link\b[^>]*\bhref="\/?([^"]+\.css)"/g), (match) => match[1]))
-        const tags = PAGES.map(([name, module]) => {
+        const tags = PAGES.map(([name, module, mayBeEmpty]) => {
           const page = chunks.find(([, chunk]) => chunk.facadeModuleId && module.test(chunk.facadeModuleId))
           if (!page) throw new Error(`${name}: the page's chunk was not found`)
           const styles: string[] = []
@@ -51,7 +61,7 @@ export function pageStyles(): Plugin {
             }
           }
           visit(page[0])
-          if (!styles.length) throw new Error(`${name}: the page has no stylesheets`)
+          if (!styles.length && !mayBeEmpty) throw new Error(`${name}: the page has no stylesheets`)
           return `  <meta name="${name}" content="${styles.map((css) => `/${css}`).join(' ')}" />\n`
         })
         return html.replace('</head>', `${tags.join('')}</head>`)

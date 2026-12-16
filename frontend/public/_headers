@@ -20,6 +20,11 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The text pages the Worker puts into the first HTML (src/lib/textPages.ts): parts of pages,
+# not pages of their own.
+/server-pages/*
+  X-Robots-Tag: noindex
+
 # Self-hosted fonts (see src/styles/fonts.css). To update a font, give the file a new name.
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable

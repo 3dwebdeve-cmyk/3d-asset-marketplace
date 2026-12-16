@@ -131,16 +131,19 @@ export const useAuthStore = create<AuthState>()(
 // session too, or its in-memory token keeps showing the old account. This runs even when this
 // tab is not signed in yet: clearSession moves the sign-out counter on, so a session check or
 // renewal it started just before (a tab opened at the moment of sign-out) cannot sign it back in.
-window.addEventListener('storage', (event) => {
-  if (event.key !== AUTH_STORAGE_KEY || !event.newValue) {
-    return
-  }
-  try {
-    const saved = JSON.parse(event.newValue) as { state?: Partial<PersistedAuthState> }
-    if (saved.state?.sessionHint === false) {
-      useAuthStore.getState().clearSession()
+// The build also loads this without a window, to render the text pages (scripts/textPages.tsx).
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== AUTH_STORAGE_KEY || !event.newValue) {
+      return
     }
-  } catch {
-    // An unreadable value says nothing about the session: leave it as it is.
-  }
-})
+    try {
+      const saved = JSON.parse(event.newValue) as { state?: Partial<PersistedAuthState> }
+      if (saved.state?.sessionHint === false) {
+        useAuthStore.getState().clearSession()
+      }
+    } catch {
+      // An unreadable value says nothing about the session: leave it as it is.
+    }
+  })
+}
