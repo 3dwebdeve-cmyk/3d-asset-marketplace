@@ -234,7 +234,7 @@ function packageOptionsHtml(product: PublicProductDetail, isFree: boolean): stri
         `${item.sale_ends_at ? `<span class="package-options__sale-ends">Until ${escapeHtml(formatSaleEnd(item.sale_ends_at))}</span>` : ''}</span>`
       : `<span class="package-options__price-current">${money(item.price)}</span>`
     return '<li class="package-options__row"><div class="package-options__main">' +
-      (isFree ? '' : `<input id="${id}" type="checkbox" class="package-options__check" />`) +
+      (isFree ? '' : `<input id="${id}" type="checkbox" class="package-options__check"${packages.length === 1 ? ' checked' : ''} />`) +
       '<div class="package-options__text">' +
       (isFree
         ? `<span class="package-options__label">${escapeHtml(item.label)}</span>`
@@ -254,9 +254,11 @@ function packageOptionsHtml(product: PublicProductDetail, isFree: boolean): stri
       `<p class="package-options__bundle-price"><s class="package-options__price-original">${money(offer.subtotal)}</s> ` +
       `<span class="package-options__price-current">${money(offer.price)}</span></p></div>`
     : ''
+  // A model's only package starts ticked, so its price is the total.
+  const total = packages.length === 1 ? `1 package: ${money(packages[0].effective_price)}` : 'Tick the packages you want.'
   const footer = isFree
     ? ''
-    : '<div class="package-options__footer"><p class="package-options__total" aria-live="polite">Tick the packages you want.</p>' +
+    : `<div class="package-options__footer"><p class="package-options__total" aria-live="polite">${total}</p>` +
       '<a class="ui-button ui-button--primary package-options__sign-in" href="/login">Sign in to buy</a></div>'
   return `<section class="package-options" aria-labelledby="${titleId}"><h2 id="${titleId}" class="package-options__title">` +
     `${isFree ? 'Free downloads' : 'Choose your packages'}</h2><ul class="package-options__list">${rows}</ul>${bundle}${footer}</section>`

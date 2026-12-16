@@ -586,7 +586,7 @@ describe('ProductDetailsPage', () => {
     expect(screen.queryByRole('checkbox', { name: 'Whole File' })).not.toBeInTheDocument()
     await user.click(trigger)
     const dialog = screen.getByRole('dialog', { name: 'Product packages' })
-    await user.click(within(dialog).getByRole('checkbox', { name: 'Whole File' }))
+    expect(within(dialog).getByRole('checkbox', { name: 'Whole File' })).toBeChecked()
     await user.click(within(dialog).getByRole('button', { name: 'Sign in to buy' }))
     expect(useAuthUiStore.getState().mode).toBe('login')
     expect(dialog).not.toHaveAttribute('open')
@@ -644,7 +644,7 @@ describe('ProductDetailsPage', () => {
     })
 
     await user.click(screen.getByRole('button', { name: 'Choose packages' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Whole File' }))
+    expect(screen.getByRole('checkbox', { name: 'Whole File' })).toBeChecked()
     expect(screen.getByRole('button', { name: /^buy now$/i })).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Add selected to cart' }))
     await waitFor(() =>
@@ -722,7 +722,7 @@ describe('ProductDetailsPage', () => {
     })
 
     await user.click(screen.getByRole('button', { name: 'Choose packages' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Whole File' }))
+    expect(screen.getByRole('checkbox', { name: 'Whole File' })).toBeChecked()
     await user.click(screen.getByRole('button', { name: /^buy now$/i }))
 
     await waitFor(() => {
