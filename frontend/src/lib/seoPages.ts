@@ -108,6 +108,10 @@ export const STATIC_PAGE_SEO: Readonly<Record<string, StaticPageSeo>> = {
   '/3d-models': MODELS_SEO,
   '/plugins': PLUGINS_SEO,
   '/categories': CATEGORIES_SEO,
+  '/site-map': {
+    title: `Site Map | ${SITE_NAME}`,
+    description: 'Explore AssetHive3D pages, 3D model categories, guides, policies and the current 3D model catalogue.',
+  },
   '/about': ABOUT_SEO,
   '/contact': CONTACT_SEO,
   '/custom-projects': CUSTOM_PROJECTS_SEO,

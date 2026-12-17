@@ -1,0 +1,47 @@
+.site-map {
+  min-height: 65vh;
+  padding: 1.5rem var(--site-gutter) 3rem;
+  background: #fff;
+  color: #071740;
+}
+
+.site-map__inner { max-width: 1320px; margin: 0 auto; }
+.site-map__breadcrumb { margin-bottom: 1rem; font-size: 0.95rem; }
+.site-map__breadcrumb a { color: inherit; text-decoration: none; }
+.site-map__breadcrumb a:hover { color: #0754ee; text-decoration: underline; }
+.site-map__header { margin-bottom: 1.3rem; }
+.site-map__header h1 { margin: 0 0 0.2rem; font-size: clamp(2rem, 3vw, 2.7rem); line-height: 1.2; }
+.site-map__header p { margin: 0; color: #30405d; font-size: 1rem; }
+.site-map__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.site-map__card, .site-map__catalogue {
+  padding: 1.25rem 1.4rem;
+  border: 1px solid #cad8ee;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px #17387508;
+}
+.site-map__card { min-height: 13rem; }
+.site-map__card-title { display: flex; align-items: center; gap: 0.9rem; margin: 0 0 1rem; font-size: 1.28rem; }
+.site-map__card-icon { display: grid; place-items: center; flex: 0 0 2.3rem; height: 2.3rem; border-radius: 7px; background: #e4efff; color: #0754ee; font-size: 1.35rem; font-weight: 700; }
+.site-map__card-icon svg { width: 1.45rem; height: 1.45rem; }
+.site-map__links, .site-map__product-links { margin: 0; padding: 0; list-style: none; }
+.site-map__links { display: grid; gap: 0.48rem; }
+.site-map__links a { display: flex; gap: 0.8rem; align-items: baseline; color: #0b1737; text-decoration: none; }
+.site-map__links a span { color: #0754ee; font-size: 1.5rem; font-weight: 700; line-height: 0.65; }
+.site-map__links a:hover, .site-map__product-links a:hover { color: #0754ee; text-decoration: underline; }
+.site-map__empty { color: #4b5872; }
+.site-map__catalogue { margin-top: 1.25rem; }
+.site-map__catalogue h2 { margin: 0 0 1rem; padding-bottom: 0.7rem; border-bottom: 1px solid #cad8ee; font-size: 1.5rem; }
+.site-map__product-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem 1.5rem; }
+.site-map__product-links a { color: #0754ee; text-decoration: none; }
+.site-map__catalogue-count { margin: 1.2rem 0 0; color: #4b5872; }
+
+@media (max-width: 900px) {
+  .site-map__grid, .site-map__product-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 620px) {
+  .site-map { padding: 1.25rem var(--site-gutter) 2rem; }
+  .site-map__grid, .site-map__product-links { grid-template-columns: 1fr; }
+  .site-map__card { min-height: 0; }
+}
