@@ -42,7 +42,7 @@ GUIDE_SLUGS = (
 )
 
 STATIC_PATHS = (
-    "/", "/3d-models", "/plugins", "/categories", "/custom-projects", "/about", "/contact", "/faq", "/license",
+    "/", "/3d-models", "/plugins", "/categories", "/site-map", "/custom-projects", "/about", "/contact", "/faq", "/license",
     "/terms", "/privacy", "/refunds", "/cookies",
     "/guides", *(f"/guides/{slug}" for slug in GUIDE_SLUGS),
 )

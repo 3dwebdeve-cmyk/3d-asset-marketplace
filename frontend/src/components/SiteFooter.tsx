@@ -29,6 +29,9 @@ export function SiteFooter() {
             <Link className="site-footer__link" to="/custom-projects">
               Custom Projects
             </Link>
+            <Link className="site-footer__link" to="/site-map">
+              Site Map
+            </Link>
           </div>
           <div className="site-footer__col">
             <h2 className="site-footer__heading">3D Model Categories</h2>
