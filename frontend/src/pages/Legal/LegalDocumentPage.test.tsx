@@ -15,6 +15,7 @@ describe('CookiePolicyPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: /cookie policy/i })).toBeInTheDocument()
     expect(screen.getByText(COOKIE_POLICY_VERSION)).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: 'refresh_token' })).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: 'device_id' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /privacy policy/i })).toHaveAttribute('href', '/privacy')
     expect(document.title).toMatch(/cookie policy/i)
   })
