@@ -24,7 +24,6 @@ const PRIMARY_LINKS: ReadonlyArray<readonly [string, string, (path: string) => b
   ['/3d-models', '3D Models', (path) => path.startsWith('/3d-models')],
   ['/plugins', 'Plugins', (path) => path.startsWith('/plugins')],
   ['/custom-projects', 'Custom Projects', (path) => path.startsWith('/custom-projects')],
-  ['/blog', 'Blog', (path) => path === '/blog' || path.startsWith('/blog/')],
   ['/about', 'About', (path) => path === '/about'],
   ['/contact', 'Contact', (path) => path === '/contact'],
 ]

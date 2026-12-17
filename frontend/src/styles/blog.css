@@ -246,10 +246,6 @@
 
 .blog-page .blog-post__action--primary { background: var(--blog-blue); color: #fff; }
 
-.blog-post__share { margin: 1.5rem 0; }
-.blog-post__body .blog-post__share h2 { margin: 0 0 0.5rem; font-size: 1rem; }
-.blog-post__body .blog-post__share ul { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin: 0; padding: 0; list-style: none; }
-
 .blog-post__author {
   padding-top: 1.25rem;
   border-top: 1px solid var(--blog-border);
