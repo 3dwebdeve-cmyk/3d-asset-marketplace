@@ -41,6 +41,7 @@ import { HOME_RAIL_SIZE, homeTrendingCategories } from '../src/lib/homeContent'
 import { isAdminSpaPath } from '../src/config/adminPaths'
 import { watchBackend, type UptimeEnv } from './uptimeWatch'
 import { withTextPage } from './textPages'
+import { SALES_PATH, resolveSalesSeo } from './salesPage'
 
 interface AssetsBinding {
   fetch(request: Request): Promise<Response>
@@ -377,6 +378,12 @@ async function resolvePageSeo(
   siteOrigin: string,
   params: URLSearchParams,
 ): Promise<PageSeo | undefined> {
+  if (path === SALES_PATH) {
+    return resolveSalesSeo(optionalBackendOrigin(env.BACKEND_ORIGIN), siteOrigin, async (url) => {
+      const result = await fetchCatalogJson(url, env)
+      return result.kind === 'ok' ? result.body : undefined
+    })
+  }
   const guide = resolveGuideSeo(path, siteOrigin)
   if (guide) return guide
   const staticSeo = getStaticPageSeo(path, siteOrigin)
@@ -408,7 +415,11 @@ async function resolvePageSeo(
       if (backend) {
         const plugins = await fetchCatalogJson(new URL(`/api/v1/plugins/?page=1&page_size=${PLUGIN_HUB_SIZE}`, backend), env)
         const body = plugins.kind === 'ok' ? plugins.body as { count?: unknown; results?: unknown } | null : null
-        if (body?.count === 0) staticSeo.robots = 'noindex, follow'
+        if (body?.count === 0) {
+          staticSeo.robots = 'noindex, follow'
+          // The page's "coming soon" state goes into the first HTML (worker/textPages.ts).
+          staticSeo.catalogEmpty = true
+        }
         const listed = Array.isArray(body?.results) ? (body.results as PublicPlugin[]).filter((item) =>
           typeof item?.name === 'string' && typeof item.slug === 'string' && SLUG_PATTERN.test(item.slug)) : []
         if (listed.length) {

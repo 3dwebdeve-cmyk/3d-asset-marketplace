@@ -55,6 +55,30 @@ describe('withTextPage', () => {
     expect(await withTextPage(seo, '/faq', source, ORIGIN)).toBe(seo)
   })
 
+  it('puts a guide article in, from its own file', async () => {
+    const source = assets(JSON.stringify(PAGE))
+    const guide = { ...seo, title: 'Guide' }
+
+    const full = await withTextPage(guide, '/guides/glb-vs-fbx-vs-obj', source, ORIGIN)
+
+    expect(source.asked).toEqual([`${ORIGIN}/server-pages/guide-glb-vs-fbx-vs-obj.json`])
+    expect(full.appPage?.styles).toBe('guide')
+    expect(full.serverRendered).toBe(true)
+  })
+
+  it('uses the plugin hub and /sales empty states only when their list is empty', async () => {
+    const plugins = getStaticPageSeo('/plugins', ORIGIN)!
+    const source = assets(JSON.stringify(PAGE))
+
+    expect(await withTextPage(plugins, '/plugins', source, ORIGIN)).toBe(plugins)
+    expect(source.asked).toEqual([])
+
+    const empty = await withTextPage({ ...plugins, catalogEmpty: true }, '/plugins', source, ORIGIN)
+    expect(source.asked).toEqual([`${ORIGIN}/server-pages/plugins-empty.json`])
+    expect(empty.appPage?.styles).toBe('plugins')
+    expect(empty.serverRendered).toBe(true)
+  })
+
   it('reads nothing for any other page', async () => {
     const source = assets(JSON.stringify(PAGE))
     const home = getStaticPageSeo('/', ORIGIN)!

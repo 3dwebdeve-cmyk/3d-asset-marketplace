@@ -102,6 +102,13 @@ export const FAQ_SEO: StaticPageSeo = {
   description: `Answers about buying, packages, downloads, licenses, refunds, your account and custom projects on ${SITE_NAME}.`,
 }
 
+/** /sales: indexable only while a sale runs, so it stays out of STATIC_PAGE_SEO and the sitemap.
+ * The page (SalesPage.tsx) and the Worker (worker/salesPage.ts) both use it. */
+export const SALES_SEO: StaticPageSeo = {
+  title: buildPageTitle('Models on sale'),
+  description: '3D models on sale now: sale prices on each model while the sale runs.',
+}
+
 /** Indexable public routes, keyed by pathname. Used for SSR head tags and the sitemap. */
 export const STATIC_PAGE_SEO: Readonly<Record<string, StaticPageSeo>> = {
   '/': HOME_SEO,
