@@ -1,6 +1,6 @@
 import { runnerImport, type Plugin } from 'vite'
 
-import { textPageFile, type RenderedTextPage, type TextPagePath } from '../src/lib/textPages.ts'
+import { textPageFile, type RenderedTextPage } from '../src/lib/textPages.ts'
 
 /** Only the pages' text is wanted: their stylesheets become empty modules. Vite's own
  * stylesheet step also cannot run inside runnerImport. */
@@ -28,7 +28,7 @@ export function textPages(): Plugin {
       rename = (webp?.api as { rename?: typeof rename } | undefined)?.rename ?? rename
     },
     async generateBundle() {
-      const { module } = await runnerImport<{ renderTextPages: () => Array<[TextPagePath, RenderedTextPage]> }>('/scripts/textPages.tsx', {
+      const { module } = await runnerImport<{ renderTextPages: () => Array<[string, RenderedTextPage]> }>('/scripts/textPages.tsx', {
         configFile: false,
         plugins: [noStyles()],
       })

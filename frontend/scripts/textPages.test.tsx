@@ -1,14 +1,23 @@
 import { describe, expect, it } from 'vitest'
 
-import { TEXT_PAGES, type TextPagePath } from '../src/lib/textPages'
+import { GUIDES, guidePath } from '../src/lib/guides'
+import { TEXT_PAGES } from '../src/lib/textPages'
 import { renderTextPage } from './textPages'
 
 function parse(html: string): Document {
   return new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
 }
 
+const FULL_PAGES = Array.from(TEXT_PAGES).filter(([, page]) => !page.whenEmpty).map(([path]) => path)
+const EMPTY_PAGES = Array.from(TEXT_PAGES).filter(([, page]) => page.whenEmpty).map(([path]) => path)
+
 describe('text pages rendered for the first HTML', () => {
-  it.each(Object.keys(TEXT_PAGES) as TextPagePath[])('%s has its whole content, named by its heading', (path) => {
+  it('covers the guides and the pages with an empty state', () => {
+    expect(FULL_PAGES).toEqual(expect.arrayContaining(['/about', '/faq', '/guides', ...GUIDES.map((guide) => guidePath(guide.slug))]))
+    expect(EMPTY_PAGES).toEqual(['/plugins', '/sales'])
+  })
+
+  it.each(FULL_PAGES)('%s has its whole content, named by its heading', (path) => {
     const { html, titleId } = renderTextPage(path)
     const doc = parse(html)
 
@@ -18,6 +27,27 @@ describe('text pages rendered for the first HTML', () => {
     expect(doc.querySelector('main')).toBeNull()
     // Nothing handles a form before the app takes over.
     expect(Array.from(doc.querySelectorAll('form')).filter((form) => !form.hasAttribute('inert'))).toEqual([])
+  })
+
+  it('renders each guide article, not the not-found page', () => {
+    for (const guide of GUIDES) {
+      const doc = parse(renderTextPage(guidePath(guide.slug)).html)
+      expect(doc.querySelector('h1')?.textContent).toBe(guide.h1)
+      expect(doc.querySelector('.guide-page__intro')?.textContent).toBe(guide.intro)
+    }
+  })
+
+  it.each([
+    ['/plugins', 'Plugins are coming soon'],
+    ['/sales', 'No sales right now'],
+  ])('%s has its empty state, with no loading placeholders', (path, text) => {
+    const { html, titleId } = renderTextPage(path)
+    const doc = parse(html)
+
+    expect(doc.getElementById(titleId)?.tagName).toBe('H1')
+    expect(doc.body.textContent).toContain(text)
+    expect(doc.querySelector('[class*="skeleton"]')).toBeNull()
+    expect(doc.querySelector('main')).toBeNull()
   })
 
   it('keeps the unconfirmed support address out of the Contact page, with its form left in', () => {

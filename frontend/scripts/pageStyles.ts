@@ -15,6 +15,10 @@ const PAGES: ReadonlyArray<readonly [name: string, module: RegExp, mayBeEmpty?: 
   ['faq-styles', /[\\/]src[\\/]pages[\\/]Faq[\\/]FaqPage\.tsx$/, true],
   ['contact-styles', /[\\/]src[\\/]pages[\\/]Contact[\\/]ContactPage\.tsx$/, true],
   ['custom-projects-styles', /[\\/]src[\\/]pages[\\/]CustomProjects[\\/]CustomProjectsLandingPage\.tsx$/, true],
+  ['guides-styles', /[\\/]src[\\/]pages[\\/]Guides[\\/]GuidesIndexPage\.tsx$/],
+  ['guide-styles', /[\\/]src[\\/]pages[\\/]Guides[\\/]GuidePage\.tsx$/],
+  ['plugins-styles', /[\\/]src[\\/]pages[\\/]Plugins[\\/]PluginsBrowsePage\.tsx$/],
+  ['sales-styles', /[\\/]src[\\/]pages[\\/]Sales[\\/]SalesPage\.tsx$/],
 ]
 
 type BundleChunk = {

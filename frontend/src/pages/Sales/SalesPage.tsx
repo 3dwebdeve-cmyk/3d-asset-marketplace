@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { CardGridSkeleton } from '../../components/ui/Skeleton'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
+import { SALES_SEO } from '../../lib/seoPages'
 import { ProductCard } from '../Products/ProductCard'
 import '../../styles/plugins-browse.css'
 import '../../styles/products-browse.css'
@@ -67,17 +68,19 @@ function SaleSection({ sale }: { sale: RunningSale }) {
 
 /** /sales: every running sale with its models (the sale banner's "See models on sale"). */
 export function SalesPage() {
-  useDocumentSeo({
-    title: 'Models on sale',
-    description: '3D models on sale now: sale prices on each model while the sale runs.',
-    canonicalPath: '/sales',
-  })
   const salesQuery = useQuery({
     queryKey: ['public', 'sales', 'running'],
     queryFn: listRunningSales,
     staleTime: 60_000,
   })
   const sales = salesQuery.data ?? []
+  useDocumentSeo({
+    title: SALES_SEO.title,
+    description: SALES_SEO.description,
+    canonicalPath: '/sales',
+    // With no sale running the page is empty: out of search, as the Worker sends it (worker/salesPage.ts).
+    robots: salesQuery.data?.length === 0 ? 'noindex, follow' : undefined,
+  })
 
   return (
     <main className="sales-page">

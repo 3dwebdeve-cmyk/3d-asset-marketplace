@@ -3,27 +3,45 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ComponentType } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { StaticRouter } from 'react-router-dom'
+import { Route, Routes, StaticRouter } from 'react-router-dom'
 
-import { TEXT_PAGES, type RenderedTextPage, type TextPagePath } from '../src/lib/textPages'
+import { GUIDES_PATH } from '../src/lib/guides'
+import { TEXT_PAGES, type RenderedTextPage, type TextPageStyles } from '../src/lib/textPages'
 import { AboutPage } from '../src/pages/About/AboutPage'
 import { ContactPage } from '../src/pages/Contact/ContactPage'
 import { CustomProjectsLandingPage } from '../src/pages/CustomProjects/CustomProjectsLandingPage'
 import { FaqPage } from '../src/pages/Faq/FaqPage'
+import { GuidePage } from '../src/pages/Guides/GuidePage'
+import { GuidesIndexPage } from '../src/pages/Guides/GuidesIndexPage'
 import { CookiePolicyPage, PrivacyPage, TermsPage } from '../src/pages/Legal/LegalDocumentPage'
 import { LicensePage } from '../src/pages/Legal/LicensePage'
 import { RefundPolicyPage } from '../src/pages/Legal/RefundPolicyPage'
+import { PluginsBrowsePage } from '../src/pages/Plugins/PluginsBrowsePage'
+import { SalesPage } from '../src/pages/Sales/SalesPage'
 
-const COMPONENTS: Record<TextPagePath, ComponentType> = {
-  '/about': AboutPage,
-  '/terms': TermsPage,
-  '/privacy': PrivacyPage,
-  '/cookies': CookiePolicyPage,
-  '/refunds': RefundPolicyPage,
-  '/license': LicensePage,
-  '/faq': FaqPage,
-  '/contact': ContactPage,
-  '/custom-projects': CustomProjectsLandingPage,
+const COMPONENTS: Record<TextPageStyles, ComponentType> = {
+  about: AboutPage,
+  terms: TermsPage,
+  privacy: PrivacyPage,
+  cookies: CookiePolicyPage,
+  refunds: RefundPolicyPage,
+  license: LicensePage,
+  faq: FaqPage,
+  contact: ContactPage,
+  'custom-projects': CustomProjectsLandingPage,
+  guides: GuidesIndexPage,
+  guide: GuidePage,
+  plugins: PluginsBrowsePage,
+  sales: SalesPage,
+}
+
+/** The page's answers as the app would have them with nothing to list, for the whenEmpty pages.
+ * The keys are the pages' own (PluginsBrowsePage.tsx, SalesPage.tsx). */
+function emptyCatalog(client: QueryClient): QueryClient {
+  client.setQueryData(['public-plugin-categories-list', { page_size: 100, is_active: true }], { count: 0, next: null, previous: null, results: [] })
+  client.setQueryData(['public-plugins-browse', '', '', '-created_at'], { plugins: [] })
+  client.setQueryData(['public', 'sales', 'running'], [])
+  return client
 }
 
 /** The Contact page's email card. Its address is not confirmed by the company yet, so it is
@@ -35,12 +53,19 @@ function plainText(html: string): string {
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/ ([.,;:?!])/g, '$1').trim()
 }
 
-export function renderTextPage(path: TextPagePath): RenderedTextPage {
-  const Page = COMPONENTS[path]
+export function renderTextPage(path: string): RenderedTextPage {
+  const page = TEXT_PAGES.get(path)
+  if (!page) throw new Error(`${path} is not a text page`)
+  const Page = COMPONENTS[page.styles]
+  const client = page.whenEmpty ? emptyCatalog(new QueryClient()) : new QueryClient()
   let html = renderToStaticMarkup(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <StaticRouter location={path}>
-        <Page />
+        {/* A guide reads its address from the route, as in App.tsx. */}
+        <Routes>
+          <Route path={`${GUIDES_PATH}/:slug`} element={<Page />} />
+          <Route path="*" element={<Page />} />
+        </Routes>
       </StaticRouter>
     </QueryClientProvider>,
   )
@@ -73,6 +98,6 @@ export function renderTextPage(path: TextPagePath): RenderedTextPage {
   return { html, titleId, ...(questions ? { questions } : {}) }
 }
 
-export function renderTextPages(): Array<[TextPagePath, RenderedTextPage]> {
-  return (Object.keys(TEXT_PAGES) as TextPagePath[]).map((path) => [path, renderTextPage(path)])
+export function renderTextPages(): Array<[string, RenderedTextPage]> {
+  return Array.from(TEXT_PAGES.keys(), (path) => [path, renderTextPage(path)])
 }
