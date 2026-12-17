@@ -1,0 +1,6 @@
+Hi {{ name }},
+
+We've received your enquiry. Our team will contact you within 24 hours.
+
+Thank you,
+AssetHive3D Team

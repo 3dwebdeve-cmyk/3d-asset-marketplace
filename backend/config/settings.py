@@ -556,6 +556,7 @@ CELERY_TASK_ROUTES = {
     "orders.send_refund_notice": {"queue": "email"},
     "contact.send_submission": {"queue": "email"},
     "contact.send_acknowledgement": {"queue": "email"},
+    "contact.send_customer_confirmation": {"queue": "email"},
 }
 
 # Legal document versions required at register + checkout (Phase I).

@@ -96,13 +96,13 @@ class ContactAttachmentTests(SimpleTestCase):
         with patch.object(ContactSubmissionView, 'throttle_classes', []), patch('contact.services.enqueue_after_commit') as queue:
             response = ContactSubmissionView.as_view()(request)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(queue.call_count, 1)  # only the team's email; no visitor confirmation
+        self.assertEqual(queue.call_count, 1)  # customer confirmation follows team delivery
         args = queue.call_args_list[0].args
         self.assertEqual(base64.b64decode(args[5][0]['content']), content)
         data = ContactSubmissionData(name=args[1], email=args[2], subject=args[3], message=args[4], attachments=args[5])
         with patch('contact.services.MailLogService.record_queued', return_value='log'), patch('contact.services.MailLogService.mark_sent'):
             ContactService.deliver(data)
-        email = mail.outbox[-1]
+        email = next(email for email in mail.outbox if email.to == ['3dwebdeve@gmail.com'])
         self.assertEqual(email.to, ['3dwebdeve@gmail.com'])
         self.assertEqual(email.reply_to, ['alex@example.com'])
         self.assertEqual(len(email.attachments), 1)
