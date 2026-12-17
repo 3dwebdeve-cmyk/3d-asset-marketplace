@@ -31,7 +31,6 @@ export function Navbar() {
   const currentPath = location.pathname.toLowerCase()
   const isPluginsRoute = currentPath.startsWith('/plugins')
   const isModelsRoute = currentPath.startsWith('/3d-models')
-  const isBlogRoute = currentPath === '/blog' || currentPath.startsWith('/blog/')
   // `/` is the canonical marketplace home. Keep the branded nav on `/home`
   // too so the header does not flash before that legacy route redirects.
   const isMarketplaceHome = currentPath === '/' || currentPath === '/home'
@@ -470,13 +469,6 @@ export function Navbar() {
                   Custom Projects
                 </Link>
                 <Link
-                  className={`navbar__link${isBlogRoute ? ' navbar__link--active' : ''}`}
-                  to="/blog"
-                  aria-current={isBlogRoute ? 'page' : undefined}
-                >
-                  Blog
-                </Link>
-                <Link
                   className={`navbar__link${currentPath === '/about' ? ' navbar__link--active' : ''}`}
                   to="/about"
                   aria-current={currentPath === '/about' ? 'page' : undefined}
@@ -757,9 +749,6 @@ export function Navbar() {
                     </Link>
                     <Link className="navbar__drawer-sublink" to="/custom-projects" onClick={closeMobileNav}>
                       Custom Projects
-                    </Link>
-                    <Link className="navbar__drawer-sublink" to="/blog" onClick={closeMobileNav}>
-                      Blog
                     </Link>
                     <div className="navbar__drawer-subdivider" role="separator" />
                     <Link className="navbar__drawer-sublink" to="/about" onClick={closeMobileNav}>
