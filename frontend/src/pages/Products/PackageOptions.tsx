@@ -27,6 +27,29 @@ interface PackageOptionsProps {
 const ALL_VARIATIONS: LineKind = 'bundle'
 const WHOLE: PackageKind = 'whole'
 
+/** A model's only package starts ticked; with several, the buyer picks. */
+function startTicked(packages: PublicProductPackage[]): ReadonlySet<PackageKind> {
+  return new Set(packages.length === 1 ? [packages[0].kind] : [])
+}
+
+function ArrowIcon() {
+  return (
+    <svg className="package-options__button-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 12h16M13 5l7 7-7 7" />
+    </svg>
+  )
+}
+
+function CartIcon() {
+  return (
+    <svg className="package-options__button-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="9" cy="20" r="1.5" />
+      <circle cx="17" cy="20" r="1.5" />
+      <path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h7.4a1.5 1.5 0 0 0 1.5-1.2L20 8H7" />
+    </svg>
+  )
+}
+
 function DownloadsLeftNote({ file }: { file: DownloadFile | null }) {
   if (!file) return null
   if (!file.can_download) return null
@@ -66,7 +89,7 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
   const { isSignedIn, isInCart, addPackages, isPending } = useCart()
   const { ownedPackages, ownedLoaded, libraryFile } = useOwnedItems()
   const { buyNow, isRedirecting } = useBuyNow()
-  const [ticked, setTicked] = useState<ReadonlySet<PackageKind>>(() => new Set())
+  const [ticked, setTicked] = useState<ReadonlySet<PackageKind>>(() => startTicked(product.packages))
 
   const owned = isSignedIn ? ownedPackages(product.id) : new Set<PackageKind>()
   const ownsEverything = product.packages.length > 0 && product.packages.every((item) => owned.has(item.kind))
@@ -233,6 +256,7 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
                     onClick={() => buyNow('product', product.id, payKinds)}
                   >
                     Buy now
+                    <ArrowIcon />
                   </Button>
                   <Button
                     type="button"
@@ -241,9 +265,10 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
                     disabled={busy}
                     onClick={() => {
                       addPackages(product.id, payKinds)
-                      setTicked(new Set())
+                      setTicked(startTicked(product.packages))
                     }}
                   >
+                    <CartIcon />
                     Add selected to cart
                   </Button>
                 </div>

@@ -135,7 +135,7 @@ describe('page content in the real preloader shell', () => {
     expect(form.querySelector('input[name="search"]')).not.toBeNull()
     expect(Array.from(hero.querySelectorAll('a'), (a) => a.getAttribute('href'))).toEqual([
       '/3d-models', '/3d-models?search=Furniture', '/3d-models?search=Interior', '/3d-models?search=Lighting',
-      '/3d-models?search=Plants', '/3d-models?ordering=-created_at', '/3d-models?ordering=-total_downloads',
+      '/3d-models?search=Plants', '/3d-models', '/3d-models?ordering=-total_downloads',
       '/3d-models?ordering=-review_count',
     ])
   })

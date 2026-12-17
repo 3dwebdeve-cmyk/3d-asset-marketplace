@@ -204,7 +204,7 @@ function ServiceModule({ service, comingSoon }: { service: BrowseService; coming
       <div className="browse-service-card__art" aria-hidden="true">
         <img
           src={service.iconSrc}
-          alt=""
+          alt={service.title}
           width={service.iconWidth}
           height={service.iconHeight}
           className="browse-service-card__icon-img"

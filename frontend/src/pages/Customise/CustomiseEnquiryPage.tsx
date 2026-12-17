@@ -44,7 +44,7 @@ function CustomiseBanner({ kind, sent }: { kind: CustomiseKind; sent: boolean })
   return (
     <div className="custom-studio customise-enquiry__banner">
       <section className="hero" aria-labelledby="customise-enquiry-title">
-        <SiteHeroImage src={CUSTOM_PROJECTS_HERO_IMAGE_SRC} width={4224} height={992} />
+        <SiteHeroImage alt="Custom 3D projects banner" src={CUSTOM_PROJECTS_HERO_IMAGE_SRC} width={4224} height={992} />
         <div className="hero-content">
           <h1 id="customise-enquiry-title">{sent ? 'Request sent' : `Customise this ${kind}`}</h1>
           <p className="hero-description">

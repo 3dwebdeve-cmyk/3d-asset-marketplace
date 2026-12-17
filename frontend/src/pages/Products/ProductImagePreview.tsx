@@ -20,6 +20,8 @@ export function ProductImagePreview({ src, alt, edgeColors, onError }: ProductIm
       widths={STAGE_WIDTHS}
       sizes={STAGE_SIZES}
       alt={alt}
+      width={1600}
+      height={1200}
       decoding="async"
       fetchPriority="high"
       className="product-detail-stage__image"

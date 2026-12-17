@@ -1,3 +1,5 @@
+import { buildCategoryTitle, getCategorySeo } from './categorySeo'
+import { STATIC_PAGE_SEO } from './seoPages'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { PublicProductDetail } from '../types/product'
@@ -93,7 +95,7 @@ describe('text helpers', () => {
 
 describe('titles', () => {
   it('uses the requested homepage title and description', () => {
-    expect(HOME_TITLE).toBe('AssetHive3D | Buy, Sell & Download 3D Models and Blender Plugins')
+    expect(HOME_TITLE).toBe('AssetHive3D | Buy & Download 3D Models and Blender Plugins')
     expect(HOME_DESCRIPTION).toBe('Furniture and interior 3D models for visualization, architecture and games, plus Blender and Unreal plugins. Secure checkout and instant download.')
   })
 
@@ -105,19 +107,35 @@ describe('titles', () => {
 
   it('puts the category in a product title only when it still fits', () => {
     expect(buildProductTitle('Oak Chair', 'Furniture')).toBe('Oak Chair – Furniture 3D Model | AssetHive3D')
-    // A long name is never cut: the category goes first.
+    // A long name is never cut: the category goes first, then the brand.
+    expect(buildProductTitle('Black Storage Cabinet with Three Doors', 'Household'))
+      .toBe('Black Storage Cabinet with Three Doors 3D Model')
     const long = 'A very long product name that keeps going and going and going on'
-    expect(buildProductTitle(long, 'Furniture')).toBe(`${long} 3D Model | AssetHive3D`)
+    expect(buildProductTitle(long, 'Furniture')).toBe(`${long} 3D Model`)
     expect(buildProductTitle('Oak Chair')).toBe('Oak Chair 3D Model | AssetHive3D')
   })
 
-  it('names the formats in a product title while it stays readable', () => {
+  it('names the formats in a product title while it fits', () => {
     expect(buildProductTitle('Oak Chair', 'Furniture', ['FBX', 'MAX'])).toBe('Oak Chair – Furniture 3D Model (FBX, MAX) | AssetHive3D')
-    expect(buildProductTitle('Chrome Glass Bubble Chandelier', 'Lights', ['FBX', 'MAX']))
-      .toBe('Chrome Glass Bubble Chandelier – Lights 3D Model (FBX, MAX) | AssetHive3D')
     // Too long with the formats: the title drops them, keeping the whole name and the category.
-    expect(buildProductTitle('Black Storage Cabinet with Three Doors', 'Household', ['FBX', 'MAX']))
-      .toBe('Black Storage Cabinet with Three Doors – Household 3D Model | AssetHive3D')
+    expect(buildProductTitle('White Modern Grill', 'Assets / Props', ['FBX', 'MAX']))
+      .toBe('White Modern Grill – Assets / Props 3D Model | AssetHive3D')
+    expect(buildProductTitle('Chrome Glass Bubble Chandelier', 'Lights', ['FBX', 'MAX']))
+      .toBe('Chrome Glass Bubble Chandelier 3D Model | AssetHive3D')
+  })
+
+  it('keeps every fixed page title within what search audits allow', () => {
+    // They count bytes, so a dash or an accent weighs more than one letter.
+    const slugs = [
+      'furniture', 'interior-3d-models', 'household', 'lights', 'plants-vegetation', 'lifestyle-visualisation',
+      'products', 'architectural-3d-models', 'interactive-webar', 'electronics', 'food-drink', 'toys',
+      'character', 'assets-props', 'cloth-items', '3d-printing', 'industrial',
+    ]
+    const titles = [
+      ...Object.values(STATIC_PAGE_SEO).map((page) => page.title),
+      ...slugs.map((slug) => buildCategoryTitle(getCategorySeo(slug, slug))),
+    ]
+    for (const title of titles) expect(new TextEncoder().encode(title).length, title).toBeLessThanOrEqual(60)
   })
 })
 

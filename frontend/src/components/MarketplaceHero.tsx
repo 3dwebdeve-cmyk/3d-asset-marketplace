@@ -160,7 +160,8 @@ export function MarketplaceHero() {
     const params = new URLSearchParams()
     const query = search.trim().slice(0, 100)
     if (query) params.set('search', query)
-    if (ordering) params.set('ordering', ordering)
+    // Newest is the catalog's own order, so its address is the plain one.
+    if (ordering && ordering !== '-created_at') params.set('ordering', ordering)
     const queryString = params.toString()
     navigate(queryString ? `/3d-models?${queryString}` : '/3d-models')
   }

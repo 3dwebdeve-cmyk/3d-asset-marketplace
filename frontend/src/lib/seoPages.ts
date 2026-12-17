@@ -43,7 +43,7 @@ export const PLUGINS_SEO: StaticPageSeo = {
 }
 
 export const CATEGORIES_SEO: StaticPageSeo = {
-  title: buildPageTitle('3D Model Categories: Furniture, Interior & More'),
+  title: buildPageTitle('3D Model Categories: Furniture & Interiors'),
   description: 'Browse 3D model categories: furniture, interior, household, lighting, plants, products and more. Secure checkout and instant download after purchase.',
 }
 
@@ -79,7 +79,7 @@ const TERMS_SEO: StaticPageSeo = {
 
 const PRIVACY_SEO: StaticPageSeo = {
   title: `Privacy Policy | ${SITE_NAME}`,
-  description: `How ${SITE_NAME} collects, uses, and protects account and order information.`,
+  description: `How ${SITE_NAME} collects, uses and protects your account and order information, how long it is kept, and how to download your data or delete your account.`,
 }
 
 const COOKIES_SEO: StaticPageSeo = {

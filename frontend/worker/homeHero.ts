@@ -29,7 +29,8 @@ const ACTIVE_SORT = '-review_count'
 function modelsUrl(search: string, ordering = ''): string {
   const params = new URLSearchParams()
   if (search) params.set('search', search)
-  if (ordering) params.set('ordering', ordering)
+  // Newest is the catalog's own order, so its address is the plain one.
+  if (ordering && ordering !== '-created_at') params.set('ordering', ordering)
   const query = params.toString()
   return query ? `/3d-models?${query}` : '/3d-models'
 }

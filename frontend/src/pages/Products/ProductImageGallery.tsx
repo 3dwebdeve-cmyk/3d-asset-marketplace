@@ -580,7 +580,10 @@ export function ProductImageGallery({
                       <SizedImage
                         src={firstWorkingImage.src}
                         widths={[THUMBNAIL_WIDTH]}
-                        alt=""
+                        alt={`${firstWorkingImage.alt} thumbnail`}
+                        aria-hidden="true"
+                        width={240}
+                        height={240}
                         className="product-detail-gallery__thumb-image"
                         onError={() => markFailed(firstWorkingImage.id)}
                       />
@@ -614,7 +617,10 @@ export function ProductImageGallery({
                       <SizedImage
                         src={backgroundImage.src}
                         widths={[THUMBNAIL_WIDTH]}
-                        alt=""
+                        alt={`${backgroundImage.alt} thumbnail`}
+                        aria-hidden="true"
+                        width={240}
+                        height={240}
                         className="product-detail-gallery__thumb-image"
                         onError={() => markFailed(backgroundImage.id)}
                       />
@@ -651,7 +657,10 @@ export function ProductImageGallery({
                   <SizedImage
                     src={image.src}
                     widths={[THUMBNAIL_WIDTH]}
-                    alt=""
+                    alt={`${image.alt} thumbnail`}
+                    aria-hidden="true"
+                    width={240}
+                    height={240}
                     className="product-detail-gallery__thumb-image"
                     loading="lazy"
                     decoding="async"
