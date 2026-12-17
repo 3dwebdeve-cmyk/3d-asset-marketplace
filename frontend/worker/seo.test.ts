@@ -219,11 +219,12 @@ describe('path helpers', () => {
 })
 
 describe('sitemap and robots', () => {
-  it('adds a Sitemap line to robots.txt once', () => {
+  it('adds the Sitemap lines to robots.txt once: the blog sitemap and the catalog sitemap', () => {
     const robots = appendSitemapLine('User-agent: *\nAllow: /\n', 'https://shop.example')
 
+    expect(robots).toContain('Sitemap: https://shop.example/blog-sitemap.xml')
     expect(robots).toContain('Sitemap: https://shop.example/sitemap.xml')
-    expect(appendSitemapLine(robots, 'https://shop.example').match(/Sitemap:/g)).toHaveLength(1)
+    expect(appendSitemapLine(robots, 'https://shop.example').match(/Sitemap:/g)).toHaveLength(2)
   })
 
   it('escapes HTML-significant characters', () => {
