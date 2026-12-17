@@ -33,6 +33,8 @@ import {
   toCatalogDataCopy,
 } from './edgeCache'
 import { isKnownAppPath } from './routes'
+import { blogFeedXml, blogSitemapXml, resolveBlogSeo } from './blogPages'
+import { BLOG_FEED_PATH, BLOG_SITEMAP_PATH } from '../src/lib/blog'
 import { resolveGuideSeo } from './guidePages'
 import { applyCatalogSeo, catalogApiUrl, modelSummaries } from './catalogSeo'
 import { hasCatalogFilters, readCatalogPage } from '../src/lib/modelCatalogSeo'
@@ -153,6 +155,22 @@ async function robotsTxt(request: Request, env: WorkerEnv, url: URL): Promise<Re
   return new Response(appendSitemapLine(rules, resolveSiteOrigin(env, url)), {
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+    },
+  })
+}
+
+/** The blog's sitemap and RSS feed, built from src/lib/blog.ts (worker/blogPages.ts). */
+function blogXml(request: Request, env: WorkerEnv, url: URL): Response {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return errorResponse(405, 'Method not allowed.')
+  }
+  const origin = resolveSiteOrigin(env, url)
+  const feed = url.pathname === BLOG_FEED_PATH
+  const body = feed ? blogFeedXml(origin) : blogSitemapXml(origin)
+  return new Response(request.method === 'HEAD' ? null : body, {
+    headers: {
+      'Content-Type': feed ? 'application/rss+xml; charset=utf-8' : 'application/xml; charset=utf-8',
       'Cache-Control': 'public, max-age=3600',
     },
   })
@@ -386,6 +404,8 @@ async function resolvePageSeo(
   }
   const guide = resolveGuideSeo(path, siteOrigin)
   if (guide) return guide
+  const blog = resolveBlogSeo(path, siteOrigin)
+  if (blog) return blog
   const staticSeo = getStaticPageSeo(path, siteOrigin)
   if (staticSeo) {
     if (path === '/3d-models') {
@@ -624,6 +644,9 @@ export async function handleRequest(
   const incomingUrl = new URL(request.url)
   if (incomingUrl.pathname === '/robots.txt') {
     return withSecurityHeaders(await robotsTxt(request, env, incomingUrl))
+  }
+  if (incomingUrl.pathname === BLOG_SITEMAP_PATH || incomingUrl.pathname === BLOG_FEED_PATH) {
+    return withSecurityHeaders(blogXml(request, env, incomingUrl))
   }
   if (!isApiPath(incomingUrl.pathname) && incomingUrl.pathname !== SITEMAP_PATH) {
     const page = await handleSitePath(request, env, incomingUrl)

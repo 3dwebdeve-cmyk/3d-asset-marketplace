@@ -12,6 +12,7 @@ import {
   DEFAULT_SOCIAL_IMAGE_ALT,
   SITE_NAME,
 } from '../src/lib/seo'
+import { BLOG_SITEMAP_PATH } from '../src/lib/blog'
 import { STATIC_PAGE_SEO } from '../src/lib/seoPages'
 import { productBreadcrumbs, productPath, productPriceSummary, type BreadcrumbLink } from '../src/lib/productPage'
 import { productFormats } from '../src/lib/productSpecifications'
@@ -72,7 +73,9 @@ export interface PageSeo {
   title: string
   description: string
   keywords?: string[]
-  ogType: 'website' | 'product'
+  ogType: 'website' | 'product' | 'article'
+  /** For og:type article (a blog post): its ISO dates and category, as article:* tags. */
+  article?: { published: string; modified: string; section: string }
   /** Absolute social image URL. Defaults to the site banner. */
   image?: string
   imageAlt?: string
@@ -96,7 +99,7 @@ export const SLUG_PATTERN = /^[A-Za-z0-9_-]{1,200}$/
 // Tags the browser-side hook also manages. They are removed from the shell and rendered again.
 const HEAD_TAGS_TO_REPLACE: readonly RegExp[] = [
   /<title>[\s\S]*?<\/title>\s*/gi,
-  /<meta\s+(?:name|property)="(?:title|description|keywords|robots|og:[a-z_:]+|twitter:[a-z_:]+|product:[a-z_:]+)"[^>]*>\s*/gi,
+  /<meta\s+(?:name|property)="(?:title|description|keywords|robots|og:[a-z_:]+|twitter:[a-z_:]+|product:[a-z_:]+|article:[a-z_:]+)"[^>]*>\s*/gi,
   /<link\s+rel="canonical"[^>]*>\s*/gi,
   /<script\s+type="application\/ld\+json"\s+id="seo-structured-data"[\s\S]*?<\/script>\s*/gi,
 ]
@@ -355,6 +358,11 @@ export function renderSeoHead(
     ...(seo.productPrice && seo.productCurrency
       ? [metaTag('property', 'product:price:amount', seo.productPrice), metaTag('property', 'product:price:currency', seo.productCurrency)]
       : []),
+    ...(seo.article ? [
+      metaTag('property', 'article:published_time', seo.article.published),
+      metaTag('property', 'article:modified_time', seo.article.modified),
+      ...(seo.article.section ? [metaTag('property', 'article:section', seo.article.section)] : []),
+    ] : []),
     metaTag('name', 'twitter:card', 'summary_large_image'),
     metaTag('name', 'twitter:title', seo.title),
     metaTag('name', 'twitter:description', seo.description),
@@ -394,5 +402,8 @@ export function appendSitemapLine(robots: string, origin: string): string {
   if (/^sitemap:/im.test(base)) {
     return `${base}\n`
   }
-  return `${base}\n\nSitemap: ${new URL('/sitemap.xml', `${origin}/`).toString()}\n`
+  // The blog's own sitemap is built here from src/lib/blog.ts (worker/blogPages.ts); the
+  // catalog's comes from the backend.
+  return `${base}\n\nSitemap: ${new URL(BLOG_SITEMAP_PATH, `${origin}/`).toString()}\n` +
+    `Sitemap: ${new URL('/sitemap.xml', `${origin}/`).toString()}\n`
 }

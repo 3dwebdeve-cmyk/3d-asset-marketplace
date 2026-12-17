@@ -12,7 +12,7 @@ describe('siteHeaderHtml', () => {
     const links = Array.from(doc.querySelectorAll('.navbar__primary-links a'), (a) => [a.getAttribute('href'), a.textContent])
     expect(links).toEqual([
       ['/', 'Home'], ['/3d-models', '3D Models'], ['/plugins', 'Plugins'],
-      ['/custom-projects', 'Custom Projects'], ['/about', 'About'], ['/contact', 'Contact'],
+      ['/custom-projects', 'Custom Projects'], ['/blog', 'Blog'], ['/about', 'About'], ['/contact', 'Contact'],
     ])
     expect(doc.querySelector('[aria-current="page"]')?.textContent).toBe('Plugins')
     expect(doc.querySelector('a[href="/login"]')?.textContent).toBe('Login')
@@ -72,7 +72,7 @@ describe('siteFooterHtml', () => {
     expect(Array.from(doc.querySelectorAll('.site-footer__heading'), (h) => h.textContent)).toEqual([
       'Marketplace', '3D Model Categories', 'Company', 'Legal & Trust',
     ])
-    expect(doc.querySelectorAll('.site-footer__link')).toHaveLength(18)
+    expect(doc.querySelectorAll('.site-footer__link')).toHaveLength(19)
     expect(doc.querySelector('a[href="/terms"]')?.textContent).toBe('Terms of Service')
     expect(doc.querySelector('.site-footer__copy')?.textContent).toBe('© AssetHive3D. All rights reserved.')
     // Inside the grid, as in SiteFooter.tsx: outside it, the last legal link runs into the line.

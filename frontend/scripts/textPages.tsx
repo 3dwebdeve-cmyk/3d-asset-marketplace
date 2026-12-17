@@ -5,9 +5,12 @@ import type { ComponentType } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Route, Routes, StaticRouter } from 'react-router-dom'
 
+import { BLOG_PATH } from '../src/lib/blog'
 import { GUIDES_PATH } from '../src/lib/guides'
 import { TEXT_PAGES, type RenderedTextPage, type TextPageStyles } from '../src/lib/textPages'
 import { AboutPage } from '../src/pages/About/AboutPage'
+import { BlogIndexPage } from '../src/pages/Blog/BlogIndexPage'
+import { BlogPostPage } from '../src/pages/Blog/BlogPostPage'
 import { ContactPage } from '../src/pages/Contact/ContactPage'
 import { CustomProjectsLandingPage } from '../src/pages/CustomProjects/CustomProjectsLandingPage'
 import { FaqPage } from '../src/pages/Faq/FaqPage'
@@ -31,6 +34,8 @@ const COMPONENTS: Record<TextPageStyles, ComponentType> = {
   'custom-projects': CustomProjectsLandingPage,
   guides: GuidesIndexPage,
   guide: GuidePage,
+  blog: BlogIndexPage,
+  'blog-post': BlogPostPage,
   plugins: PluginsBrowsePage,
   sales: SalesPage,
 }
@@ -61,9 +66,11 @@ export function renderTextPage(path: string): RenderedTextPage {
   let html = renderToStaticMarkup(
     <QueryClientProvider client={client}>
       <StaticRouter location={path}>
-        {/* A guide reads its address from the route, as in App.tsx. */}
+        {/* A guide, a blog post and a blog category read their address from the route, as in App.tsx. */}
         <Routes>
           <Route path={`${GUIDES_PATH}/:slug`} element={<Page />} />
+          <Route path={`${BLOG_PATH}/category/:categorySlug`} element={<Page />} />
+          <Route path={`${BLOG_PATH}/:slug`} element={<Page />} />
           <Route path="*" element={<Page />} />
         </Routes>
       </StaticRouter>

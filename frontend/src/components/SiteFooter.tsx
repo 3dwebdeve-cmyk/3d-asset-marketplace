@@ -62,6 +62,9 @@ export function SiteFooter() {
             <Link className="site-footer__link" to="/guides">
               3D Model Guides
             </Link>
+            <Link className="site-footer__link" to="/blog">
+              Blog
+            </Link>
             <Link className="site-footer__link" to="/contact">
               Contact
             </Link>

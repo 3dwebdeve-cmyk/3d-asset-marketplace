@@ -343,6 +343,16 @@ const GuidesIndexPage = lazy(() =>
     default: module.GuidesIndexPage,
   })),
 )
+const BlogIndexPage = lazy(() =>
+  import('./pages/Blog/BlogIndexPage').then((module) => ({
+    default: module.BlogIndexPage,
+  })),
+)
+const BlogPostPage = lazy(() =>
+  import('./pages/Blog/BlogPostPage').then((module) => ({
+    default: module.BlogPostPage,
+  })),
+)
 const GuidePage = lazy(() =>
   import('./pages/Guides/GuidePage').then((module) => ({
     default: module.GuidePage,
@@ -415,6 +425,9 @@ function AppRoutes() {
             <Route path="/faq" element={<FaqPage />} />
             <Route path="/guides" element={<GuidesIndexPage />} />
             <Route path="/guides/:slug" element={<GuidePage />} />
+            <Route path="/blog" element={<BlogIndexPage />} />
+            <Route path="/blog/category/:categorySlug" element={<BlogIndexPage />} />
+            <Route path="/blog/:slug" element={<BlogPostPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/custom-projects" element={<CustomProjectsLandingPage />} />
             <Route path="/products" element={<Navigate to="/" replace />} />
