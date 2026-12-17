@@ -1,59 +1,19 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+// The page's first script. It holds only the site's styles: the app itself (src/AppStart.tsx) is
+// a separate file that downloads from the start (scripts/appPreload.ts) but runs only once the
+// server's copy of the page is on view, so its start does not hold back the page's main content
+// (src/lib/firstScreen.ts). Pages without a server copy start the app at once.
+//
+// Keep the name AppStart.tsx: the build orders a later-loaded file's styles by file path, and a
+// capital "A" sorts it before src/components and src/pages. Under a later-sorting name, styles
+// the pages share (marketing.css and others) moved ahead of the app's own, and rules that used
+// to win lost: the Contact form's text box changed height.
 import './styles/fonts.css'
 import './index.css'
 import './styles/toast.css'
-import App from './App.tsx'
-import { Toaster } from './components/ui/Toaster'
-import { initFrontendSentry, reactRootErrorHandlers } from './lib/sentry'
-import { installGlobalErrorHandlers } from './lib/errorReporting'
-import { loadCloudflareAnalytics } from './lib/cloudflareAnalytics'
-import { LegalVersionBootstrap } from './components/LegalVersionBootstrap'
-import { SERVER_CONTENT_START_CLASS, SERVER_CONTENT_WAITING_CLASS, StartupPreloader } from './components/ui/Preloader'
-import { useAuthStore } from './store/authStore'
-
-initFrontendSentry()
-installGlobalErrorHandlers()
-loadCloudflareAnalytics()
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      // Catalog and dashboard reads change infrequently; avoid refetch storms on focus/remount.
-      staleTime: 60_000,
-      gcTime: 5 * 60_000,
-      retry: 1,
-      refetchOnWindowFocus: false,
-    },
-  },
-})
-
-// Whenever this tab loses its session (sign-out here or in another tab, or the server ending
-// it), drop every cached answer, so nothing from the old account stays in memory or on screen.
-useAuthStore.subscribe((state, previous) => {
-  if (previous.accessToken && !state.accessToken) {
-    queryClient.clear()
-  }
-})
+import { whenFirstScreenShown } from './lib/firstScreen'
 
 const rootElement = document.getElementById('root')!
-// A page the Worker rendered in full (worker/seo.ts marks it data-ssr) has its real content in
-// the HTML. Move it out of #root, which React empties, so it stays on screen while the app
-// starts; StartupPreloader removes it once the app is ready to show the same page.
 const serverContent = rootElement.querySelector<HTMLElement>('#page-summary[data-ssr]')
-if (serverContent) {
-  rootElement.before(serverContent)
-  document.documentElement.classList.add(SERVER_CONTENT_WAITING_CLASS, SERVER_CONTENT_START_CLASS)
-}
 
-createRoot(rootElement, reactRootErrorHandlers()).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <StartupPreloader serverContent={serverContent}>
-        <LegalVersionBootstrap><App /></LegalVersionBootstrap>
-        <Toaster />
-      </StartupPreloader>
-    </QueryClientProvider>
-  </StrictMode>,
-)
+const ready = serverContent ? whenFirstScreenShown(serverContent) : Promise.resolve()
+void ready.then(() => import('./AppStart.tsx')).then(({ startApp }) => startApp(rootElement))
