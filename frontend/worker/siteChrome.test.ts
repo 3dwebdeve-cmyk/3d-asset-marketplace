@@ -12,7 +12,7 @@ describe('siteHeaderHtml', () => {
     const links = Array.from(doc.querySelectorAll('.navbar__primary-links a'), (a) => [a.getAttribute('href'), a.textContent])
     expect(links).toEqual([
       ['/', 'Home'], ['/3d-models', '3D Models'], ['/plugins', 'Plugins'],
-      ['/custom-projects', 'Custom Projects'], ['/blog', 'Blog'], ['/about', 'About'], ['/contact', 'Contact'],
+      ['/custom-projects', 'Custom Projects'], ['/about', 'About'], ['/contact', 'Contact'],
     ])
     expect(doc.querySelector('[aria-current="page"]')?.textContent).toBe('Plugins')
     expect(doc.querySelector('a[href="/login"]')?.textContent).toBe('Login')

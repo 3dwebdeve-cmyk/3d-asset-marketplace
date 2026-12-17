@@ -5,7 +5,6 @@ import {
   BLOG_AUTHOR,
   BLOG_PATH,
   blogCategoryPath,
-  blogPostPath,
   blogReadingMinutes,
   formatBlogDate,
   getBlogCategory,
@@ -13,12 +12,10 @@ import {
   plainInline,
   relatedBlogPosts,
   sectionId,
-  type BlogPost,
 } from '../../lib/blog'
 import { blogCrumbs, blogPostMeta, buildBlogPostGraph } from '../../lib/blogSeo'
 import { pictureCopy, pictureSrcSet } from '../../lib/pictureCopies'
 import { productPath } from '../../lib/productPage'
-import { absoluteUrl, getSiteUrl } from '../../lib/seo'
 import { NotFoundPage } from '../NotFound/NotFoundPage'
 import { BlogPostCard } from './BlogPostCard'
 import { BlogCrumbs, BlogText } from './BlogText'
@@ -28,32 +25,6 @@ const COVER_WIDTHS = [640, 960, 1280, 1600] as const
 const COVER_SIZES = '(min-width: 50rem) 48rem, calc(100vw - 2rem)'
 /** Long posts get a list of their sections at the top. */
 const CONTENTS_FROM = 5
-
-/** Plain links to share the post: no script from another site is loaded. */
-function ShareLinks({ post }: { post: BlogPost }) {
-  // While the build renders the page there is no site address, and a share link needs one.
-  if (!getSiteUrl()) return null
-  const url = encodeURIComponent(absoluteUrl(blogPostPath(post.slug)))
-  const text = encodeURIComponent(post.h1)
-  const links: [string, string][] = [
-    ['X', `https://twitter.com/intent/tweet?url=${url}&text=${text}`],
-    ['Facebook', `https://www.facebook.com/sharer/sharer.php?u=${url}`],
-    ['LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${url}`],
-    ['Email', `mailto:?subject=${text}&body=${url}`],
-  ]
-  return (
-    <div className="blog-post__share">
-      <h2>Share this post</h2>
-      <ul>
-        {links.map(([label, href]) => (
-          <li key={label}>
-            <a href={href} target={label === 'Email' ? undefined : '_blank'} rel="noopener noreferrer">{label}</a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
 
 export function BlogPostPage() {
   const { slug = '' } = useParams()
@@ -142,8 +113,6 @@ export function BlogPostPage() {
               ))}
             </div>
           </aside>
-
-          <ShareLinks post={found} />
 
           <p className="blog-post__author">
             Written by the <strong>{BLOG_AUTHOR}</strong>. <Link to="/about">About AssetHive3D</Link>
