@@ -29,7 +29,7 @@ import { siteBenefitsHtml, siteFooterHtml, siteHeaderHtml } from './siteChrome'
 export { escapeHtml } from './html'
 import { NOINDEX_CATEGORY_SLUGS } from '../src/lib/categorySeo'
 import { buildCustomProjectsJsonLd } from '../src/lib/customProjectSeo'
-import { buildAboutPageGraph, buildPluginsPageGraph } from '../src/lib/sitePagesSeo'
+import { buildAboutPageGraph, buildFaqPageGraph, buildPluginsPageGraph } from '../src/lib/sitePagesSeo'
 import { HOME_HEADING } from '../src/lib/homeContent'
 import type { TextPageStyles } from '../src/lib/textPages'
 /** Head content for one HTML response. Mirrors what useDocumentSeo sets in the browser. */
@@ -133,6 +133,8 @@ export function getStaticPageSeo(path: string, origin = ''): PageSeo | undefined
       '@graph': [buildOrganizationJsonLd(origin), buildWebSiteJsonLd(origin)],
     } : path === '/custom-projects' ? buildCustomProjectsJsonLd(origin)
       : path === '/about' ? buildAboutPageGraph(origin)
+      // The questions come with the page's content (worker/textPages.ts); this is its fallback.
+      : path === '/faq' ? buildFaqPageGraph([], origin)
       : path === '/plugins' ? buildPluginsPageGraph([], origin) : undefined,
   }
 }
@@ -234,7 +236,7 @@ export function getNotFoundPageSeo(kind: 'Product' | 'Plugin' | 'Page'): PageSeo
   }
 }
 
-/** A page heading names the page, not the site: "Help & FAQ | AssetHive3D" becomes "Help & FAQ". */
+/** A page heading names the page, not the site: "Contact Us | AssetHive3D" becomes "Contact Us". */
 export function pageHeadingFromTitle(title: string): string {
   const suffix = ` | ${SITE_NAME}`
   return title.endsWith(suffix) ? title.slice(0, -suffix.length) : title

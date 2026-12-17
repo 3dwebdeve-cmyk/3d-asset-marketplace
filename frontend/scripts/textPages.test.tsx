@@ -64,7 +64,14 @@ describe('text pages rendered for the first HTML', () => {
   it('gives the FAQ its questions and answers as plain text', () => {
     const { questions } = renderTextPage('/faq')
 
-    expect(questions!.length).toBeGreaterThan(10)
+    expect(questions).toHaveLength(23)
+    expect(questions![0]).toEqual({
+      question: 'Do I need an account to purchase 3D models?',
+      answer: expect.stringMatching(/^Yes\. Create an AssetHive3D account/),
+    })
+    // A list answer reads as sentences: each item's label keeps its colon.
+    expect(questions!.find(({ question }) => question.startsWith('What is the difference'))!.answer)
+      .toMatch(/^Standard License: personal and commercial projects.*visualization\. Extended License: everything/)
     for (const { question, answer } of questions!) {
       expect(question).not.toBe('')
       expect(answer.length).toBeGreaterThan(20)

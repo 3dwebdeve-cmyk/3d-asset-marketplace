@@ -1,4 +1,4 @@
-import { ABOUT_SEO, PLUGINS_SEO } from './seoPages'
+import { ABOUT_SEO, FAQ_BREADCRUMB, FAQ_SEO, PLUGINS_SEO } from './seoPages'
 import { absoluteUrl, buildBreadcrumbJsonLd, buildOrganizationJsonLd, getSiteUrl, organizationId } from './seo'
 
 /** An entity inside a @graph: the page adds the @context once for the whole graph. */
@@ -28,6 +28,42 @@ export function buildAboutPageGraph(origin = getSiteUrl()): Record<string, unkno
       },
       {
         ...entity(buildBreadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'About', path: '/about' }], origin)),
+        '@id': `${url}#breadcrumbs`,
+      },
+    ],
+  }
+}
+
+export interface FaqQuestion {
+  question: string
+  answer: string
+}
+
+/**
+ * The FAQ page's structured data: an FAQPage with every question on the page, as plain text
+ * (scripts/textPages.tsx reads them from the rendered page, so the data always matches what
+ * visitors see), and the page's breadcrumbs. Without the questions it is a plain WebPage.
+ */
+export function buildFaqPageGraph(questions: readonly FaqQuestion[] = [], origin = getSiteUrl()): Record<string, unknown> {
+  // FAQ_PATH (src/lib/legalDocuments.ts) loads the browser API client, which the Worker leaves out.
+  const url = absoluteUrl('/faq', origin)
+  return {
+    '@graph': [
+      {
+        '@type': questions.length ? 'FAQPage' : 'WebPage', '@id': `${url}#webpage`, url,
+        name: FAQ_SEO.title,
+        description: FAQ_SEO.description,
+        inLanguage: 'en',
+        isPartOf: { '@id': `${origin}/#website` },
+        breadcrumb: { '@id': `${url}#breadcrumbs` },
+        ...(questions.length ? {
+          mainEntity: questions.map(({ question, answer }) => ({
+            '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer },
+          })),
+        } : {}),
+      },
+      {
+        ...entity(buildBreadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: FAQ_BREADCRUMB, path: '/faq' }], origin)),
         '@id': `${url}#breadcrumbs`,
       },
     ],
