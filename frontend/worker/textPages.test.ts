@@ -46,6 +46,16 @@ describe('withTextPage', () => {
     expect(html).not.toContain('/assets/About.css')
     expect(html).toContain('"@type":"FAQPage"')
     expect(html).toContain('"acceptedAnswer":{"@type":"Answer","text":"Yes."}')
+    expect(html).toContain('"@type":"BreadcrumbList"')
+    expect(html).toContain('"name":"Help & FAQ"')
+  })
+
+  it('keeps the breadcrumbs, as a plain web page, when the questions cannot be read', () => {
+    const data = JSON.stringify(seo.structuredData)
+
+    expect(data).toContain('"@type":"WebPage"')
+    expect(data).not.toContain('FAQPage')
+    expect(data).toContain('"@type":"BreadcrumbList"')
   })
 
   it.each([
