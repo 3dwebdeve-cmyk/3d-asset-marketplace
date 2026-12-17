@@ -67,7 +67,7 @@ function heroHtml(category: CategoryPublic | undefined): string {
   const active = new Set([BANNER_CLASSES[slug], products ? 'products' : undefined])
   const modifiers = BANNER_ORDER.filter((name) => active.has(name)).map((name) => ` plugins-browse-hero--${name}`).join('')
   return `<section class="plugins-browse-hero site-hero-banner${modifiers}">` +
-    `<img class="site-hero-banner__image" src="${escapeHtml(src)}"${srcset ? ` srcset="${escapeHtml(srcset)}"` : ''} alt="" width="${width}" height="${height}" sizes="${HERO_IMAGE_SIZES}" decoding="async" fetchpriority="high">` +
+    `<img class="site-hero-banner__image" src="${escapeHtml(src)}"${srcset ? ` srcset="${escapeHtml(srcset)}"` : ''} alt="${escapeHtml(copy.h1)} banner" aria-hidden="true" width="${width}" height="${height}" sizes="${HERO_IMAGE_SIZES}" decoding="async" fetchpriority="high">` +
     '<div class="site-hero-banner__overlay"></div><div class="plugins-browse-hero__container">' +
     `<h1 id="page-summary-title" class="plugins-browse-hero__title">${escapeHtml(copy.h1)}</h1>` +
     `<p class="plugins-browse-hero__subtitle">${escapeHtml(copy.intro)}</p></div></section>`

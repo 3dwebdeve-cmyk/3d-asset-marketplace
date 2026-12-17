@@ -10,7 +10,7 @@ export const DEFAULT_SOCIAL_IMAGE = DEFAULT_OG_IMAGE_PATH
 export const DEFAULT_SOCIAL_IMAGE_ALT = 'Sofa, armchair and coffee table in a modern interior, with the AssetHive3D name'
 export const LOGO_PATH = '/images/AssetHive%203D.svg'
 
-export const HOME_TITLE = `${SITE_NAME} | Buy, Sell & Download 3D Models and Blender Plugins`
+export const HOME_TITLE = `${SITE_NAME} | Buy & Download 3D Models and Blender Plugins`
 export const HOME_DESCRIPTION =
   'Furniture and interior 3D models for visualization, architecture and games, ' +
   'plus Blender and Unreal plugins. Secure checkout and instant download.'
@@ -59,9 +59,9 @@ export function buildPageTitle(pageTitle: string): string {
   return `${truncateText(pageTitle, TITLE_LIMIT + 6 - suffix.length)}${suffix}`
 }
 
-// A long title may run past the visible length; results then cut the brand at the end, never the
-// product. Longer than this, the formats are left out, then the category.
-const PRODUCT_TITLE_LIMIT = 80
+// Search audits allow 60 and count the dash as three, which leaves 58 characters. Longer than
+// this, the formats are left out, then the category, then the brand.
+const PRODUCT_TITLE_LIMIT = 58
 
 /** "{Name} – {Category} 3D Model ({Formats}) | AssetHive3D", shortened step by step to fit.
  * The product's name is always kept whole. */
@@ -70,8 +70,9 @@ export function buildProductTitle(name: string, categoryName?: string, formats: 
   const candidates = [
     withCategory && formats.length ? `${withCategory} (${formats.join(', ')}) | ${SITE_NAME}` : '',
     withCategory ? `${withCategory} | ${SITE_NAME}` : '',
+    `${name} 3D Model | ${SITE_NAME}`,
   ]
-  return candidates.find((title) => title && title.length <= PRODUCT_TITLE_LIMIT) ?? `${name} 3D Model | ${SITE_NAME}`
+  return candidates.find((title) => title && title.length <= PRODUCT_TITLE_LIMIT) ?? `${name} 3D Model`
 }
 
 /** The product facts a meta description is built from. */

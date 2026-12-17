@@ -344,6 +344,7 @@ export function ModelsBrowsePage() {
         className={`plugins-browse-hero site-hero-banner${usesFurnitureBanner ? ' plugins-browse-hero--furniture' : ''}${usesElectronicsBanner ? ' plugins-browse-hero--electronics' : ''}${usesProductsBanner ? ' plugins-browse-hero--products' : ''}${usesCharacterBanner ? ' plugins-browse-hero--character' : ''}${usesPlantsBanner ? ' plugins-browse-hero--plants' : ''}${usesToysBanner ? ' plugins-browse-hero--toys' : ''}${usesInteriorBanner ? ' plugins-browse-hero--interior' : ''}${usesInteractiveBanner ? ' plugins-browse-hero--interactive' : ''}`}
       >
         <SiteHeroImage
+          alt={`${heroTitle} banner`}
           src={heroImageSrc}
           width={heroSlug && !usesElectronicsBanner ? undefined : 2804}
           height={heroSlug && !usesElectronicsBanner ? undefined : 561}

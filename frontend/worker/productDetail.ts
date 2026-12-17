@@ -103,13 +103,15 @@ function fitsSrcset(src: string): boolean {
  * A thumbnail's picture. The app's thumbnails are the full renders: here they load on a wide
  * screen only, once in view, and stay blank on a narrow one until the app takes over.
  */
-function thumbImage(src: string): string {
+function thumbImage(src: string, alt: string): string {
+  // The button around it names it for screen readers.
+  const attributes = `alt="${escapeHtml(alt)} thumbnail" aria-hidden="true" width="240" height="240" class="product-detail-gallery__thumb-image" loading="lazy" decoding="async"`
   if (hasPictureCopies(src)) {
-    return `<img src="${escapeHtml(pictureCopy(src, THUMBNAIL_WIDTH))}" alt="" class="product-detail-gallery__thumb-image" loading="lazy" decoding="async" />`
+    return `<img src="${escapeHtml(pictureCopy(src, THUMBNAIL_WIDTH))}" ${attributes} />`
   }
-  if (!fitsSrcset(src)) return `<img src="${escapeHtml(src)}" alt="" class="product-detail-gallery__thumb-image" loading="lazy" decoding="async" />`
+  if (!fitsSrcset(src)) return `<img src="${escapeHtml(src)}" ${attributes} />`
   return `<picture><source media="${WIDE}" srcset="${escapeHtml(src)}" />` +
-    `<img src="${BLANK}" alt="" class="product-detail-gallery__thumb-image" loading="lazy" decoding="async" /></picture>`
+    `<img src="${BLANK}" ${attributes} /></picture>`
 }
 
 /** Home / 3D Models / category / model, above the title and inside the gallery so both share a left edge. */
@@ -140,10 +142,10 @@ function galleryHtml(product: PublicProductDetail): string {
     // The app's own picture, at the size this screen needs: the app then asks for the same file.
     ? `<img sizes="${STAGE_SIZES}" srcset="${escapeHtml(pictureSrcSet(first.src, STAGE_WIDTHS)!)}" ` +
       `src="${escapeHtml(pictureCopy(first.src, STAGE_WIDTHS[STAGE_WIDTHS.length - 1]))}" alt="${escapeHtml(first.alt)}" ` +
-      `decoding="async" fetchpriority="high" class="product-detail-stage__image"${edges} />`
+      `width="1600" height="1200" decoding="async" fetchpriority="high" class="product-detail-stage__image"${edges} />`
     : first
       ? `<picture><source media="${WIDE}" srcset="${escapeHtml(first.src)}" />` +
-        `<img src="${escapeHtml(light!)}" alt="${escapeHtml(first.alt)}" decoding="async" fetchpriority="high" class="product-detail-stage__image"${edges} /></picture>`
+        `<img src="${escapeHtml(light!)}" alt="${escapeHtml(first.alt)}" width="1600" height="1200" decoding="async" fetchpriority="high" class="product-detail-stage__image"${edges} /></picture>`
       : ''
   const stage = first
     ? `<button type="button" class="product-detail-stage__main" aria-label="View larger image of ${escapeHtml(name)}" aria-expanded="false">` +
@@ -157,14 +159,14 @@ function galleryHtml(product: PublicProductDetail): string {
     : ''
   const heart = '<div class="product-detail-stage__overlays"><a class="product-card__wishlist product-card__wishlist--guest product-detail-stage__overlay-btn" ' +
     `href="/login" aria-label="Sign in to add ${escapeHtml(name)} to wishlist">${STAGE_HEART}</a></div>`
-  const background = first ? thumbImage(first.src) : ''
+  const background = first ? thumbImage(first.src, first.alt) : ''
   const thumbs = items.map((item) => {
     if (item.mode === 'model') return thumbButton('', 'Show 3D preview', true, THUMB_3D)
     if (item.mode === 'spin') return thumbButton(' product-detail-gallery__thumb--spin', 'Show 360° view', false, background + THUMB_SPIN)
     if (item.mode === 'customise') {
       return thumbButton(' product-detail-gallery__thumb--customise', 'Show how to customise this model', false, background + THUMB_CUSTOM)
     }
-    return thumbButton('', `Show image ${item.index + 1} of ${images.length}`, !hasModel && item.index === 0, thumbImage(images[item.index].src))
+    return thumbButton('', `Show image ${item.index + 1} of ${images.length}`, !hasModel && item.index === 0, thumbImage(images[item.index].src, images[item.index].alt))
   }).join('')
   const disabled = items.length <= 1 ? ' disabled=""' : ''
   const rail = '<section class="product-detail-gallery__rail" aria-label="Gallery thumbnails"><div class="product-detail-gallery__rail-controls">' +
