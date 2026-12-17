@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAllCategories } from '../../hooks/useAllCategories'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import { categoryPath } from '../../lib/categorySeo'
+import { BLOG_PATH, blogPostPath, sortedBlogPosts } from '../../lib/blog'
 import { GUIDES } from '../../lib/guides'
 import '../../styles/site-map.css'
 
@@ -91,6 +92,8 @@ export function SiteMapPage() {
   const guides: SiteLink[] = [
     { label: '3D Model Guides', to: '/guides' },
     ...GUIDES.map((guide) => ({ label: guide.title.split(':')[0], to: `/guides/${guide.slug}` })),
+    { label: 'Blog', to: BLOG_PATH },
+    ...sortedBlogPosts().map((post) => ({ label: post.title, to: blogPostPath(post.slug) })),
   ]
 
   return (

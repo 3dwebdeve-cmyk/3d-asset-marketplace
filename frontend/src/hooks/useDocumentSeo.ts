@@ -19,8 +19,10 @@ export interface UseDocumentSeoOptions {
   imageAlt?: string
   ogTitle?: string
   ogDescription?: string
-  /** Open Graph type. Use "product" for individual listings. */
-  ogType?: 'website' | 'product'
+  /** Open Graph type. Use "product" for individual listings and "article" for blog posts. */
+  ogType?: 'website' | 'product' | 'article'
+  /** A blog post's dates (ISO) and category, as article:* tags. */
+  article?: { published: string; modified: string; section: string }
   /** schema.org structured data. `@context` and the canonical `url` are added automatically. */
   structuredData?: Record<string, unknown>
 }
@@ -124,8 +126,12 @@ export function useDocumentSeo({
   type,
   jsonLd,
   ogType = type ?? 'website',
+  article,
   structuredData,
 }: UseDocumentSeoOptions): void {
+  const articlePublished = article?.published
+  const articleModified = article?.modified
+  const articleSection = article?.section
   const keywordsContent = keywords?.length ? keywords.join(', ') : undefined
   const canonicalUrl = absoluteUrl(canonicalPath ?? (typeof window === 'undefined' ? '/' : window.location.pathname.replace(/\/+$/, '') || '/'))
   const imageUrl = absoluteUrl(image ?? DEFAULT_OG_IMAGE_PATH)
@@ -174,6 +180,16 @@ export function useDocumentSeo({
       upsertHeadTag(metaTarget('property', 'og:description'), ogDescription ?? description!, cleanups)
     }
 
+    const articleTags: ReadonlyArray<readonly [string, string | undefined]> = [
+      ['article:published_time', articlePublished],
+      ['article:modified_time', articleModified],
+      ['article:section', articleSection],
+    ]
+    for (const [key, value] of articleTags) {
+      if (value) upsertHeadTag(metaTarget('property', key), value, cleanups)
+      else removeMeta(`meta[property="${key}"]`, cleanups)
+    }
+
     upsertHeadTag(metaTarget('name', 'twitter:card'), 'summary_large_image', cleanups)
     upsertHeadTag(metaTarget('name', 'twitter:title'), pageTitle, cleanups)
     upsertHeadTag(metaTarget('name', 'twitter:image'), imageUrl, cleanups)
@@ -210,6 +226,9 @@ export function useDocumentSeo({
     ogDescription,
     defaultImage,
     ogType,
+    articlePublished,
+    articleModified,
+    articleSection,
     canonicalUrl,
     structuredDataJson,
   ])

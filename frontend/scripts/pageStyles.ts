@@ -17,6 +17,8 @@ const PAGES: ReadonlyArray<readonly [name: string, module: RegExp, mayBeEmpty?: 
   ['custom-projects-styles', /[\\/]src[\\/]pages[\\/]CustomProjects[\\/]CustomProjectsLandingPage\.tsx$/, true],
   ['guides-styles', /[\\/]src[\\/]pages[\\/]Guides[\\/]GuidesIndexPage\.tsx$/],
   ['guide-styles', /[\\/]src[\\/]pages[\\/]Guides[\\/]GuidePage\.tsx$/],
+  ['blog-styles', /[\\/]src[\\/]pages[\\/]Blog[\\/]BlogIndexPage\.tsx$/],
+  ['blog-post-styles', /[\\/]src[\\/]pages[\\/]Blog[\\/]BlogPostPage\.tsx$/],
   ['plugins-styles', /[\\/]src[\\/]pages[\\/]Plugins[\\/]PluginsBrowsePage\.tsx$/],
   ['sales-styles', /[\\/]src[\\/]pages[\\/]Sales[\\/]SalesPage\.tsx$/],
 ]
