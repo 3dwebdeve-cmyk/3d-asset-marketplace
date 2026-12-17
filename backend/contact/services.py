@@ -192,8 +192,6 @@ class ContactService:
 
         from contact.tasks import send_contact_submission_task
 
-        # Only the team is emailed. The visitor sees the confirmation on the page; no email
-        # goes back to the address they typed.
         enqueue_after_commit(
             send_contact_submission_task,
             data.name,
@@ -280,6 +278,12 @@ class ContactService:
                 continue
             MailLogService.mark_sent(log_id)
             logger.info("contact_form_email_sent recipient_count=%s via=%s", len(recipients), via)
+            from contact.tasks import send_customer_confirmation_task
+
+            try:
+                enqueue_after_commit(send_customer_confirmation_task, data.name, data.email)
+            except Exception:
+                logger.exception("contact_customer_confirmation_enqueue_failed")
             return
         MailLogService.mark_failed(log_id, " | ".join(errors))
         raise RuntimeError("Enquiry email failed on every route: " + " | ".join(errors))
