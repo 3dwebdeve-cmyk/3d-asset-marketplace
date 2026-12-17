@@ -1,5 +1,6 @@
 /** Puts a text page's full content, rendered at build time (src/lib/textPages.ts), into its
  * first HTML. */
+import { buildFaqPageGraph } from '../src/lib/sitePagesSeo'
 import { TEXT_PAGES, textPageFile, type RenderedTextPage } from '../src/lib/textPages'
 import type { PageSeo } from './seo'
 
@@ -24,14 +25,7 @@ export async function withTextPage(seo: PageSeo, path: string, assets: Assets, o
   if (!entry || (entry.whenEmpty && !seo.catalogEmpty) || seo.status !== 200) return seo
   const page = await loadPage(path, assets, origin)
   if (!page) return seo
-  const faq = page.questions?.length
-    ? {
-        '@type': 'FAQPage',
-        mainEntity: page.questions.map(({ question, answer }) => ({
-          '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer },
-        })),
-      }
-    : undefined
+  const faq = page.questions?.length ? buildFaqPageGraph(page.questions, origin) : undefined
   return {
     ...seo,
     appPage: { html: page.html, styles: entry.styles, titleId: page.titleId },

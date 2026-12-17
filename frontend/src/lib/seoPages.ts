@@ -98,9 +98,12 @@ export const LICENSE_SEO: StaticPageSeo = {
 }
 
 export const FAQ_SEO: StaticPageSeo = {
-  title: `Help & FAQ | ${SITE_NAME}`,
-  description: `Answers about buying, packages, downloads, licenses, refunds, your account and custom projects on ${SITE_NAME}.`,
+  title: `3D Model FAQs & Help Center | ${SITE_NAME}`,
+  description: `Find answers about buying and downloading 3D models, file formats, software compatibility, licensing, refunds and custom 3D services at ${SITE_NAME}.`,
 }
+
+/** The FAQ page's short name, in its breadcrumbs; the footer link says the same. */
+export const FAQ_BREADCRUMB = 'Help & FAQ'
 
 /** /sales: indexable only while a sale runs, so it stays out of STATIC_PAGE_SEO and the sitemap.
  * The page (SalesPage.tsx) and the Worker (worker/salesPage.ts) both use it. */
