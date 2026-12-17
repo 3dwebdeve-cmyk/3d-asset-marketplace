@@ -59,3 +59,27 @@ def send_contact_acknowledgement_task(self, email: str) -> None:
     Kept registered only so jobs queued before the change finish without sending anything.
     """
     logger.info("contact_acknowledgement_skipped reason=retired")
+
+
+@shared_task(
+    bind=True,
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+    retry_backoff_max=600,
+    retry_jitter=True,
+    max_retries=5,
+    queue="email",
+    name="contact.send_customer_confirmation",
+)
+def send_customer_confirmation_task(self, name: str, email: str) -> None:
+    """Confirm an enquiry only after its team email was delivered."""
+    from config.mail import render_text_email, safe_email_text, send_text_mail
+
+    send_text_mail(
+        subject="We received your enquiry | AssetHive3D",
+        body=render_text_email(
+            "contact/emails/customer_confirmation.txt",
+            {"name": safe_email_text(name)},
+        ),
+        recipients=[email],
+    )

@@ -40,7 +40,7 @@ class ContactSubmissionAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["detail"], ContactService.SUCCESS_DETAIL)
-        self.assertEqual(len(mail.outbox), 1)  # only the team's email
+        self.assertEqual(len(mail.outbox), 2)
         email = mail.outbox[0]
         self.assertEqual(email.to, ["admin-inbox@example.com"])
         self.assertEqual(email.reply_to, ["alex@example.com"])
@@ -49,11 +49,14 @@ class ContactSubmissionAPITests(APITestCase):
         self.assertIn("alex@example.com", email.body)
         self.assertIn("custom project process", email.body)
 
-    def test_visitor_gets_no_email(self) -> None:
+    def test_visitor_gets_confirmation_after_team_email(self) -> None:
         response = self.client.post(self.url, self.valid_payload, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertFalse(any("alex@example.com" in m.to for m in mail.outbox))
+        self.assertEqual(mail.outbox[1].to, ["alex@example.com"])
+        self.assertEqual(mail.outbox[1].subject, "We received your enquiry | AssetHive3D")
+        self.assertIn("Hi Alex Creator,", mail.outbox[1].body)
+        self.assertIn("contact you within 24 hours", mail.outbox[1].body)
 
     def test_job_queued_before_the_change_sends_nothing(self) -> None:
         from contact.tasks import send_contact_acknowledgement_task
@@ -91,7 +94,7 @@ class ContactSubmissionAPITests(APITestCase):
         response = self.client.post(self.url, self.valid_payload, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(mail.outbox), 1)  # only the team's email
+        self.assertEqual(len(mail.outbox), 2)
         email = mail.outbox[0]
         self.assertEqual(email.to, ["3dwebdeve@gmail.com"])
         self.assertIn(self.valid_payload["name"], email.body)
@@ -119,7 +122,8 @@ class ContactSubmissionAPITests(APITestCase):
         self.assertEqual(enquiry.to, ["admin-inbox@example.com"])
         self.assertEqual(enquiry.from_email, "AssetHive3D enquiries <studio.enquiries@gmail.com>")
         self.assertEqual(enquiry.reply_to, ["alex@example.com"])  # Reply answers the visitor
-        self.assertEqual(len(mail.outbox), 0)  # nothing else went through the main service
+        self.assertEqual(len(mail.outbox), 1)  # customer confirmation uses the main service
+        self.assertEqual(mail.outbox[0].to, ["alex@example.com"])
 
     @override_settings(
         CONTACT_SMTP_USER="studio.enquiries@gmail.com",
@@ -134,7 +138,7 @@ class ContactSubmissionAPITests(APITestCase):
             response = self.client.post(self.url, self.valid_payload, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(mail.outbox), 1)  # delivered by the main service instead
+        self.assertEqual(len(mail.outbox), 2)  # team email and customer confirmation
         self.assertEqual(mail.outbox[0].to, ["admin-inbox@example.com"])
         self.assertEqual(mail.outbox[0].reply_to, ["alex@example.com"])
         text = "\n".join(logs.output)
@@ -155,11 +159,12 @@ class ContactSubmissionAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(smtp.call_count, 1)
-        _main.assert_not_called()
+        self.assertEqual(_main.call_count, 1)  # customer confirmation uses the main service
 
     @patch("contact.services.MailLogService.mark_failed")
+    @patch("contact.services.enqueue_after_commit")
     @patch("contact.services.send_text_mail", side_effect=OSError("down"))
-    def test_raises_for_retry_only_when_every_route_fails(self, send, mark_failed) -> None:
+    def test_raises_for_retry_only_when_every_route_fails(self, send, enqueue, mark_failed) -> None:
         data = ContactSubmissionData(
             name="Alex", email="alex@example.com", subject="Hi", message="Hello there team."
         )
@@ -170,6 +175,7 @@ class ContactSubmissionAPITests(APITestCase):
         self.assertEqual(send.call_count, 2)  # own account, then main service
         self.assertIn("own_account", mark_failed.call_args.args[1])
         self.assertIn("main_service", mark_failed.call_args.args[1])
+        enqueue.assert_not_called()
 
     @override_settings(
         CONTACT_ADMIN_RECIPIENTS="studio.enquiries@gmail.com",
@@ -188,7 +194,7 @@ class ContactSubmissionAPITests(APITestCase):
         response = self.client.post(self.url, self.valid_payload, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 2)
         self.assertEqual(mail.outbox[0].to, ["admin-inbox@example.com"])
 
     def test_honeypot_filled_returns_200_without_email(self) -> None:
@@ -244,7 +250,7 @@ class ContactSubmissionAPITests(APITestCase):
         self.client.post(self.url, payload, format="json")
         self.client.post(self.url, {**self.valid_payload, "subject": "Custom project enquiry"}, format="json")
 
-        first, second = (m.subject for m in mail.outbox)
+        first, second = (m.subject for m in mail.outbox if m.to == ["admin-inbox@example.com"])
         self.assertEqual(first, "Contact form: Custom project enquiry | Alex Creator | #REF-ENQ-AB12CD34EF")
         self.assertTrue(second.startswith("Contact form: Custom project enquiry | Alex Creator | #"))
         self.assertNotEqual(first, second)
@@ -288,7 +294,7 @@ class ContactSubmissionAPITests(APITestCase):
         response = self.client.post(self.url, self.valid_payload, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(mail.outbox), 1)  # only the team's email
+        self.assertEqual(len(mail.outbox), 2)
         self.assertEqual(mail.outbox[0].to, ["studio-admin@example.com"])
 
     @override_settings(
@@ -299,5 +305,5 @@ class ContactSubmissionAPITests(APITestCase):
         response = self.client.post(self.url, self.valid_payload, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(mail.outbox), 1)  # only the team's email
+        self.assertEqual(len(mail.outbox), 2)
         self.assertEqual(mail.outbox[0].to, ["project-inbox@example.com"])

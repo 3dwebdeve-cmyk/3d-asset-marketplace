@@ -66,7 +66,7 @@ class CustomiseEnquiryTests(APITestCase):
         response = self.post(customise_type="model", customise_slug="oak-chair")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 2)
         email = mail.outbox[0]
         self.assertEqual(email.to, ["admin-inbox@example.com"])
         self.assertEqual(email.reply_to, ["alex@example.com"])
