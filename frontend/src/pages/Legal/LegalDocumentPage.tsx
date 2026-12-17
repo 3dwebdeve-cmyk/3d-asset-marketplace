@@ -310,6 +310,17 @@ function CookiesBody() {
               </tr>
               <tr>
                 <td>
+                  <code>device_id</code>
+                </td>
+                <td>
+                  Recognises this browser when you sign in, so we can email you if your account is
+                  signed in from a browser we have not seen before. We store only a scrambled copy
+                  (hash) of it. Page scripts cannot read it (httpOnly).
+                </td>
+                <td>400 days (about 13 months)</td>
+              </tr>
+              <tr>
+                <td>
                   <code>csrftoken</code>
                 </td>
                 <td>Protects staff back-office forms against cross-site request forgery.</td>
