@@ -54,6 +54,10 @@ const AllCategoriesPage = lazy(() =>
   })),
 )
 
+const SiteMapPage = lazy(() =>
+  import('./pages/SiteMap/SiteMapPage').then((module) => ({ default: module.SiteMapPage })),
+)
+
 const PluginsBrowsePage = lazy(() =>
   import('./pages/Plugins/PluginsBrowsePage').then((module) => ({
     default: module.PluginsBrowsePage,
@@ -398,6 +402,7 @@ function AppRoutes() {
           <Routes>
             <Route path="/" element={<ProductsBrowsePage />} />
             <Route path="/categories" element={<AllCategoriesPage />} />
+            <Route path="/site-map" element={<SiteMapPage />} />
             <Route path="/home" element={<Navigate to="/" replace />} />
             <Route path="/Home" element={<Navigate to="/" replace />} />
             <Route path="/about" element={<AboutPage />} />
