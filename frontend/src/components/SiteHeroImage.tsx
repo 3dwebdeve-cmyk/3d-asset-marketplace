@@ -9,12 +9,15 @@ export {
 } from '../lib/heroBanners'
 
 type SiteHeroImageProps = {
+  /** Read by search engines; screen readers skip the picture, as the heading says the same. */
+  alt: string
   src?: string
   width?: number
   height?: number
 }
 
 export function SiteHeroImage({
+  alt,
   src = SITE_HERO_IMAGE_SRC,
   width = 1920,
   height = 480,
@@ -24,7 +27,8 @@ export function SiteHeroImage({
       className="site-hero-banner__image"
       src={src}
       srcSet={heroSrcSet(src)}
-      alt=""
+      alt={alt}
+      aria-hidden="true"
       width={width}
       height={height}
       sizes={HERO_IMAGE_SIZES}

@@ -31,6 +31,14 @@ describe('hero banners', () => {
     }
   })
 
+  // Cloudflare answers any other spelling (a raw & for example) with a redirect to this one.
+  it('writes every banner address the way the server serves it', () => {
+    for (const url of Object.keys(HERO_BANNER_WIDTHS)) {
+      const served = url.split('/').map((part) => encodeURIComponent(decodeURIComponent(part))).join('/')
+      expect(url).toBe(served)
+    }
+  })
+
   it('keeps the version query on every copy', () => {
     expect(heroSrcSet('/images/contact-hero.webp?v=2')).toBe(
       '/images/contact-hero-768.webp?v=2 768w, /images/contact-hero-1280.webp?v=2 1280w, ' +

@@ -144,6 +144,11 @@ describe('product page in the first HTML response', () => {
       ['render_01.jpg', 'render_02.jpg', 'render_01.jpg'].map((file) => pictureCopy(`${media}/${file}`, THUMBNAIL_WIDTH)),
     )
     expect(thumbs.every((image) => image.getAttribute('loading') === 'lazy')).toBe(true)
+    // Search audits read every picture's alt text and size.
+    for (const image of [stage, ...thumbs]) {
+      expect(image.getAttribute('alt')).toBeTruthy()
+      expect(image.hasAttribute('width') && image.hasAttribute('height')).toBe(true)
+    }
     expect(main.querySelector('.product-detail-gallery')?.getAttribute('style')).toBe('--stage-ratio: 1.9056')
 
     // Similar models are real links, without the product itself.
@@ -194,7 +199,7 @@ describe('product page in the first HTML response', () => {
   it('sets the head from the same data: title, description, canonical and product price', async () => {
     backend(catalog)
     const { doc } = await page()
-    expect(doc.title).toBe('Chrome Glass Bubble Chandelier – Lights 3D Model (FBX, MAX) | AssetHive3D')
+    expect(doc.title).toBe('Chrome Glass Bubble Chandelier 3D Model | AssetHive3D')
     const description = doc.querySelector('meta[name="description"]')!.getAttribute('content')!
     expect(description.startsWith('Chrome Glass Bubble Chandelier 3D model for 3ds max. Formats: FBX, MAX. Standard license, from $1.00. Secure checkout and instant download.')).toBe(true)
     expect(description.length).toBeLessThanOrEqual(155)

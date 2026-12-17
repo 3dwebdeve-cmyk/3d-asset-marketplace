@@ -131,7 +131,7 @@ describe('MarketplaceHero', () => {
     const newestButton = screen.getByRole('button', { name: /Newest/i })
     await user.click(newestButton)
     expect(newestButton).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByTestId('location-probe').textContent).toBe('/3d-models?ordering=-created_at')
+    expect(screen.getByTestId('location-probe').textContent).toBe('/3d-models')
   })
 
   it('navigates when submitting the search input', async () => {

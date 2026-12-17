@@ -222,7 +222,7 @@ export function PluginsBrowsePage() {
   return (
     <main className="plugins-browse">
       <section className="plugins-browse-hero site-hero-banner">
-        <SiteHeroImage src={PLUGINS_HERO_IMAGE_SRC} width={2804} height={561} />
+        <SiteHeroImage alt="3D plugins and tools banner" src={PLUGINS_HERO_IMAGE_SRC} width={2804} height={561} />
         <div className="site-hero-banner__overlay" />
         <div className="plugins-browse-hero__container">
           <h1 className="plugins-browse-hero__title">{heroTitle}</h1>

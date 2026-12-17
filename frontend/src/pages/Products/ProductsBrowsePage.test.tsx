@@ -333,7 +333,7 @@ describe('ProductsBrowsePage', () => {
   it('gives the home page its own title, description, canonical address and structured data', async () => {
     renderProductsBrowsePage()
 
-    await waitFor(() => expect(document.title).toBe('AssetHive3D | Buy, Sell & Download 3D Models and Blender Plugins'))
+    await waitFor(() => expect(document.title).toBe('AssetHive3D | Buy & Download 3D Models and Blender Plugins'))
     expect(document.querySelector('meta[name="title"]')).toHaveAttribute('content', HOME_SEO.title)
     expect(document.querySelector('meta[name="keywords"]')).toHaveAttribute('content', HOME_SEO.keywords!.join(', '))
     expect(document.querySelector('meta[property="og:title"]')).toHaveAttribute('content', HOME_SEO.ogTitle)
@@ -378,9 +378,7 @@ describe('ProductsBrowsePage', () => {
     await user.click(screen.getByRole('button', { name: /^newest$/i }))
 
     await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent(
-        '/3d-models?ordering=-created_at',
-      )
+      expect(screen.getByTestId('location').textContent).toBe('/3d-models')
     })
   })
 

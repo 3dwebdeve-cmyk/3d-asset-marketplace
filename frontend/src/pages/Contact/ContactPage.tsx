@@ -147,7 +147,7 @@ export function ContactPage() {
   return (
     <main className="marketing-page enquiry-page">
       <header className="enquiry-hero site-hero-banner" aria-labelledby="enquiry-title">
-        <SiteHeroImage src={CONTACT_HERO_IMAGE_SRC} width={4216} height={992} />
+        <SiteHeroImage alt="Contact AssetHive3D banner" src={CONTACT_HERO_IMAGE_SRC} width={4216} height={992} />
         <div className="enquiry-hero__content">
           <h1 id="enquiry-title">
             Contact <span>Us</span>
