@@ -1,12 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 
-import { listPublicProducts } from '../../api/productsApi'
 import { useAllCategories } from '../../hooks/useAllCategories'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import { categoryPath } from '../../lib/categorySeo'
 import { GUIDES } from '../../lib/guides'
-import type { PublicProduct } from '../../types/product'
 import '../../styles/site-map.css'
 
 interface SiteLink {
@@ -75,30 +72,12 @@ function SiteMapCard({ title, icon, links }: { title: string; icon: keyof typeof
   )
 }
 
-async function loadAllProducts(): Promise<PublicProduct[]> {
-  const products: PublicProduct[] = []
-  let page = 1
-  let hasMore = true
-  while (hasMore) {
-    const result = await listPublicProducts({ page, page_size: 100 })
-    products.push(...result.results)
-    hasMore = Boolean(result.next) && result.results.length > 0
-    page += 1
-  }
-  return products.sort((a, b) => a.name.localeCompare(b.name))
-}
-
 export function SiteMapPage() {
   const categories = useAllCategories()
-  const products = useQuery({
-    queryKey: ['site-map-products'],
-    queryFn: loadAllProducts,
-    staleTime: 1000 * 60 * 5,
-  })
 
   useDocumentSeo({
     title: 'Site Map | AssetHive3D',
-    description: 'Explore AssetHive3D pages, 3D model categories, guides, policies and the current 3D model catalogue.',
+    description: 'Explore AssetHive3D pages, 3D model categories, guides and policies.',
     canonicalPath: '/site-map',
   })
 
@@ -133,26 +112,6 @@ export function SiteMapPage() {
           <SiteMapCard title="Company & Support" icon="company" links={company} />
           <SiteMapCard title="Legal & Policies" icon="legal" links={legal} />
         </div>
-
-        <section className="site-map__catalogue" aria-labelledby="site-map-catalogue-title">
-          <h2 id="site-map-catalogue-title">3D Model Catalogue</h2>
-          {products.isPending ? (
-            <p role="status">Loading current models…</p>
-          ) : products.isError ? (
-            <p role="alert">Could not load the current models. <Link to="/3d-models">Browse all 3D models</Link>.</p>
-          ) : products.data.length === 0 ? (
-            <p>Models will appear here as the catalogue grows.</p>
-          ) : (
-            <>
-              <ul className="site-map__product-links">
-                {products.data.map((product) => (
-                  <li key={product.id}><Link to={`/products/${encodeURIComponent(product.slug)}`}>{product.name}</Link></li>
-                ))}
-              </ul>
-              <p className="site-map__catalogue-count">All {products.data.length} current models are listed above.</p>
-            </>
-          )}
-        </section>
       </div>
     </main>
   )
