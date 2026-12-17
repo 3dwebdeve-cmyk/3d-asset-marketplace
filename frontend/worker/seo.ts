@@ -31,13 +31,13 @@ import { NOINDEX_CATEGORY_SLUGS } from '../src/lib/categorySeo'
 import { buildCustomProjectsJsonLd } from '../src/lib/customProjectSeo'
 import { buildAboutPageGraph, buildPluginsPageGraph } from '../src/lib/sitePagesSeo'
 import { HOME_HEADING } from '../src/lib/homeContent'
+import type { TextPageStyles } from '../src/lib/textPages'
 /** Head content for one HTML response. Mirrors what useDocumentSeo sets in the browser. */
 export type ModelSummary = PublicProduct
 
 /** Which page's stylesheets the Worker links (scripts/pageStyles.ts): the home page, the model
- * page or the 3D models listing. */
-export type PageStyles = 'home' | 'product' | 'models'
-  | 'about' | 'terms' | 'privacy' | 'cookies' | 'refunds' | 'license' | 'faq' | 'contact' | 'custom-projects'
+ * page, the 3D models listing or one of the text pages (src/lib/textPages.ts). */
+export type PageStyles = 'home' | 'product' | 'models' | TextPageStyles
 
 export interface PageSeo {
   heading?: string
@@ -60,6 +60,9 @@ export interface PageSeo {
   /** The Worker rendered this page's real content: the startup animation is left out, so the
    * content shows at once (src/main.tsx keeps it on screen until the app is ready). */
   serverRendered?: boolean
+  /** The page's list (plugins, running sales) is definitely empty: its "nothing here yet" page,
+   * rendered at build time, goes into the first HTML (worker/textPages.ts). */
+  catalogEmpty?: boolean
   /** The home page's "Trending Categories", in the app's order (homeTrendingCategories). */
   homeCategories?: HomeCategory[]
   /** The home page's "Explore Plugins" rail: the newest plugins, as the app asks for them. */

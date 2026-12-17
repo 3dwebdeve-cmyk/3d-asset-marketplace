@@ -1,15 +1,11 @@
 /** Puts a text page's full content, rendered at build time (src/lib/textPages.ts), into its
  * first HTML. */
-import { TEXT_PAGES, textPageFile, type RenderedTextPage, type TextPagePath } from '../src/lib/textPages'
+import { TEXT_PAGES, textPageFile, type RenderedTextPage } from '../src/lib/textPages'
 import type { PageSeo } from './seo'
 
 type Assets = { fetch: (request: Request) => Promise<Response> }
 
-function isTextPage(path: string): path is TextPagePath {
-  return Object.hasOwn(TEXT_PAGES, path)
-}
-
-async function loadPage(path: TextPagePath, assets: Assets, origin: string): Promise<RenderedTextPage | undefined> {
+async function loadPage(path: string, assets: Assets, origin: string): Promise<RenderedTextPage | undefined> {
   try {
     const response = await assets.fetch(new Request(new URL(`/${textPageFile(path)}`, origin)))
     if (!response.ok) return undefined
@@ -21,9 +17,11 @@ async function loadPage(path: TextPagePath, assets: Assets, origin: string): Pro
   }
 }
 
-/** ``seo`` with the page's content, or unchanged (heading and intro only) when there is none. */
+/** ``seo`` with the page's content, or unchanged (heading and intro only) when there is none.
+ * A page that has a list (whenEmpty) is used only when the Worker found the list empty. */
 export async function withTextPage(seo: PageSeo, path: string, assets: Assets, origin: string): Promise<PageSeo> {
-  if (!isTextPage(path)) return seo
+  const entry = TEXT_PAGES.get(path)
+  if (!entry || (entry.whenEmpty && !seo.catalogEmpty) || seo.status !== 200) return seo
   const page = await loadPage(path, assets, origin)
   if (!page) return seo
   const faq = page.questions?.length
@@ -36,7 +34,7 @@ export async function withTextPage(seo: PageSeo, path: string, assets: Assets, o
     : undefined
   return {
     ...seo,
-    appPage: { html: page.html, styles: TEXT_PAGES[path], titleId: page.titleId },
+    appPage: { html: page.html, styles: entry.styles, titleId: page.titleId },
     serverRendered: true,
     ...(faq ? { structuredData: faq } : {}),
   }
