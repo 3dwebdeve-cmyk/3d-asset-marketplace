@@ -400,3 +400,47 @@
   display: inline-flex;
   gap: 0.4rem;
 }
+
+/* Redirects */
+
+.seo-redirect-form {
+  margin: 1rem 0 1.5rem;
+}
+
+.seo-redirect-form__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.seo-redirect-form__arrow {
+  padding-top: 2rem;
+  font-size: 1.2rem;
+}
+
+@media (max-width: 720px) {
+  .seo-redirect-form__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .seo-redirect-form__arrow {
+    display: none;
+  }
+}
+
+.seo-confirm__text {
+  margin: 0 0 0.5rem;
+}
+
+.seo-redirect__paths {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: baseline;
+  word-break: break-all;
+}
+
+.seo-redirect-history {
+  margin-top: 1.5rem;
+}

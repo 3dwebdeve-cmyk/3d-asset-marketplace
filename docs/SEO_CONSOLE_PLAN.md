@@ -3,7 +3,9 @@
 Status: planned 2026-12-17, final scope agreed 2026-12-17, **approved 2026-12-18**.
 Phase 1 (Foundation) built 2026-12-18 on `feature/seo-editor-role`, pushed as `2d55e223`.
 Phase 2 (page tags, indexing, canonical, JSON-LD) built 2026-12-18 on `feature/seo-page-tags`
-(branched from `feature/seo-editor-role`), not committed yet. Phases 3-5 not started.
+(branched from `feature/seo-editor-role`), pushed as `dcb4dc13`.
+Phase 3 (redirect manager) built 2026-12-18 on `feature/seo-redirects` (branched from
+`feature/seo-page-tags`), not committed yet. Phases 4-5 not started.
 Feature list for the SEO team (shareable doc): https://claude.ai/artifact/LysucHTqp5aXK1MUm8yxvJ
 
 ## Goal
@@ -284,6 +286,57 @@ Not done in phase 2:
 - Tags are looked up by the exact address; an odd-cased address such as `/Plugins/x` keeps its
   built-in tags.
 
+## Phase 3 as built (2026-12-18)
+
+Backend (`seo` app):
+- Tables `Redirect` (from address, to address, on/off, who made it, who changed it last, when,
+  last used) and `RedirectVersion` (every change, kept after a rule is deleted so a delete can be
+  undone). Migration `seo/0002_redirects`.
+- Rules and checks in `seo/redirects.py`:
+  - Never redirected: `/`, the console, `/admin`, `/api`, checkout, cart, account, sign-in,
+    register, dashboard, profile, password reset, email verification, `/assets`, `/cdn-cgi`,
+    sitemaps, `robots.txt`, the blog feed, and any file (an address whose last part has a dot).
+  - The target is a public page of the site (a full address on `FRONTEND_BASE_URL`'s host or a
+    path, stored as the path), not a noindex page, and not the same address.
+  - One rule per address.
+  - No loops (A -> B -> A is refused).
+  - No chains: a rule to an address that already redirects is saved straight to the final
+    address, and active rules that pointed at the new rule's address move on to that final
+    address (each with a history entry "Moved on to skip a chain").
+  - A page that works today needs a second click ("This page works today...", code `live_page`).
+  - An address another page names as its canonical URL cannot be redirected; a canonical cannot
+    point at a redirected address.
+- Each change writes a version and an activity-log entry (`seo_redirect_created` / `_updated` /
+  `_deleted` / `_restored`, with from, to, on/off, and the rules moved on). After the commit it
+  clears the Worker's edge copy, clears the cached sitemap and tells IndexNow about the old
+  address.
+- Console API (behind the office-IP lock): `GET|POST /api/v1/seo/redirects/` (search, filter
+  on / off / never used, pages of 25), `GET|PUT|DELETE /api/v1/seo/redirects/<id>/`,
+  `GET /api/v1/seo/redirects/history/`, `POST /api/v1/seo/redirects/restore/`.
+- The public list `GET /api/v1/page-seo/` now also carries `redirects` (active rules only,
+  from -> to), so the Worker reads tags and rules in one request.
+- `POST /api/v1/page-seo/redirect-hit/`: the Worker reports a followed rule. Counted only when
+  the request carries the edge secret (`EDGE_SHARED_SECRET`); "last used" is written at most every
+  5 minutes per rule.
+- `sitemap.xml` and the blog sitemap leave out redirected addresses. The console page list shows
+  a "Redirected" badge.
+
+Worker and app:
+- The Worker checks the rules before it builds a page (also for addresses that would be 404) and
+  answers `301` to the full new address, keeping the query string, with
+  `Cache-Control: public, max-age=300`. Account, cart and console pages never read the rules.
+  A rule that leaves the site is ignored.
+- Console: `/console/seo/redirects` with the add/edit form, the list (search, filters, on/off,
+  last used, made by), switch on/off, two-click delete, and the history with two-click restore
+  (a deleted rule comes back). "Redirects" in the SEO sidebar is switched on.
+
+Not done in phase 3:
+- The automatic "send the old address to the new one?" prompt for blog posts waits for phase 5
+  (the blog moves to the database then).
+- "Last used" stays empty until `EDGE_SHARED_SECRET` is set on both the Worker and the backend.
+- Model and plugin address changes keep their existing automatic 301 (`ProductSlugRedirect`),
+  and `/free-3d-models` keeps its built-in redirect.
+
 ## Checks after each phase
 
 Phase 1:
@@ -303,9 +356,11 @@ Phase 2:
 8. Restore an earlier version from the history: the old text comes back on the live page.
 
 Phase 3:
-9. Add `/test-old` -> `/faq`. `curl -sI https://assethive3d.com/test-old` answers `301` with
-   `Location: /faq`. Delete the rule: it answers 404 again.
-10. Try `/a` -> `/b` and `/b` -> `/a`: the second is refused as a loop.
+9. Add `/test-old` -> `/faq`. Within about 10 seconds `curl -sI https://assethive3d.com/test-old`
+   answers `301` with `Location: https://assethive3d.com/faq`. Delete the rule: it answers 404
+   again (a browser that followed it may keep it for up to 5 minutes).
+10. Add `/test-a` -> `/faq`, then try `/faq` -> `/test-a`: the second is refused as a loop. Delete
+    `/test-a`.
 
 Phase 5:
 11. Schedule a test post 5 minutes ahead with an author, a category and two tags. Before the time

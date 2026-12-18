@@ -110,6 +110,7 @@ export function SeoPagesPage() {
                     <span className="seo-badges">
                       {item.edited ? <span className="seo-badge seo-badge--edited">Edited</span> : <span className="seo-badge">Built-in</span>}
                       {item.noindex ? <span className="seo-badge seo-badge--noindex">Noindex</span> : null}
+                      {item.redirected ? <span className="seo-badge seo-badge--noindex">Redirected</span> : null}
                       {item.canonical_path ? <span className="seo-badge seo-badge--canonical" title={`Canonical: ${item.canonical_path}`}>Canonical</span> : null}
                     </span>
                   </td>

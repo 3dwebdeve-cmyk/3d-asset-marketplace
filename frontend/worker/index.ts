@@ -44,7 +44,16 @@ import { isAdminSpaPath } from '../src/config/adminPaths'
 import { watchBackend, type UptimeEnv } from './uptimeWatch'
 import { withTextPage } from './textPages'
 import { SALES_PATH, resolveSalesSeo } from './salesPage'
-import { PAGE_SEO_API_PATH, applySeoOverride, overrideAppliesTo, parseOverrideMap, type SeoOverrideMap } from '../src/lib/seoOverrides'
+import {
+  PAGE_SEO_API_PATH,
+  REDIRECT_HIT_API_PATH,
+  applySeoOverride,
+  overrideAppliesTo,
+  parseOverrideMap,
+  parseRedirectMap,
+  type RedirectMap,
+  type SeoOverrideMap,
+} from '../src/lib/seoOverrides'
 
 interface AssetsBinding {
   fetch(request: Request): Promise<Response>
@@ -168,7 +177,7 @@ async function blogXml(request: Request, env: WorkerEnv, url: URL): Promise<Resp
   }
   const origin = resolveSiteOrigin(env, url)
   const feed = url.pathname === BLOG_FEED_PATH
-  const body = feed ? blogFeedXml(origin) : blogSitemapXml(origin, hiddenPaths(await fetchPageOverrides(env)))
+  const body = feed ? blogFeedXml(origin) : blogSitemapXml(origin, hiddenPaths(await fetchSavedSeo(env)))
   return new Response(request.method === 'HEAD' ? null : body, {
     headers: {
       'Content-Type': feed ? 'application/rss+xml; charset=utf-8' : 'application/xml; charset=utf-8',
@@ -235,20 +244,41 @@ type CatalogFetchResult =
   | { kind: 'moved'; slug: string }
   | { kind: 'unavailable' }
 
-/** The SEO console's saved tags for every page (backend PublicPageSeoView), kept with the catalog
- * data and cleared with it on every save. undefined: the backend did not answer. */
-async function fetchPageOverrides(env: WorkerEnv): Promise<SeoOverrideMap | undefined> {
+interface SavedSeo {
+  pages: SeoOverrideMap
+  redirects: RedirectMap
+}
+
+/** The SEO console's saved tags for every page and its 301 rules (backend PublicPageSeoView),
+ * kept with the catalog data and cleared with it on every save. undefined: no answer. */
+async function fetchSavedSeo(env: WorkerEnv): Promise<SavedSeo | undefined> {
   const backend = optionalBackendOrigin(env.BACKEND_ORIGIN)
   if (!backend) return undefined
   const result = await fetchCatalogJson(new URL(PAGE_SEO_API_PATH, backend), env)
-  return result.kind === 'ok' ? parseOverrideMap(result.body) : undefined
+  return result.kind === 'ok' ? { pages: parseOverrideMap(result.body), redirects: parseRedirectMap(result.body) } : undefined
 }
 
-/** Pages set to noindex, or pointing their canonical elsewhere: not for a sitemap. */
-function hiddenPaths(overrides: SeoOverrideMap | undefined): Set<string> {
-  return new Set(Object.entries(overrides ?? {})
-    .filter(([, values]) => values.noindex || values.canonical_path)
-    .map(([path]) => path))
+/** Pages set to noindex, pointing their canonical elsewhere, or redirected: not for a sitemap. */
+function hiddenPaths(saved: SavedSeo | undefined): Set<string> {
+  return new Set([
+    ...Object.entries(saved?.pages ?? {})
+      .filter(([, values]) => values.noindex || values.canonical_path)
+      .map(([path]) => path),
+    ...Object.keys(saved?.redirects ?? {}),
+  ])
+}
+
+/** Tells the backend a visitor followed a rule, for "last used" in the console. Signed with the
+ * edge secret, which the backend requires; without it nothing is sent. Never delays the visitor. */
+async function reportRedirectHit(env: WorkerEnv, fromPath: string): Promise<void> {
+  const backend = optionalBackendOrigin(env.BACKEND_ORIGIN)
+  if (!backend || !env.EDGE_SHARED_SECRET) return
+  await fetch(new URL(REDIRECT_HIT_API_PATH, backend), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Edge-Secret': env.EDGE_SHARED_SECRET },
+    body: JSON.stringify({ from_path: fromPath }),
+    signal: AbortSignal.timeout(DETAIL_TIMEOUT_MS),
+  }).then(() => undefined, () => undefined)
 }
 
 /** Reads a public catalog endpoint. Failures are reported, never thrown, so pages still render. */
@@ -581,7 +611,7 @@ function isHtmlResponse(response: Response): boolean {
   return (response.headers.get('Content-Type') ?? '').toLowerCase().includes('text/html')
 }
 
-async function handleSitePath(request: Request, env: WorkerEnv, url: URL): Promise<Response> {
+async function handleSitePath(request: Request, env: WorkerEnv, url: URL, ctx?: WorkerContext): Promise<Response> {
   const siteOrigin = resolveSiteOrigin(env, url)
   // Keep old collection links working after consolidating all models in one catalog.
   if ((request.method === 'GET' || request.method === 'HEAD') && normalizePath(url.pathname) === '/free-3d-models') {
@@ -610,15 +640,26 @@ async function handleSitePath(request: Request, env: WorkerEnv, url: URL): Promi
   let seo = missingFile ? getNotFoundPageSeo('Page') : await resolvePageSeo(path, env, siteOrigin, url.searchParams)
   // Policy, help, contact and company pages: their whole text goes into the first HTML.
   if (seo && !isHead) seo = await withTextPage(seo, path, env.ASSETS, url.origin)
-  // The SEO console's saved tags for this page, laid over its built-in ones. A later catalog page
-  // or a filtered view keeps its own (src/lib/seoOverrides.ts). The list is kept at the edge with
-  // the catalog data, so reading it is quick.
-  if (seo && seo.status === 200 && !seo.redirectTo && overrideAppliesTo(url.searchParams)) {
-    const saved = await fetchPageOverrides(env)
-    if (saved) {
-      const values = saved[path]
-      seo = { ...applySeoOverride(seo, values, siteOrigin), seoOverride: { path, values: values ?? null } }
-    }
+  // The SEO console's 301 rules and saved tags. The list is kept at the edge with the catalog data,
+  // so reading it is quick. Account, cart and console pages can never be redirected, so they skip it.
+  const saved = !missingFile && !seo?.redirectTo && (seo || !isPrivatePagePath(path)) ? await fetchSavedSeo(env) : undefined
+  const redirectTarget = saved?.redirects[path]
+  if (redirectTarget) {
+    const target = new URL(redirectTarget, url)
+    target.search = url.search
+    const hit = reportRedirectHit(env, path)
+    if (ctx) ctx.waitUntil(hit)
+    // Kept briefly: a rule the team deletes or changes must stop working soon in browsers too.
+    return withSecurityHeaders(new Response(null, {
+      status: 301,
+      headers: { Location: target.toString(), 'Cache-Control': 'public, max-age=300' },
+    }))
+  }
+  // Saved tags are laid over the page's built-in ones. A later catalog page or a filtered view
+  // keeps its own (src/lib/seoOverrides.ts).
+  if (seo && seo.status === 200 && !seo.redirectTo && saved && overrideAppliesTo(url.searchParams)) {
+    const values = saved.pages[path]
+    seo = { ...applySeoOverride(seo, values, siteOrigin), seoOverride: { path, values: values ?? null } }
   }
   if (seo?.redirectTo) {
     // An old address: send browsers and crawlers to the current one, keeping the query.
@@ -676,7 +717,7 @@ export async function handleRequest(
     return withSecurityHeaders(await blogXml(request, env, incomingUrl))
   }
   if (!isApiPath(incomingUrl.pathname) && incomingUrl.pathname !== SITEMAP_PATH) {
-    const page = await handleSitePath(request, env, incomingUrl)
+    const page = await handleSitePath(request, env, incomingUrl, ctx)
     return isConsolePage(incomingUrl.pathname) ? withNoStore(page) : page
   }
 
