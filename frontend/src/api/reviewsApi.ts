@@ -4,6 +4,7 @@ import type {
   AdminReviewListParams,
   PaginatedAdminReviews,
   PaginatedReviews,
+  RatingResult,
   Review,
   ReviewCreatePayload,
   ReviewEligibility,
@@ -44,6 +45,20 @@ export async function listReviews(params: ReviewListParams): Promise<PaginatedRe
 
 export async function createReview(payload: ReviewCreatePayload): Promise<Review> {
   const { data } = await apiClient.post<Review>('/api/v1/reviews/', payload)
+  return data
+}
+
+/** Give or change the signed-in user's star rating (1-5), apart from any comment. */
+export async function setRating(
+  productType: ReviewProductType,
+  productId: string,
+  rating: number,
+): Promise<RatingResult> {
+  const { data } = await apiClient.put<RatingResult>('/api/v1/reviews/rating/', {
+    product_type: productType,
+    product_id: productId,
+    rating,
+  })
   return data
 }
 

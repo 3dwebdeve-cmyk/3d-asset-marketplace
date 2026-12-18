@@ -62,6 +62,9 @@ class ReviewService:
                 product_id=product_id,
                 is_hidden=False,
             )
+            # A star rating given on its own has no text: it counts in the average but is not a
+            # comment in the thread.
+            .exclude(review_text="")
             .select_related("user")
             .order_by(ordering)
         )
@@ -137,7 +140,7 @@ class ReviewService:
         normalized_type = cls._normalize_product_type(product_type)
         cls._validate_catalog_item(normalized_type, product_id)
 
-        if rating is not None and not user_owns_catalog_item(user, normalized_type, product_id):
+        if rating is not None and not cls.can_rate(user, normalized_type, product_id):
             raise ReviewError(
                 "Only verified purchasers can leave a star rating. You can still post a comment.",
                 field="rating", code="not_purchased", status_code=403,
@@ -164,7 +167,7 @@ class ReviewService:
                 user=user,
                 product_type=normalized_type,
                 product_id=product_id,
-            ).count()
+            ).exclude(review_text="").count()
             if comment_count >= MAX_COMMENTS_PER_USER_PRODUCT:
                 raise ReviewError(
                     "You can post a maximum of 5 comments on this product.",
@@ -194,6 +197,98 @@ class ReviewService:
             cls._recompute_aggregates(normalized_type, product_id)
             review.refresh_from_db()
             return review, True
+
+    @classmethod
+    def can_rate(cls, user: User, product_type: str, product_id: UUID) -> bool:
+        """Who may give stars: anyone signed in for a free model (it is downloaded without an
+        order, so there is no purchase to check), else only a buyer of the item."""
+        if product_type == Review.ProductType.PRODUCT:
+            product = Product.objects.filter(pk=product_id).only("price", "free_from").first()
+            if product is not None and product.is_free:
+                return True
+        return user_owns_catalog_item(user, product_type, product_id)
+
+    @classmethod
+    def get_my_rating(cls, user: User, product_type: str, product_id: UUID) -> int | None:
+        """The user's own stars for the item, or None. One rating per user and item."""
+        return (
+            Review.objects.filter(
+                user=user,
+                product_type=product_type,
+                product_id=product_id,
+                rating__isnull=False,
+            )
+            .order_by("created_at")
+            .values_list("rating", flat=True)
+            .first()
+        )
+
+    @classmethod
+    def set_rating(
+        cls,
+        user: User,
+        *,
+        product_type: str,
+        product_id: UUID,
+        rating: int,
+    ) -> Review:
+        """Give or change the user's star rating, apart from any comment. The rating is kept on
+        the user's rated review row (a comment that carried stars, or a row of its own with no
+        text); changing it keeps that row's moderation: a rating an administrator hid stays
+        hidden."""
+        if not isinstance(rating, int) or isinstance(rating, bool) or not (1 <= rating <= 5):
+            raise ReviewError("Rating must be between 1 and 5.", field="rating")
+        normalized_type = cls._normalize_product_type(product_type)
+        cls._validate_catalog_item(normalized_type, product_id)
+        if not cls.can_rate(user, normalized_type, product_id):
+            raise ReviewError(
+                "Only buyers of this item can rate it.",
+                field="rating",
+                code="not_purchased",
+                status_code=403,
+            )
+
+        with transaction.atomic():
+            if normalized_type == Review.ProductType.PRODUCT:
+                Product.objects.select_for_update().get(pk=product_id)
+            else:
+                Plugin.objects.select_for_update().get(pk=product_id)
+            review = (
+                Review.objects.select_for_update()
+                .filter(
+                    user=user,
+                    product_type=normalized_type,
+                    product_id=product_id,
+                    rating__isnull=False,
+                )
+                .order_by("created_at")
+                .first()
+            )
+            if review is None:
+                review = Review.objects.create(
+                    user=user,
+                    product_type=normalized_type,
+                    product_id=product_id,
+                    rating=rating,
+                    review_text="",
+                )
+            elif review.rating != rating:
+                review.rating = rating
+                review.save(update_fields=["rating", "updated_at"])
+            cls._recompute_aggregates(normalized_type, product_id)
+            return review
+
+    @classmethod
+    def rating_summary(cls, product_type: str, product_id: UUID) -> dict[str, Any]:
+        """The item's stored average and count of visible ratings."""
+        model = Product if product_type == Review.ProductType.PRODUCT else Plugin
+        row = model.objects.filter(pk=product_id).values("average_rating", "review_count").first()
+        if row is None:
+            return {"average_rating": "0.00", "review_count": 0}
+        return {
+            "average_rating": f"{row['average_rating']:.2f}",
+            "review_count": row["review_count"],
+        }
 
     @classmethod
     def set_hidden(cls, review: Review, hidden: bool) -> Review:

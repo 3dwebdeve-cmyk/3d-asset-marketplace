@@ -7,6 +7,7 @@ import { modelTypeCardLabel } from '../../lib/modelDetails'
 import { CARD_SIZES, CARD_WIDTHS } from '../../lib/pictureCopies'
 import { discountPercent } from '../../lib/pricing'
 import { productCardImageAlt, productCardPrice } from '../../lib/productPage'
+import { cardRating } from '../../lib/ratings'
 import { isFreeProduct } from '../../types/product'
 import type { PublicProduct } from '../../types/product'
 
@@ -36,6 +37,7 @@ export function ProductCard({ product, priority }: ProductCardProps) {
   const formattedOriginal = formatCardPrice(Number(product.price))
   const detailPath = `/products/${product.slug}`
   const typeLabel = modelTypeCardLabel(product.model_type)
+  const rating = cardRating(product)
 
   return (
     <article className="product-card product-card--marketplace">
@@ -109,6 +111,13 @@ export function ProductCard({ product, priority }: ProductCardProps) {
         </h3>
 
         {product.sale ? <p className="product-card__sale-name">{product.sale.name}</p> : null}
+
+        {rating ? (
+          <p className="product-card__stars" aria-label={rating.label}>
+            <span className="product-card__stars-icon" aria-hidden="true">★</span>
+            <span aria-hidden="true">{rating.text}</span>
+          </p>
+        ) : null}
 
         <div className="product-card__price-container">
           {/* Several packages: the lowest price a buyer can pay now. */}

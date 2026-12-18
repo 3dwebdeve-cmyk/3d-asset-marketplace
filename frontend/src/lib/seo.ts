@@ -2,6 +2,7 @@ import type { PublicProductDetail } from '../types/product'
 import { formatMoney } from './format'
 import { productGalleryImages, productPriceSummary } from './productPage'
 import { productFormats, productSpecifications } from './productSpecifications'
+import { ratingNumbers } from './ratings'
 
 /** One spelling of the brand everywhere search engines read it. */
 export const SITE_NAME = 'AssetHive3D'
@@ -279,7 +280,9 @@ function build3DModelJsonLd(
  * schema.org Product with its offer, so a result can show the price. Only real values go in, all
  * of them visible on the page: the price block (one Offer, or an AggregateOffer from the
  * cheapest to the dearest package), the gallery images, the full description and the Model ID.
- * Ratings appear only when there are reviews.
+ * The rating appears only when people have rated the model: the average and count of the
+ * visible star ratings, shown on the page as "4.5 out of 5 · 8 ratings". Most ratings carry no
+ * written review, so the count is a ratingCount, not a reviewCount.
  */
 export function buildProductJsonLd(product: PublicProductDetail, path: string, origin = getSiteUrl()): Record<string, unknown> {
   const url = absoluteUrl(path, origin)
@@ -290,7 +293,6 @@ export function buildProductJsonLd(product: PublicProductDetail, path: string, o
     .filter(Boolean)
     .map((image) => absoluteUrl(image, origin))
   const prices = productPriceSummary(product)
-  const rating = Number(product.average_rating)
   const data: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -330,13 +332,8 @@ export function buildProductJsonLd(product: PublicProductDetail, path: string, o
         seller,
       }
   }
-  if (product.review_count > 0 && Number.isFinite(rating) && rating > 0) {
-    data.aggregateRating = {
-      '@type': 'AggregateRating',
-      ratingValue: rating,
-      reviewCount: product.review_count,
-    }
-  }
+  const aggregateRating = buildAggregateRating(product)
+  if (aggregateRating) data.aggregateRating = aggregateRating
   return data
 }
 
@@ -352,15 +349,15 @@ function buildOffer({ price, currency, discount_price }: PriceFields) {
   }
 }
 
-function buildAggregateRating({ average_rating, review_count }: RatingFields) {
-  const ratingValue = Number(average_rating)
-  if (review_count <= 0 || !Number.isFinite(ratingValue) || ratingValue <= 0) {
-    return undefined
-  }
+function buildAggregateRating(fields: RatingFields) {
+  const shown = ratingNumbers(fields)
+  if (!shown) return undefined
   return {
     '@type': 'AggregateRating',
-    ratingValue,
-    reviewCount: review_count,
+    ratingValue: shown.average,
+    ratingCount: shown.count,
+    bestRating: 5,
+    worstRating: 1,
   }
 }
 

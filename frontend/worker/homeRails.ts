@@ -12,6 +12,7 @@ import { OFFER_SERVICES, railDisplayItems, type OfferIconName } from '../src/lib
 import { CARD_SIZES, CARD_WIDTHS, pictureCopy, pictureSrcSet } from '../src/lib/pictureCopies'
 import { discountPercent } from '../src/lib/pricing'
 import { productCardImageAlt, productCardPrice } from '../src/lib/productPage'
+import { cardRating } from '../src/lib/ratings'
 import type { PublicPlugin } from '../src/types/plugin'
 import { isFreeProduct, type PublicProduct } from '../src/types/product'
 import { escapeHtml } from './html'
@@ -73,6 +74,7 @@ export function productCardHtml(product: PublicProduct, copy: boolean, priority?
   const onSale = !free && Boolean(product.discount_price && Number(product.discount_price) < Number(product.price))
   const salePercent = onSale && product.discount_price ? discountPercent(product.price, product.discount_price) : null
   const typeLabel = modelTypeCardLabel(product.model_type)
+  const rating = cardRating(product)
   const path = escapeHtml(`/products/${product.slug}`)
   const name = escapeHtml(product.name)
   const prices = !free && product.price_from
@@ -88,6 +90,8 @@ export function productCardHtml(product: PublicProduct, copy: boolean, priority?
     '</div><div class="product-card__body">' +
     `<h3 class="product-card__title"><a class="product-card__title-link" href="${path}"${focusable(copy)}>${name}</a></h3>` +
     (product.sale ? `<p class="product-card__sale-name">${escapeHtml(product.sale.name)}</p>` : '') +
+    (rating ? `<p class="product-card__stars" aria-label="${escapeHtml(rating.label)}"><span class="product-card__stars-icon" aria-hidden="true">★</span>` +
+      `<span aria-hidden="true">${escapeHtml(rating.text)}</span></p>` : '') +
     `<div class="product-card__price-container">${prices}</div></div></article>`
 }
 

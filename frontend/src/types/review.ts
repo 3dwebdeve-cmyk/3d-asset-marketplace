@@ -43,8 +43,17 @@ export interface ReviewReactionResult {
 export interface ReviewEligibility {
   can_review: boolean
   can_rate?: boolean
+  /** The user's own stars (1-5), or null before they rate. */
+  my_rating?: number | null
   has_reviewed: boolean
   review: Review | null
+}
+
+export interface RatingResult {
+  my_rating: number
+  /** The item's new average over visible ratings, e.g. "4.50". */
+  average_rating: string
+  review_count: number
 }
 
 export interface ReviewCreatePayload {
