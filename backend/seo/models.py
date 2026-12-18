@@ -150,3 +150,75 @@ class RedirectVersion(models.Model):
 
     def __str__(self) -> str:
         return f"{self.action} {self.values.get('from_path')} @ {self.created_at:%Y-%m-%d %H:%M}"
+
+
+# The SEO team's own text for a picture. Library pictures have all four; model and plugin
+# gallery pictures have alt text only.
+IMAGE_TEXT_FIELDS: tuple[str, ...] = ("alt_text", "title", "caption", "description")
+
+
+class SeoImage(models.Model):
+    """A picture the SEO team uploaded to the image library (public bucket, seo/images/)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    file_url = models.URLField(max_length=1000)
+    storage_path = models.CharField(max_length=500, unique=True)
+    original_name = models.CharField(max_length=255, blank=True, default="")
+    width = models.PositiveIntegerField(default=0)
+    height = models.PositiveIntegerField(default=0)
+    size_bytes = models.PositiveIntegerField(default=0)
+    alt_text = models.CharField(max_length=150, blank=True, default="")
+    title = models.CharField(max_length=200, blank=True, default="")
+    caption = models.CharField(max_length=500, blank=True, default="")
+    description = models.CharField(max_length=1000, blank=True, default="")
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return self.title or self.original_name or self.storage_path
+
+    def values(self) -> dict:
+        return {field: getattr(self, field) for field in IMAGE_TEXT_FIELDS}
+
+
+class ImageTextVersion(models.Model):
+    """One save of a picture's text: a library picture, or one model or plugin gallery picture."""
+
+    class Kind(models.TextChoices):
+        LIBRARY = "library", "Image library"
+        MODEL = "model", "3D model picture"
+        PLUGIN = "plugin", "Plugin picture"
+
+    class Action(models.TextChoices):
+        SAVE = "save", "Saved"
+        RESTORE = "restore", "Restored"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    object_id = models.UUIDField(db_index=True)
+    # The model or plugin page the picture is on (blank for the library), for a gallery's history.
+    path = models.CharField(max_length=500, blank=True, default="", db_index=True)
+    # What the history shows, such as "Oak Chair, picture 2" or the file name.
+    label = models.CharField(max_length=300, blank=True, default="")
+    values = models.JSONField(default=dict)
+    action = models.CharField(max_length=20, choices=Action.choices, default=Action.SAVE)
+    saved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    saved_by_name = models.CharField(max_length=255, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.kind} {self.label} @ {self.created_at:%Y-%m-%d %H:%M}"

@@ -41,7 +41,9 @@ export interface GalleryImage {
 }
 
 /** The gallery's pictures in display order: the primary render first, then by display order.
- * Only the public preview renders the API lists; with none, the thumbnail alone. */
+ * Only the public preview renders the API lists; with none, the thumbnail alone. Each picture's
+ * alt text is the SEO team's (SEO console > Images) when written, else the built-in text, which
+ * backend/seo/images.py default_alt repeats for the console. */
 export function productGalleryImages(
   productName: string,
   thumbnail: string,
@@ -59,7 +61,7 @@ export function productGalleryImages(
     .map((image, index) => ({
       id: image.id,
       src: image.image_url,
-      alt: `${productName} 3D model, image ${index + 1}`,
+      alt: image.alt_text?.trim() || `${productName} 3D model, image ${index + 1}`,
       edgeColors: image.edge_colors,
       aspectRatio: image.aspect_ratio,
     }))
@@ -73,6 +75,15 @@ export function productGalleryImages(
   }
 
   return []
+}
+
+/** The share picture's alt text (og:image:alt): the first gallery picture's saved alt text,
+ * else the item's name, as before the SEO console. */
+export function shareImageAlt(name: string, images: readonly Pick<ProductImage, 'alt_text' | 'is_primary' | 'display_order' | 'image_url'>[] | undefined): string {
+  const first = [...(images ?? [])]
+    .filter((image) => Boolean(image.image_url.trim()))
+    .sort((a, b) => (a.is_primary !== b.is_primary ? (a.is_primary ? -1 : 1) : a.display_order - b.display_order))[0]
+  return first?.alt_text?.trim() || name
 }
 
 export interface ProductPriceSummary {

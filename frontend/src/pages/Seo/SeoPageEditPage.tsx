@@ -17,6 +17,7 @@ import { toast } from '../../lib/toast'
 import type { SeoApiError, SeoPageDetail, SeoPageVersion, SeoTagValues } from '../../types/seo'
 import { GooglePreview, SharePreview } from './SeoPreviews'
 import { fixedPageName, loadPageDefaults, type SeoPageDefaults } from './seoPageDefaults'
+import { SeoLibraryPicker } from './SeoLibraryPicker'
 import '../../styles/seo-console.css'
 
 const EMPTY: SeoTagValues = {
@@ -289,6 +290,12 @@ function PageTagsEditor({ detail, defaults }: EditorProps) {
           <TagField id="seo-og-image" label="Share image address" value={form.og_image} placeholder={defaults?.image}
             error={errors?.og_image} onChange={(value) => set('og_image', value)}
             hint="A picture 1200 × 630 pixels: a full https:// address, or one on this site starting with /." />
+          <SeoLibraryPicker onPick={(image) => setForm((current) => ({
+            ...current,
+            og_image: image.file_url,
+            // The library's alt text comes along unless this page already has its own.
+            og_image_alt: current.og_image_alt || image.alt_text,
+          }))} />
           <TagField id="seo-og-image-alt" label="Share image alt text" value={form.og_image_alt} placeholder={form.og_image ? '' : defaults?.imageAlt}
             error={errors?.og_image_alt} onChange={(value) => set('og_image_alt', value)}
             hint="Describes the picture for people who cannot see it." />

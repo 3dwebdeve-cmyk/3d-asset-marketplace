@@ -124,3 +124,73 @@ export interface SeoRedirectErrors {
   code?: string
   errors?: Partial<Record<'from_path' | 'to_path' | 'is_active' | 'id' | 'version_id', string>>
 }
+
+/** Phase 4: a picture in the SEO image library. */
+export interface SeoLibraryImage {
+  id: string
+  file_url: string
+  original_name: string
+  width: number
+  height: number
+  size_bytes: number
+  alt_text: string
+  title: string
+  caption: string
+  description: string
+  uploaded_by_name: string
+  updated_by_name: string
+  created_at: string
+  updated_at: string
+  /** Pages using it as their share image (detail only). */
+  used_by?: string[]
+  changed?: boolean
+}
+
+export type SeoImageTextField = 'alt_text' | 'title' | 'caption' | 'description'
+export type SeoImageText = Record<SeoImageTextField, string>
+
+export type SeoGalleryKind = 'model' | 'plugin'
+
+export interface SeoGallerySummary {
+  slug: string
+  name: string
+  path: string
+  picture_count: number
+  /** Pictures still using the built-in alt text. */
+  missing_count: number
+}
+
+export interface SeoGalleryPicture {
+  id: string
+  image_url: string
+  is_primary: boolean
+  alt_text: string
+  /** What the page shows while alt_text is blank. */
+  default_alt: string
+}
+
+export interface SeoGallery {
+  kind: SeoGalleryKind
+  slug: string
+  name: string
+  path: string
+  pictures: SeoGalleryPicture[]
+  changed?: number
+}
+
+export interface SeoImageTextVersion {
+  id: string
+  kind: 'library' | 'model' | 'plugin'
+  object_id: string
+  label: string
+  values: Partial<SeoImageText>
+  action: 'save' | 'restore'
+  saved_by_name: string
+  created_at: string
+}
+
+export interface SeoImageErrors {
+  detail?: string
+  code?: string
+  errors?: Record<string, string>
+}

@@ -61,6 +61,16 @@ const SeoPageEditPage = lazy(() =>
     default: module.SeoPageEditPage,
   })),
 )
+const SeoImagesPage = lazy(() =>
+  import('./pages/Seo/SeoImagesPage').then((module) => ({
+    default: module.SeoImagesPage,
+  })),
+)
+const SeoGalleryPage = lazy(() =>
+  import('./pages/Seo/SeoGalleryPage').then((module) => ({
+    default: module.SeoGalleryPage,
+  })),
+)
 const SeoRedirectsPage = lazy(() =>
   import('./pages/Seo/SeoRedirectsPage').then((module) => ({
     default: module.SeoRedirectsPage,
@@ -517,6 +527,8 @@ function AppRoutes() {
               <Route path={`${SEO_BASE}/pages`} element={<SeoPagesPage />} />
               <Route path={`${SEO_BASE}/pages/edit`} element={<SeoPageEditPage />} />
               <Route path={`${SEO_BASE}/redirects`} element={<SeoRedirectsPage />} />
+              <Route path={`${SEO_BASE}/images`} element={<SeoImagesPage />} />
+              <Route path={`${SEO_BASE}/images/gallery`} element={<SeoGalleryPage />} />
             </Route>
             <Route element={<AdminRoute />}>
               <Route path={ADMIN_BASE} element={<AdminDashboardPage />} />

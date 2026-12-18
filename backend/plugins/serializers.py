@@ -72,7 +72,7 @@ class PluginCategoryUpdateSerializer(serializers.Serializer):
 class PluginImageSerializer(serializers.ModelSerializer):
     class Meta:
         model = PluginImage
-        fields = ("id", "image_url", "display_order", "is_primary", "created_at")
+        fields = ("id", "image_url", "display_order", "is_primary", "alt_text", "created_at")
         read_only_fields = fields
 
 
