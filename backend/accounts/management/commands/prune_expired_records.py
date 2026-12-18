@@ -67,7 +67,7 @@ def never_verified_accounts(cutoff):
             is_superuser=False,
         )
         .filter(Q(google_id__isnull=True) | Q(google_id=""))
-        .exclude(role__role_name="Administrator")
+        .exclude(role__role_name__in=("Administrator", "SEO Editor"))
         .exclude(Exists(Order.objects.filter(user=OuterRef("pk"))))
         .exclude(Exists(Review.objects.filter(user=OuterRef("pk"))))
         .exclude(Exists(ReviewReply.objects.filter(user=OuterRef("pk"))))

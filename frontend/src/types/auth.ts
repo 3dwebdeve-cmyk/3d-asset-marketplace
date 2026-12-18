@@ -40,6 +40,12 @@ export interface AdminMfaChallenge {
 
 export type AdminLoginResponse = LoginResponse | AdminMfaChallenge
 
+/** Which console a sign-in is for: the admin console or the SEO console. */
+export type ConsoleKind = 'admin' | 'seo'
+
+/** Roles the admin Users page can give. */
+export type StaffRole = 'Customer' | 'SEO Editor' | 'Administrator'
+
 export function isAdminMfaChallenge(data: AdminLoginResponse): data is AdminMfaChallenge {
   return 'mfa_required' in data && data.mfa_required === true
 }
@@ -164,14 +170,14 @@ export interface AdminUserCreatePayload {
   email: string
   password: string
   password_confirm: string
-  role: 'Customer' | 'Administrator'
+  role: StaffRole
   country?: string
 }
 
 export interface AdminUserUpdatePayload {
   full_name?: string
   country?: string
-  role?: 'Customer' | 'Administrator'
+  role?: StaffRole
   is_active?: boolean
   email_verified?: boolean
 }

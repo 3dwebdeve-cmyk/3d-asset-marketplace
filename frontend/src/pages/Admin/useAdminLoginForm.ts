@@ -1,11 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
 import { useCallback, useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { adminLoginUser } from '../../api/authApi'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { useAuthStore } from '../../store/authStore'
-import { isAdminMfaChallenge, type AdminLoginResponse, type LoginResponse } from '../../types/auth'
+import {
+  isAdminMfaChallenge,
+  type AdminLoginResponse,
+  type ConsoleKind,
+  type LoginResponse,
+} from '../../types/auth'
 import {
   defaultLoginValues,
   loginSchema,
@@ -17,6 +23,19 @@ export interface AdminMfaPending {
   mfaToken: string
   setupRequired: boolean
   remember: boolean
+  /** Which console's sign-in endpoints finish this sign-in. */
+  kind: ConsoleKind
+}
+
+/** The SEO console answers 403 to any network outside the office (SEO_CONSOLE_ALLOWED_IPS). */
+export const SEO_OFFICE_NETWORK_MESSAGE =
+  'The SEO console works from the office network. Connect from the office and try again.'
+
+function signInErrorMessage(error: unknown, kind: ConsoleKind): string {
+  if (kind === 'seo' && isAxiosError(error) && error.response?.status === 403) {
+    return SEO_OFFICE_NETWORK_MESSAGE
+  }
+  return getApiErrorMessage(error, 'Invalid email or password.')
 }
 
 interface UseAdminLoginFormResult {
@@ -32,7 +51,7 @@ interface UseAdminLoginFormResult {
   restartSignIn: (message?: string) => void
 }
 
-export function useAdminLoginForm(): UseAdminLoginFormResult {
+export function useAdminLoginForm(kind: ConsoleKind = 'admin'): UseAdminLoginFormResult {
   const queryClient = useQueryClient()
   const setSession = useAuthStore((state) => state.setSession)
   const [mfaPending, setMfaPending] = useState<AdminMfaPending | null>(null)
@@ -54,20 +73,23 @@ export function useAdminLoginForm(): UseAdminLoginFormResult {
       // Respect the administrator's choice; a shared computer should not keep the session.
       setSession({ access: data.access, user: data.user }, { remember })
       queryClient.setQueryData(['auth', 'me', data.access], data.user)
-      queryClient.setQueryData(['auth', 'admin', 'me', data.access], data.user)
+      queryClient.setQueryData(['auth', kind, 'me', data.access], data.user)
       setMfaPending(null)
       setIsComplete(true)
     },
-    [queryClient, setSession],
+    [kind, queryClient, setSession],
   )
 
   const mutation = useMutation({
     mutationFn: (values: LoginFormValues) =>
-      adminLoginUser({
-        email: values.email,
-        password: values.password,
-        remember_me: false,
-      }),
+      adminLoginUser(
+        {
+          email: values.email,
+          password: values.password,
+          remember_me: false,
+        },
+        kind,
+      ),
     onSuccess: (data: AdminLoginResponse) => {
       // Never remembered: the console session ends with the browser session or an idle hour.
       if (isAdminMfaChallenge(data)) {
@@ -75,6 +97,7 @@ export function useAdminLoginForm(): UseAdminLoginFormResult {
           mfaToken: data.mfa_token,
           setupRequired: data.setup_required,
           remember: false,
+          kind,
         })
         return
       }
@@ -115,9 +138,7 @@ export function useAdminLoginForm(): UseAdminLoginFormResult {
     handleSubmit,
     errors,
     isSubmitting: mutation.isPending,
-    serverError: mutation.isError
-      ? getApiErrorMessage(mutation.error, 'Invalid email or password.')
-      : restartMessage,
+    serverError: mutation.isError ? signInErrorMessage(mutation.error, kind) : restartMessage,
     isSuccess: isComplete,
     onSubmit,
     mfaPending,

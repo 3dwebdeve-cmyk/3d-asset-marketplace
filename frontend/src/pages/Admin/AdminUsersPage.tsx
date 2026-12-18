@@ -124,6 +124,7 @@ export function AdminUsersPage() {
                 }
               >
                 <option value="Customer">Customer</option>
+                <option value="SEO Editor">SEO Editor</option>
                 <option value="Administrator">Administrator</option>
               </select>
             </FormField>
@@ -177,6 +178,7 @@ export function AdminUsersPage() {
           >
             <option value="">All roles</option>
             <option value="Customer">Customer</option>
+            <option value="SEO Editor">SEO Editor</option>
             <option value="Administrator">Administrator</option>
           </select>
           <select className="ui-input" aria-label="Filter by status" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1) }}>
@@ -213,9 +215,9 @@ export function AdminUsersPage() {
               <tbody>
                 {usersQuery.data?.results.map((user) => (
                   <tr key={user.id}>
-                    <td><span className="users-name"><span className={`users-avatar users-avatar--${user.role === 'Administrator' ? 'admin' : user.role === 'Customer' ? 'customer' : 'other'}`}>{(user.full_name || user.email).trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</span>{user.full_name}</span></td>
+                    <td><span className="users-name"><span className={`users-avatar users-avatar--${user.role === 'Administrator' ? 'admin' : user.role === 'SEO Editor' ? 'seo' : user.role === 'Customer' ? 'customer' : 'other'}`}>{(user.full_name || user.email).trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</span>{user.full_name}</span></td>
                     <td>{user.email}</td>
-                    <td><span className={`users-role users-role--${user.role === 'Administrator' ? 'admin' : user.role === 'Customer' ? 'customer' : 'other'}`}>{user.role}</span></td>
+                    <td><span className={`users-role users-role--${user.role === 'Administrator' ? 'admin' : user.role === 'SEO Editor' ? 'seo' : user.role === 'Customer' ? 'customer' : 'other'}`}>{user.role}</span></td>
                     <td><span className="users-verified">{user.email_verified ? <AdminIcon name="check-circle" size={18} /> : <span className="users-verified__no" aria-hidden="true" />}{user.email_verified ? 'Yes' : 'No'}</span></td>
                     <td><span className={`users-status${user.is_active && !user.deleted_at ? ' users-status--active' : ''}`}>{user.deleted_at ? 'Deleted' : user.is_active ? 'Active' : 'Inactive'}</span></td>
                     <td>

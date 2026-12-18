@@ -21,7 +21,7 @@ import { useOrderDownloads } from '../../hooks/useOrderDownloads'
 import { entitlementsQuery as libraryQueryOptions } from '../../hooks/useOwnedItems'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { DOWNLOAD_ACCESS_HOURS, downloadWindowEnded } from '../../lib/downloadTerms'
-import { isAdministrator } from '../../lib/roles'
+import { isConsoleStaff } from '../../lib/roles'
 import { useAuthStore } from '../../store/authStore'
 import type { DownloadEntitlement, DownloadFile } from '../../types/download'
 import {
@@ -66,7 +66,7 @@ export function MyDownloadsPage() {
   const queryClient = useQueryClient()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const user = useAuthStore((state) => state.user)
-  const isCustomerSession = isAuthenticated && !isAdministrator(user?.role)
+  const isCustomerSession = isAuthenticated && !isConsoleStaff(user?.role)
 
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = parseTab(searchParams.get('tab'))

@@ -14,7 +14,7 @@ import {
   OrderStatusBadge,
 } from '../../components/ui/StatusBadge'
 import { useOrderDownloads } from '../../hooks/useOrderDownloads'
-import { isAdministrator } from '../../lib/roles'
+import { isConsoleStaff } from '../../lib/roles'
 import { useAuthStore } from '../../store/authStore'
 import {
   ORDER_PAYMENT_STATUS_LABELS,
@@ -39,7 +39,7 @@ export function MyOrdersPage() {
   const navigate = useNavigate()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const user = useAuthStore((state) => state.user)
-  const isCustomerSession = isAuthenticated && !isAdministrator(user?.role)
+  const isCustomerSession = isAuthenticated && !isConsoleStaff(user?.role)
 
   const [page, setPage] = useState(1)
   const [orderStatus, setOrderStatus] = useState<StatusFilter>('')

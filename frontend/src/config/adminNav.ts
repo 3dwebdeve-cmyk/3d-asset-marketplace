@@ -30,4 +30,6 @@ export const adminNavItems: AdminNavItem[] = [
   { label: 'Security', to: adminPath('security'), enabled: true },
   { label: 'Errors', to: adminPath('errors'), enabled: true },
   { label: 'Status', to: adminPath('status'), enabled: true },
+  // The SEO team's console; administrators can open it too.
+  { label: 'SEO console', to: adminPath('seo'), enabled: true },
 ]

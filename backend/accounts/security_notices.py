@@ -1,4 +1,7 @@
-"""Security emails: new-device sign-ins, administrator sign-ins, two-factor changes.
+"""Security emails: new-device sign-ins, console sign-ins, two-factor changes.
+
+Console emails go to administrators and SEO Editors. An SEO Editor's copy speaks of the SEO
+console and the site owner, never of administrators.
 
 A browser is identified by a random httpOnly cookie; only its SHA-256 is stored. An
 account's first recorded device is saved silently, so existing users are not emailed
@@ -152,13 +155,30 @@ def _deliver(user: User, *, event_type: str, subject: str, body: str) -> None:
     MailLogService.mark_sent(log_id)
 
 
+def _is_seo_editor(user: User) -> bool:
+    from accounts.services import AuthenticationService
+
+    role = getattr(user, "role", None)
+    return getattr(role, "role_name", None) == AuthenticationService.SEO_EDITOR_ROLE
+
+
+def _account_kind(user: User) -> str:
+    """How the email names the account: "administrator" or "SEO console"."""
+    return "SEO console" if _is_seo_editor(user) else "administrator"
+
+
+def _who_to_tell(user: User) -> str:
+    return "the site owner" if _is_seo_editor(user) else "the other administrators"
+
+
 def deliver_mfa_enrollment_code(user: User, code: str) -> None:
+    kind = _account_kind(user)
     _deliver(
         user,
         event_type="mfa_enrollment_code",
-        subject="Your administrator two-factor setup code",
+        subject=f"Your {kind} two-factor setup code",
         body=(
-            "Someone entered your password on the administrator sign-in page of "
+            f"Someone entered your password on the {kind} sign-in page of "
             "AssetHive3D and asked to set up two-factor sign-in.\n\n"
             f"Setup code: {code}\n\n"
             "The code works once and expires in 15 minutes.\n"
@@ -192,8 +212,13 @@ def deliver_new_device_sign_in(user: User, user_agent: str) -> None:
 def deliver_admin_sign_in_alert(user: User, user_agent: str, method: str) -> None:
     from accounts.mfa import remaining_recovery_codes
 
+    kind = _account_kind(user)
+    if _is_seo_editor(user):
+        opening = "A sign-in to the AssetHive3D SEO console just completed.\n"
+    else:
+        opening = "An administrator sign-in to the AssetHive3D console just completed.\n"
     lines = [
-        "An administrator sign-in to the AssetHive3D console just completed.\n",
+        opening,
         f"Account: {user.email}",
         f"When: {_when()}",
         f"Browser: {safe_email_text(user_agent) or 'unknown'}",
@@ -204,24 +229,25 @@ def deliver_admin_sign_in_alert(user: User, user_agent: str, method: str) -> Non
             "Create new codes from the console if you are running low."
         )
     lines.append(
-        "\nIf this was not you, contact the other administrators immediately so they can "
+        f"\nIf this was not you, contact {_who_to_tell(user)} immediately so they can "
         "reset your password and two-factor sign-in."
     )
     _deliver(
         user,
         event_type="admin_sign_in",
-        subject="Administrator sign-in to AssetHive3D",
+        subject=f"{kind[0].upper()}{kind[1:]} sign-in to AssetHive3D",
         body="\n".join(lines) + "\n",
     )
 
 
 def deliver_admin_session_reused_alert(user: User, user_agent: str, ip_address: str) -> None:
+    kind = _account_kind(user)
     _deliver(
         user,
         event_type="admin_session_reused",
-        subject="Your administrator session was ended for safety",
+        subject=f"Your {kind} session was ended for safety",
         body=(
-            "Your AssetHive3D administrator session was just ended, because the same "
+            f"Your AssetHive3D {kind} session was just ended, because the same "
             "sign-in was used from two browsers.\n\n"
             f"When: {_when()}\n"
             f"Browser that used the old sign-in: {safe_email_text(user_agent) or 'unknown'}\n"
@@ -230,8 +256,8 @@ def deliver_admin_session_reused_alert(user: User, user_agent: str, ip_address: 
             "password and authenticator code to continue.\n\n"
             "This can happen when a browser copies another browser's cookies (for example "
             "Microsoft Edge importing data from Chrome). If that does not explain it, "
-            "someone may have copied your sign-in: change your password and tell the other "
-            "administrators.\n"
+            f"someone may have copied your sign-in: change your password and tell "
+            f"{_who_to_tell(user)}.\n"
         ),
     )
 
@@ -239,12 +265,13 @@ def deliver_admin_session_reused_alert(user: User, user_agent: str, ip_address: 
 def deliver_admin_session_browser_changed_alert(
     user: User, signed_in_browser: str, new_browser: str, ip_address: str
 ) -> None:
+    kind = _account_kind(user)
     _deliver(
         user,
         event_type="admin_session_browser_changed",
-        subject="Your administrator session was ended: a different browser used it",
+        subject=f"Your {kind} session was ended: a different browser used it",
         body=(
-            "Your AssetHive3D administrator session was just ended, because a "
+            f"Your AssetHive3D {kind} session was just ended, because a "
             "different browser tried to use it.\n\n"
             f"When: {_when()}\n"
             f"Signed in with: {safe_email_text(signed_in_browser) or 'unknown'}\n"
@@ -254,8 +281,8 @@ def deliver_admin_session_browser_changed_alert(
             "password and authenticator code to continue.\n\n"
             "This can happen when one browser copies another browser's cookies (for example "
             "Microsoft Edge importing data from Chrome). If that does not explain it, "
-            "someone may have copied your sign-in: change your password and tell the other "
-            "administrators.\n"
+            f"someone may have copied your sign-in: change your password and tell "
+            f"{_who_to_tell(user)}.\n"
         ),
     )
 
@@ -263,34 +290,45 @@ def deliver_admin_session_browser_changed_alert(
 def deliver_admin_session_ip_changed_alert(
     user: User, previous_ip_address: str, ip_address: str, user_agent: str
 ) -> None:
+    kind = _account_kind(user)
+    if _is_seo_editor(user):
+        advice = (
+            "If you changed network (another Wi-Fi, a VPN, a phone hotspot), no action is "
+            "needed. If not, change your password now and tell the site owner.\n"
+        )
+    else:
+        advice = (
+            "If you changed network (another Wi-Fi, a VPN, a phone hotspot), no action is "
+            "needed. If not, open Console > Security, sign out the browsers you do not "
+            "recognise, and change your password.\n"
+        )
     _deliver(
         user,
         event_type="admin_session_ip_changed",
-        subject="Your administrator session is now used from a different network",
+        subject=f"Your {kind} session is now used from a different network",
         body=(
-            "Your AssetHive3D administrator session is now being used from a "
+            f"Your AssetHive3D {kind} session is now being used from a "
             "different network address.\n\n"
             f"When: {_when()}\n"
             f"Before: {safe_email_text(previous_ip_address) or 'unknown'}\n"
             f"Now: {safe_email_text(ip_address) or 'unknown'}\n"
             f"Browser: {safe_email_text(user_agent) or 'unknown'}\n\n"
-            "If you changed network (another Wi-Fi, a VPN, a phone hotspot), no action is "
-            "needed. If not, open Console > Security, sign out the browsers you do not "
-            "recognise, and change your password.\n"
+            f"{advice}"
         ),
     )
 
 
 def deliver_mfa_enabled(user: User) -> None:
+    kind = _account_kind(user)
     _deliver(
         user,
         event_type="admin_mfa_enabled",
-        subject="Two-factor sign-in was set up on your administrator account",
+        subject=f"Two-factor sign-in was set up on your {kind} account",
         body=(
             "Two-factor sign-in was just set up on your AssetHive3D "
-            "administrator account.\n\n"
+            f"{kind} account.\n\n"
             f"When: {_when()}\n\n"
-            "If you did not do this, someone has your password. Contact the other "
-            "administrators immediately so they can reset your account.\n"
+            f"If you did not do this, someone has your password. Contact {_who_to_tell(user)} "
+            "immediately so they can reset your account.\n"
         ),
     )

@@ -15,7 +15,7 @@ import {
 import { useOrderDownloads } from '../../hooks/useOrderDownloads'
 import { isHttpNotFound } from '../../lib/apiError'
 import { formatLocaleDateTime, formatMoneyPlain } from '../../lib/format'
-import { isAdministrator } from '../../lib/roles'
+import { isConsoleStaff } from '../../lib/roles'
 import { useAuthStore } from '../../store/authStore'
 import '../../styles/invoice-card.css'
 import { NotFoundPage } from '../NotFound/NotFoundPage'
@@ -76,7 +76,7 @@ export function CustomerOrderDetailPage() {
   const { orderId = '' } = useParams()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const user = useAuthStore((state) => state.user)
-  const isCustomerSession = isAuthenticated && !isAdministrator(user?.role)
+  const isCustomerSession = isAuthenticated && !isConsoleStaff(user?.role)
   const {
     downloadFile,
     downloadInvoice,

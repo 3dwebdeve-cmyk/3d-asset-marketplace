@@ -46,6 +46,7 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/admin/*',
   '/admin',
   '/console/login',
+  '/console/seo/login',
   '/forgot-password',
   '/reset-password/:uid/:token',
   '/verify-email/resend',
@@ -86,6 +87,7 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/console/security',
   '/console/errors',
   '/console/status',
+  '/console/seo',
 ]
 
 function toRegExp(pattern: string): RegExp {

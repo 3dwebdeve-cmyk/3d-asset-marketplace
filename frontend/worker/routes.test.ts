@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ADMIN_BASE, ADMIN_LOGIN } from '../src/config/adminPaths'
+import { ADMIN_BASE, ADMIN_LOGIN, SEO_BASE, SEO_LOGIN } from '../src/config/adminPaths'
 import worker, { type WorkerEnv } from './index'
 import { APP_ROUTE_PATTERNS, isKnownAppPath } from './routes'
 
@@ -37,10 +37,14 @@ describe('known page addresses', () => {
     const admin = [...app.matchAll(/path=\{`\$\{ADMIN_BASE\}([^`]*)`\}/g)].map(
       (match) => `${ADMIN_BASE}${match[1]}`,
     )
-    const constants = [...app.matchAll(/path=\{(ADMIN_BASE|ADMIN_LOGIN)\}/g)].map((match) =>
-      match[1] === 'ADMIN_BASE' ? ADMIN_BASE : ADMIN_LOGIN,
+    const seo = [...app.matchAll(/path=\{`\$\{SEO_BASE\}([^`]*)`\}/g)].map(
+      (match) => `${SEO_BASE}${match[1]}`,
     )
-    const appRoutes = [...literal, ...admin, ...constants].filter((path) => path !== '*')
+    const named: Record<string, string> = { ADMIN_BASE, ADMIN_LOGIN, SEO_BASE, SEO_LOGIN }
+    const constants = [...app.matchAll(/path=\{(ADMIN_BASE|ADMIN_LOGIN|SEO_BASE|SEO_LOGIN)\}/g)].map(
+      (match) => named[match[1]],
+    )
+    const appRoutes = [...literal, ...admin, ...seo, ...constants].filter((path) => path !== '*')
 
     expect(new Set(APP_ROUTE_PATTERNS)).toEqual(new Set(appRoutes))
   })
@@ -57,6 +61,8 @@ describe('known page addresses', () => {
     '/console/orders/42',
     '/console/archived',
     '/console/archived/42',
+    '/console/seo',
+    '/console/seo/login',
     '/dashboard/orders/7',
   ])('knows %s', (path) => {
     expect(isKnownAppPath(path)).toBe(true)
@@ -69,6 +75,7 @@ describe('known page addresses', () => {
     '/reset-password/only-one-part',
     '/console/unknown',
     '/console/archived/42/extra',
+    '/console/seo/unknown',
     '/wp-login.php.bak/',
   ])('does not know %s', (path) => {
     expect(isKnownAppPath(path)).toBe(false)
@@ -107,7 +114,7 @@ describe('unknown addresses', () => {
   })
 
   it('leave known private pages to the app', async () => {
-    for (const path of ['/cart', '/dashboard/orders', '/console/login', '/console/archived', '/console/archived/42']) {
+    for (const path of ['/cart', '/dashboard/orders', '/console/login', '/console/archived', '/console/archived/42', '/console/seo', '/console/seo/login']) {
       const response = await worker.fetch(new Request(`https://shop.example${path}`), createEnv())
       expect(response.status, path).toBe(200)
     }

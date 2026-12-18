@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-import { isAdministrator } from '../lib/roles'
+import { isConsoleStaff } from '../lib/roles'
 import { AUTH_STORAGE_KEY, type AccountHint } from '../lib/sessionHint'
 import type { AuthUser } from '../types/auth'
 
@@ -58,7 +58,8 @@ interface PersistedAuthState {
 }
 
 function accountHintFor(user: AuthUser): AccountHint {
-  return isAdministrator(user.role) ? 'admin' : 'customer'
+  // Both console accounts (administrators and SEO Editors) get the console header hint.
+  return isConsoleStaff(user.role) ? 'admin' : 'customer'
 }
 
 export const useAuthStore = create<AuthState>()(

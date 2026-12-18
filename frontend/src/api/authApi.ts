@@ -12,6 +12,7 @@ import type {
   AdminUserListParams,
   AdminUserUpdatePayload,
   AuthUser,
+  ConsoleKind,
   ChangePasswordPayload,
   LoginPayload,
   LoginResponse,
@@ -48,10 +49,18 @@ export async function loginWithGoogle(
   return response.data
 }
 
-export async function adminLoginUser(payload: LoginPayload): Promise<AdminLoginResponse> {
-  const response = await apiClient.post<AdminLoginResponse>('/api/v1/auth/admin/login/', {
+/** Sign-in endpoints of each console: /api/v1/auth/admin/ or /api/v1/auth/seo/. */
+function consoleAuthBase(kind: ConsoleKind): string {
+  return kind === 'seo' ? '/api/v1/auth/seo' : '/api/v1/auth/admin'
+}
+
+export async function adminLoginUser(
+  payload: LoginPayload,
+  kind: ConsoleKind = 'admin',
+): Promise<AdminLoginResponse> {
+  const response = await apiClient.post<AdminLoginResponse>(`${consoleAuthBase(kind)}/login/`, {
     ...payload,
-    // Administrator sessions are never remembered (the server enforces this too).
+    // Console sessions are never remembered (the server enforces this too).
     remember_me: false,
   })
   return response.data
@@ -60,11 +69,15 @@ export async function adminLoginUser(payload: LoginPayload): Promise<AdminLoginR
 export async function adminMfaSetup(
   mfaToken: string,
   enrollmentCode: string,
+  kind: ConsoleKind = 'admin',
 ): Promise<AdminMfaSetupResponse> {
-  const response = await apiClient.post<AdminMfaSetupResponse>('/api/v1/auth/admin/mfa/setup/', {
-    mfa_token: mfaToken,
-    enrollment_code: enrollmentCode,
-  })
+  const response = await apiClient.post<AdminMfaSetupResponse>(
+    `${consoleAuthBase(kind)}/mfa/setup/`,
+    {
+      mfa_token: mfaToken,
+      enrollment_code: enrollmentCode,
+    },
+  )
   return response.data
 }
 
@@ -72,16 +85,23 @@ export async function adminMfaConfirm(
   mfaToken: string,
   code: string,
   rememberMe: boolean,
+  kind: ConsoleKind = 'admin',
 ): Promise<AdminMfaConfirmResponse> {
   const response = await apiClient.post<AdminMfaConfirmResponse>(
-    '/api/v1/auth/admin/mfa/confirm/',
+    `${consoleAuthBase(kind)}/mfa/confirm/`,
     { mfa_token: mfaToken, code, remember_me: rememberMe },
   )
   return response.data
 }
 
-export async function adminMfaVerify(payload: AdminMfaVerifyPayload): Promise<LoginResponse> {
-  const response = await apiClient.post<LoginResponse>('/api/v1/auth/admin/mfa/verify/', payload)
+export async function adminMfaVerify(
+  payload: AdminMfaVerifyPayload,
+  kind: ConsoleKind = 'admin',
+): Promise<LoginResponse> {
+  const response = await apiClient.post<LoginResponse>(
+    `${consoleAuthBase(kind)}/mfa/verify/`,
+    payload,
+  )
   return response.data
 }
 
@@ -97,6 +117,12 @@ export async function getCurrentUser(): Promise<AuthUser> {
 
 export async function getAdminCurrentUser(): Promise<AuthUser> {
   const response = await apiClient.get<AuthUser>('/api/v1/auth/admin/me/')
+  return response.data
+}
+
+/** Session probe for the SEO console (SEO Editors and Administrators). */
+export async function getSeoCurrentUser(): Promise<AuthUser> {
+  const response = await apiClient.get<AuthUser>('/api/v1/seo/me/')
   return response.data
 }
 

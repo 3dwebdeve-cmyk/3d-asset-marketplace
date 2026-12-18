@@ -10,7 +10,7 @@ import { CategoryMenu } from './CategoryMenu'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useSignOut } from '../hooks/useSignOut'
 import { buildCategoryTree } from '../lib/categoryTree'
-import { isAdministrator } from '../lib/roles'
+import { consoleHomeFor, isAdministrator, isConsoleStaff } from '../lib/roles'
 import { trackCategoryClick } from '../lib/trackCategoryClick'
 import { useAuthStore } from '../store/authStore'
 import { useCartUiStore } from '../store/cartUiStore'
@@ -203,7 +203,7 @@ export function Navbar() {
   const cartCountQuery = useQuery({
     queryKey: ['cart'],
     queryFn: getCart,
-    enabled: isAuthenticated && !isAdministrator(user?.role),
+    enabled: isAuthenticated && !isConsoleStaff(user?.role),
     select: (data) => data.total_quantity,
   })
 
@@ -247,7 +247,10 @@ export function Navbar() {
   const closeMobileNav = () => setMobileNavOpen(false)
 
   const firstName = user?.full_name?.trim().split(/\s+/)[0] || 'User'
-  const showCartButton = isAuthenticated && !isAdministrator(user?.role)
+  const showCartButton = isAuthenticated && !isConsoleStaff(user?.role)
+  // Administrators open the admin console; SEO Editors open the SEO console.
+  const consoleHome = consoleHomeFor(user?.role)
+  const consoleLabel = isAdministrator(user?.role) ? 'Admin' : 'SEO console'
 
   const renderCartButton = (className = '') =>
     showCartButton ? (
@@ -527,16 +530,16 @@ export function Navbar() {
                             </div>
                           </div>
                           <div className="navbar__account-menu-links">
-                          {isAdministrator(user?.role) ? (
+                          {consoleHome ? (
                             <>
                               <Link
                                 role="menuitem"
-                                className={`navbar__account-item${currentPath === '/console' ? ' navbar__account-item--active' : ''}`}
-                                to="/console"
+                                className={`navbar__account-item${currentPath === consoleHome ? ' navbar__account-item--active' : ''}`}
+                                to={consoleHome}
                                 onClick={() => setAccountOpen(false)}
                               >
                                 <span className="navbar__account-item-icon navbar__account-item-icon--grid" aria-hidden="true" />
-                                Admin
+                                {consoleLabel}
                               </Link>
                               <Link
                                 role="menuitem"
@@ -666,9 +669,9 @@ export function Navbar() {
                     <span className="navbar__drawer-user-name">{firstName}</span>
                   </div>
                   <div className="navbar__drawer-auth-buttons">
-                    {isAdministrator(user?.role) ? (
-                      <Link className="navbar__drawer-btn navbar__drawer-btn--subtle" to="/console" onClick={closeMobileNav}>
-                        ADMIN
+                    {consoleHome ? (
+                      <Link className="navbar__drawer-btn navbar__drawer-btn--subtle" to={consoleHome} onClick={closeMobileNav}>
+                        {consoleLabel.toUpperCase()}
                       </Link>
                     ) : (
                       <Link className="navbar__drawer-btn navbar__drawer-btn--subtle" to="/dashboard" onClick={closeMobileNav}>
