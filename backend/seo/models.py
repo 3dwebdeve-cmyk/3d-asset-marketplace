@@ -11,6 +11,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from django.db.models.functions import Lower
 
 # The fields a save sets, in the order the console shows them. A version stores exactly these.
 OVERRIDE_FIELDS: tuple[str, ...] = (
@@ -222,3 +223,173 @@ class ImageTextVersion(models.Model):
 
     def __str__(self) -> str:
         return f"{self.kind} {self.label} @ {self.created_at:%Y-%m-%d %H:%M}"
+
+
+# --- Blog (SEO console phase 5) -------------------------------------------------------------
+#
+# The blog's posts, categories, tags and author profiles. A post is a draft or published; a
+# published post with a publish time still ahead is "scheduled" and shows up by itself at that
+# time (the public API only lists posts whose time has come). Every save writes a
+# ``BlogPostVersion`` with the post's full content, so any earlier state can be restored.
+
+
+class BlogAuthor(models.Model):
+    """Who a post says wrote it: a person, or the whole team (``is_team``)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=100)
+    photo_url = models.CharField(max_length=1000, blank=True, default="")
+    bio = models.CharField(max_length=500, blank=True, default="")
+    # The team writes as an organization in the structured data, not as a person.
+    is_team = models.BooleanField(default=False)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class BlogCategory(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    slug = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=100)
+    # Shown under the category's heading; also its meta description when that is empty.
+    description = models.CharField(max_length=500, blank=True, default="")
+    seo_title = models.CharField(max_length=200, blank=True, default="")
+    meta_description = models.CharField(max_length=500, blank=True, default="")
+    # The order of the category links on the blog.
+    position = models.PositiveIntegerField(default=0)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["position", "name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class BlogTag(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=60)
+    slug = models.CharField(max_length=80, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            # "3D Printing" and "3d printing" are one tag.
+            models.UniqueConstraint(Lower("name"), name="seo_blogtag_name_ci_unique"),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+# The fields a version stores, in the order the console shows them.
+BLOG_POST_FIELDS: tuple[str, ...] = (
+    "title",
+    "slug",
+    "excerpt",
+    "body",
+    "cover_url",
+    "cover_alt",
+    "cover_caption",
+    "cover_caption_path",
+    "next_links",
+    "author_id",
+    "category_ids",
+    "primary_category_id",
+    "tag_names",
+    "seo_title",
+    "meta_description",
+    "status",
+    "publish_at",
+)
+
+
+class BlogPost(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PUBLISHED = "published", "Published"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    slug = models.CharField(max_length=120, unique=True)
+    # The post's heading (h1) and the headline in its structured data.
+    title = models.CharField(max_length=200)
+    # The summary on the blog's lists; also the meta description when that is empty.
+    excerpt = models.CharField(max_length=500, blank=True, default="")
+    # The text, in the console's simple format (frontend/src/lib/blogBody.ts).
+    body = models.TextField(blank=True, default="")
+    cover_url = models.CharField(max_length=1000, blank=True, default="")
+    cover_alt = models.CharField(max_length=300, blank=True, default="")
+    # A line under the cover, such as the model the render belongs to, and the page it links to.
+    cover_caption = models.CharField(max_length=200, blank=True, default="")
+    cover_caption_path = models.CharField(max_length=500, blank=True, default="")
+    # The buttons at the end of the post: [{"label": ..., "path": ...}].
+    next_links = models.JSONField(default=list, blank=True)
+    author = models.ForeignKey(
+        BlogAuthor, null=True, blank=True, on_delete=models.PROTECT, related_name="posts"
+    )
+    categories = models.ManyToManyField(BlogCategory, blank=True, related_name="posts")
+    primary_category = models.ForeignKey(
+        BlogCategory, null=True, blank=True, on_delete=models.PROTECT, related_name="primary_posts"
+    )
+    tags = models.ManyToManyField(BlogTag, blank=True, related_name="posts")
+    # The Google title without the brand; empty = the title.
+    seo_title = models.CharField(max_length=200, blank=True, default="")
+    meta_description = models.CharField(max_length=500, blank=True, default="")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT, db_index=True)
+    # When it goes (or went) live. Set for every published post.
+    publish_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    # The last change to what readers see (the structured data's dateModified).
+    content_updated_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-publish_at", "-created_at"]
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class BlogPostVersion(models.Model):
+    """One save of a post. Kept by the post's id, so a deleted post can be brought back."""
+
+    class Action(models.TextChoices):
+        SAVE = "save", "Saved"
+        RESTORE = "restore", "Restored"
+        DELETE = "delete", "Deleted"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    post_id = models.UUIDField(db_index=True)
+    title = models.CharField(max_length=200, blank=True, default="")
+    values = models.JSONField(default=dict)
+    action = models.CharField(max_length=20, choices=Action.choices, default=Action.SAVE)
+    saved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    saved_by_name = models.CharField(max_length=255, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.title} @ {self.created_at:%Y-%m-%d %H:%M}"

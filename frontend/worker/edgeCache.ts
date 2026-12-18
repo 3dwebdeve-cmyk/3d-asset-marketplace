@@ -1,9 +1,9 @@
 /** Short edge caching of public catalog API answers (Cloudflare's cache, keyed by address). */
 
 // Public catalog reads (lists and detail pages of categories, products and plugins) and the SEO
-// console's saved page tags (page-seo). Their answers are the same for every visitor; the backend
-// still decides by sending `public, s-maxage=N`.
-const EDGE_CACHEABLE_API = /^\/api\/v1\/(categories|products|plugins|plugin-categories|page-seo)\/([a-z0-9_-]+\/)?$/i
+// console's saved page tags (page-seo) and the blog (blog/, blog/posts/<slug>/). Their answers are
+// the same for every visitor; the backend still decides by sending `public, s-maxage=N`.
+const EDGE_CACHEABLE_API = /^\/api\/v1\/(?:(?:categories|products|plugins|plugin-categories|page-seo)\/(?:[a-z0-9_-]+\/)?|blog\/(?:posts\/[a-z0-9-]+\/)?)$/i
 const EDGE_CACHE_MAX_SECONDS = 300
 const BROWSER_CACHE_HEADER = 'X-Browser-Cache-Control'
 // Everything stored here carries this tag. When the catalog changes, the backend asks Cloudflare to

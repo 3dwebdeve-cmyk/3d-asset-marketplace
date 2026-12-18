@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
 
 import { useAllCategories } from '../../hooks/useAllCategories'
+import { useBlogIndex } from '../../hooks/useBlogIndex'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
 import { categoryPath } from '../../lib/categorySeo'
-import { BLOG_PATH, blogPostPath, sortedBlogPosts } from '../../lib/blog'
+import { BLOG_PATH, blogPostPath } from '../../lib/blog'
 import { GUIDES } from '../../lib/guides'
 import '../../styles/site-map.css'
 
@@ -75,6 +76,7 @@ function SiteMapCard({ title, icon, links }: { title: string; icon: keyof typeof
 
 export function SiteMapPage() {
   const categories = useAllCategories()
+  const blog = useBlogIndex()
 
   useDocumentSeo({
     title: 'Site Map | AssetHive3D',
@@ -93,7 +95,7 @@ export function SiteMapPage() {
     { label: '3D Model Guides', to: '/guides' },
     ...GUIDES.map((guide) => ({ label: guide.title.split(':')[0], to: `/guides/${guide.slug}` })),
     { label: 'Blog', to: BLOG_PATH },
-    ...sortedBlogPosts().map((post) => ({ label: post.title, to: blogPostPath(post.slug) })),
+    ...(blog.data?.posts ?? []).map((post) => ({ label: post.seo_title || post.title, to: blogPostPath(post.slug) })),
   ]
 
   return (

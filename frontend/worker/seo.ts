@@ -39,7 +39,7 @@ export type ModelSummary = PublicProduct
 
 /** Which page's stylesheets the Worker links (scripts/pageStyles.ts): the home page, the model
  * page, the 3D models listing or one of the text pages (src/lib/textPages.ts). */
-export type PageStyles = 'home' | 'product' | 'models' | TextPageStyles
+export type PageStyles = 'home' | 'product' | 'models' | 'blog' | 'blog-post' | TextPageStyles
 
 export interface PageSeo {
   heading?: string

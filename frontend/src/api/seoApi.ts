@@ -1,4 +1,12 @@
 import type {
+  SeoBlogAuthor,
+  SeoBlogCategory,
+  SeoBlogPost,
+  SeoBlogPostPayload,
+  SeoBlogPostRow,
+  SeoBlogPostVersion,
+  SeoBlogState,
+  SeoBlogTag,
   SeoPageDetail,
   SeoPageList,
   SeoPageListParams,
@@ -135,4 +143,110 @@ export async function getSeoImageHistory(params: { image_id?: string; path?: str
 
 export async function restoreSeoImageText(versionId: string): Promise<void> {
   await apiClient.post('/api/v1/seo/images/restore/', { version_id: versionId })
+}
+
+/** SEO console: the blog (posts, categories, tags, authors). */
+
+const BLOG = '/api/v1/seo/blog'
+
+export async function listSeoBlogPosts(params: { state?: SeoBlogState; q?: string } = {}): Promise<{ results: SeoBlogPostRow[]; counts: Record<SeoBlogState, number> }> {
+  const response = await apiClient.get<{ results: SeoBlogPostRow[]; counts: Record<SeoBlogState, number> }>(`${BLOG}/posts/`, { params })
+  return response.data
+}
+
+export async function getSeoBlogPost(id: string): Promise<SeoBlogPost> {
+  const response = await apiClient.get<SeoBlogPost>(`${BLOG}/posts/${id}/`)
+  return response.data
+}
+
+export async function createSeoBlogPost(payload: SeoBlogPostPayload): Promise<SeoBlogPost> {
+  const response = await apiClient.post<SeoBlogPost>(`${BLOG}/posts/`, payload)
+  return response.data
+}
+
+export async function saveSeoBlogPost(id: string, payload: SeoBlogPostPayload): Promise<SeoBlogPost> {
+  const response = await apiClient.put<SeoBlogPost>(`${BLOG}/posts/${id}/`, payload)
+  return response.data
+}
+
+export async function deleteSeoBlogPost(id: string, redirectTo?: string): Promise<void> {
+  await apiClient.delete(`${BLOG}/posts/${id}/`, { params: redirectTo ? { redirect_to: redirectTo } : {} })
+}
+
+export async function getSeoBlogPostHistory(id: string): Promise<SeoBlogPostVersion[]> {
+  const response = await apiClient.get<{ results: SeoBlogPostVersion[] }>(`${BLOG}/posts/${id}/history/`)
+  return response.data.results
+}
+
+export async function listSeoDeletedBlogPosts(): Promise<SeoBlogPostVersion[]> {
+  const response = await apiClient.get<{ results: SeoBlogPostVersion[] }>(`${BLOG}/posts/deleted/`)
+  return response.data.results
+}
+
+export async function restoreSeoBlogPost(versionId: string): Promise<SeoBlogPost> {
+  const response = await apiClient.post<SeoBlogPost>(`${BLOG}/posts/restore/`, { version_id: versionId })
+  return response.data
+}
+
+/** A post as readers will see it, live or not, with the blog's index (for its links). */
+export async function getSeoBlogPreview(id: string): Promise<unknown> {
+  const response = await apiClient.get<unknown>(`${BLOG}/posts/${id}/preview/`)
+  return response.data
+}
+
+export async function listSeoBlogCategories(): Promise<SeoBlogCategory[]> {
+  const response = await apiClient.get<{ results: SeoBlogCategory[] }>(`${BLOG}/categories/`)
+  return response.data.results
+}
+
+export async function createSeoBlogCategory(payload: Partial<SeoBlogCategory>): Promise<SeoBlogCategory> {
+  const response = await apiClient.post<SeoBlogCategory>(`${BLOG}/categories/`, payload)
+  return response.data
+}
+
+export async function saveSeoBlogCategory(id: string, payload: Partial<SeoBlogCategory> & { redirect_old?: boolean }): Promise<SeoBlogCategory> {
+  const response = await apiClient.put<SeoBlogCategory>(`${BLOG}/categories/${id}/`, payload)
+  return response.data
+}
+
+export async function deleteSeoBlogCategory(id: string, redirectTo?: string): Promise<void> {
+  await apiClient.delete(`${BLOG}/categories/${id}/`, { params: redirectTo ? { redirect_to: redirectTo } : {} })
+}
+
+export async function listSeoBlogTags(): Promise<SeoBlogTag[]> {
+  const response = await apiClient.get<{ results: SeoBlogTag[] }>(`${BLOG}/tags/`)
+  return response.data.results
+}
+
+export async function renameSeoBlogTag(id: string, name: string, redirectOld: boolean): Promise<SeoBlogTag> {
+  const response = await apiClient.put<SeoBlogTag>(`${BLOG}/tags/${id}/`, { name, redirect_old: redirectOld })
+  return response.data
+}
+
+export async function mergeSeoBlogTag(id: string, targetId: string, redirectOld: boolean): Promise<SeoBlogTag> {
+  const response = await apiClient.post<SeoBlogTag>(`${BLOG}/tags/${id}/merge/`, { target_id: targetId, redirect_old: redirectOld })
+  return response.data
+}
+
+export async function deleteSeoBlogTag(id: string, redirectTo?: string): Promise<void> {
+  await apiClient.delete(`${BLOG}/tags/${id}/`, { params: redirectTo ? { redirect_to: redirectTo } : {} })
+}
+
+export async function listSeoBlogAuthors(): Promise<SeoBlogAuthor[]> {
+  const response = await apiClient.get<{ results: SeoBlogAuthor[] }>(`${BLOG}/authors/`)
+  return response.data.results
+}
+
+export async function createSeoBlogAuthor(payload: Partial<SeoBlogAuthor>): Promise<SeoBlogAuthor> {
+  const response = await apiClient.post<SeoBlogAuthor>(`${BLOG}/authors/`, payload)
+  return response.data
+}
+
+export async function saveSeoBlogAuthor(id: string, payload: Partial<SeoBlogAuthor>): Promise<SeoBlogAuthor> {
+  const response = await apiClient.put<SeoBlogAuthor>(`${BLOG}/authors/${id}/`, payload)
+  return response.data
+}
+
+export async function deleteSeoBlogAuthor(id: string): Promise<void> {
+  await apiClient.delete(`${BLOG}/authors/${id}/`)
 }

@@ -21,9 +21,7 @@ describe('text pages rendered for the first HTML', () => {
     const { html, titleId } = renderTextPage(path)
     const doc = parse(html)
 
-    // A blog category is a list of its posts: thin until it has a few, and kept out of search
-    // until then (isBlogCategoryIndexable).
-    expect(doc.body.textContent!.split(/\s+/).length).toBeGreaterThan(path.startsWith('/blog/category/') ? 30 : 150)
+    expect(doc.body.textContent!.split(/\s+/).length).toBeGreaterThan(150)
     expect(doc.getElementById(titleId)?.tagName).toBe('H1')
     // It sits inside the Worker's own <main>.
     expect(doc.querySelector('main')).toBeNull()
