@@ -9,6 +9,7 @@ from config.sitemap import sitemap_view
 from orders.views import LicenseVerifyView
 from accounts.admin_search import AdminSearchView
 from accounts.notifications import AdminNotificationsView
+from seo.views import PublicPageSeoView
 from monitoring.views import AdminErrorDetailView, AdminErrorListView, AdminStatusView, ClientErrorView
 
 urlpatterns = [
@@ -31,6 +32,8 @@ urlpatterns = [
     path("admin/activity-logs/", include("accounts.admin_activity_urls")),
     # SEO console (SEO Editors and Administrators), behind SEO_CONSOLE_ALLOWED_IPS.
     path("seo/", include("seo.urls")),
+    # Saved page tags for the Worker and the app. Public: outside the SEO IP lock.
+    path("page-seo/", PublicPageSeoView.as_view(), name="page-seo"),
     path("categories/", include("categories.urls")),
     path("admin/categories/", include("categories.admin_urls")),
     path("products/", include("products.urls")),

@@ -91,7 +91,9 @@ describe('page content in the real preloader shell', () => {
     expect(seo.title).toBe(path === '/' ? seo.title : 'About the Studio | AssetHive3D')
     expect(summary.querySelector('.site-page-summary__content > p')?.textContent).toBe(seo.description)
     // The homepage asks for the newest models, the categories, the trending categories and the plugins.
-    expect(upstream).toHaveBeenCalledTimes(path === '/' ? 4 : 0)
+    // Every page also reads the SEO console's saved tags (/api/v1/page-seo/).
+    expect(upstream).toHaveBeenCalledTimes(path === '/' ? 5 : 1)
+    expect(String(upstream.mock.calls.at(-1)?.[0])).toContain('/api/v1/page-seo/')
     // The home page opens with the app's hero, which holds its only h1.
     expect(summary.querySelectorAll('h1')).toHaveLength(1)
     expect(summary.classList.contains('site-page-summary--home')).toBe(path === '/')

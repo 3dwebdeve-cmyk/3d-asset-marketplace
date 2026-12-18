@@ -33,6 +33,7 @@ import { buildCustomProjectsJsonLd } from '../src/lib/customProjectSeo'
 import { buildAboutPageGraph, buildFaqPageGraph, buildPluginsPageGraph } from '../src/lib/sitePagesSeo'
 import { HOME_HEADING } from '../src/lib/homeContent'
 import type { TextPageStyles } from '../src/lib/textPages'
+import { SEO_OVERRIDE_SCRIPT_ID, type SeoOverrideValues } from '../src/lib/seoOverrides'
 /** Head content for one HTML response. Mirrors what useDocumentSeo sets in the browser. */
 export type ModelSummary = PublicProduct
 
@@ -58,6 +59,9 @@ export interface PageSeo {
   extraContent?: string
   /** Public catalog JSON the app starts from (src/lib/initialData.ts). */
   initialData?: unknown
+  /** The tags the SEO console saved for this page (null: none), already applied above. The app
+   * reads them from the HTML (src/lib/seoOverrideStore.ts), so it shows the same head. */
+  seoOverride?: { path: string; values: SeoOverrideValues | null }
   /** The Worker rendered this page's real content: the startup animation is left out, so the
    * content shows at once (src/main.tsx keeps it on screen until the app is ready). */
   serverRendered?: boolean
@@ -304,6 +308,9 @@ function renderPageSummary(html: string, seo: PageSeo, path: string, origin: str
     : '')
   if (seo.serverRendered) {
     page = page.replace(STATIC_PRELOADER, '')
+  }
+  if (seo.seoOverride) {
+    page = page.replace(/<\/body>/i, () => `<script id="${SEO_OVERRIDE_SCRIPT_ID}" type="application/json">${scriptJson(seo.seoOverride)}</script>\n</body>`)
   }
   if (seo.initialData !== undefined) {
     // Outside #root, so it is still there when a lazily loaded page reads it.

@@ -1,4 +1,7 @@
+import { Link } from 'react-router-dom'
+
 import { AdminPageShell } from '../../components/admin/AdminPageShell'
+import { SEO_PAGES } from '../../config/adminPaths'
 import { useAuthStore } from '../../store/authStore'
 import '../../styles/seo-console.css'
 
@@ -6,9 +9,10 @@ import '../../styles/seo-console.css'
  * What the SEO console offers. Each section opens here as its phase ships; until then this
  * page lists what is coming. It lists only what the team can do (docs/SEO_CONSOLE_PLAN.md).
  */
-const SECTIONS: { title: string; points: string[] }[] = [
+const SECTIONS: { title: string; points: string[]; to?: string }[] = [
   {
     title: 'Pages',
+    to: SEO_PAGES,
     points: [
       'Google title, description and keywords for every page, model, plugin, category and blog page.',
       'How each page looks when shared on Facebook, LinkedIn, X or WhatsApp.',
@@ -47,13 +51,13 @@ export function SeoHomePage() {
       titleId="seo-home-title"
       eyebrow={firstName ? `Welcome, ${firstName}` : 'SEO console'}
       title="SEO console"
-      subtitle="Your workspace for search and sharing. The sections below open here one by one; every change you save will be kept in a history you can restore from."
+      subtitle="Your workspace for search and sharing. Pages is open now; the other sections open here one by one. Every change you save is kept in a history you can restore from."
     >
       <ul className="seo-home__sections">
         {SECTIONS.map((section) => (
           <li key={section.title} className="seo-home__section">
             <h2 className="seo-home__section-title">
-              {section.title} <span className="admin-sidebar__badge">Soon</span>
+              {section.to ? <Link to={section.to}>{section.title}</Link> : <>{section.title} <span className="admin-sidebar__badge">Soon</span></>}
             </h2>
             <ul className="seo-home__points">
               {section.points.map((point) => (

@@ -22,7 +22,7 @@ export function adminPath(subpath = ''): string {
 export const SEO_BASE = `${ADMIN_BASE}/seo`
 export const SEO_LOGIN = `${SEO_BASE}/login`
 
-/** Build an SEO console path, e.g. seoPath('pages') â†’ `/console/seo/pages`. */
+/** Build an SEO console path, e.g. seoPath('pages') -> `/console/seo/pages`. */
 export function seoPath(subpath = ''): string {
   const trimmed = subpath.trim()
   if (!trimmed || trimmed === '/') {
@@ -30,6 +30,14 @@ export function seoPath(subpath = ''): string {
   }
   const withSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`
   return `${SEO_BASE}${withSlash}`
+}
+
+/** Page tags (phase 2): the list, and one page's editor (?path=/about). */
+export const SEO_PAGES = seoPath('pages')
+export const SEO_PAGE_EDIT = seoPath('pages/edit')
+
+export function seoPageEditPath(pagePath: string): string {
+  return `${SEO_PAGE_EDIT}?path=${encodeURIComponent(pagePath)}`
 }
 
 export function isSeoConsolePath(pathname: string): boolean {

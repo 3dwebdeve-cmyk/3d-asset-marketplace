@@ -1,8 +1,9 @@
 # SEO Console plan
 
 Status: planned 2026-12-17, final scope agreed 2026-12-17, **approved 2026-12-18**.
-Phase 1 (Foundation) built 2026-12-18 on `feature/seo-editor-role`, not committed yet. Phases 2-5
-not started.
+Phase 1 (Foundation) built 2026-12-18 on `feature/seo-editor-role`, pushed as `2d55e223`.
+Phase 2 (page tags, indexing, canonical, JSON-LD) built 2026-12-18 on `feature/seo-page-tags`
+(branched from `feature/seo-editor-role`), not committed yet. Phases 3-5 not started.
 Feature list for the SEO team (shareable doc): https://claude.ai/artifact/LysucHTqp5aXK1MUm8yxvJ
 
 ## Goal
@@ -224,6 +225,64 @@ Frontend:
 - Admin Users page: "SEO Editor" in the role picker and the role filter.
 - Worker: `/console/seo` and `/console/seo/login` added to the known pages (no-store, like
   `/console`).
+
+## Phase 2 as built (2026-12-18)
+
+Backend (`seo` app):
+- Tables `SeoOverride` (one row per page address: title, description, keywords, share title,
+  share description, share image, share image alt, noindex, canonical path, who saved it, when)
+  and `SeoOverrideVersion` (every save, by address, so history survives a reset). Migration
+  `seo/0001_seo_overrides`.
+- Page list (`seo/pages.py`): the site pages, guides and blog pages written in code, plus
+  published models, plugins and active categories (the same items the sitemap lists). Account,
+  cart, checkout and console pages are never in it, so no tag can be saved for them. The blog's
+  addresses are copied there until phase 5; `frontend/src/lib/blog.test.ts` fails if they differ.
+- Console API (behind the office-IP lock): `GET /api/v1/seo/pages/` (search, kind, filter
+  edited / noindex / canonical, pages of 25), `GET|PUT /api/v1/seo/page/?path=`,
+  `GET /api/v1/seo/page/history/?path=`, `POST /api/v1/seo/page/restore/`.
+- Checks on save: text limits; keywords de-duplicated ignoring case (20 at most); share image is
+  an `https://` address or a path on the site; canonical is a public page on the site (a full
+  address on `FRONTEND_BASE_URL`'s host or a path, stored as the path), not a noindex page, not a
+  page whose own canonical points elsewhere, and not an old product address; a page other pages
+  name as canonical cannot become noindex or point elsewhere; noindex and a canonical elsewhere
+  together are refused. Switching Home, 3D Models or Plugins to noindex needs the typed word
+  "noindex". Clearing every field removes the row (the page uses its built-in text again).
+- Each save or restore writes a version and an activity-log entry (`seo_page_saved` /
+  `seo_page_restored`, with the address and the changed field names). After the commit it clears
+  the Worker's edge copy (`config.edge_cache.request_purge`, the existing job), clears the cached
+  sitemap and sends the page address to IndexNow (when `INDEXNOW_KEY` is set).
+- Public list `GET /api/v1/page-seo/` (outside the office lock): every page's saved fields only.
+  `public, no-cache, s-maxage=300` with an ETag: the Worker keeps it with the catalog data (tag
+  `catalog`, cleared on every save); browsers ask each time and get a 304 when nothing changed.
+- `sitemap.xml` leaves out pages set to noindex or with a canonical pointing elsewhere.
+
+Worker and app:
+- `src/lib/seoOverrides.ts` lays the saved values over a page's built-in ones, for the Worker and
+  for `useDocumentSeo` alike: title, description, keywords, share tags, `noindex, follow` (also
+  as `X-Robots-Tag`), canonical (and `og:url`). In the structured data, page entities (WebPage,
+  AboutPage, CollectionPage, Product, BlogPosting, ...) take the saved description and the
+  canonical address; page-type entities take the saved title (without " | AssetHive3D") as their
+  name; a product or post keeps its own name, price and pictures; Organization and WebSite on the
+  home page take the saved description.
+- Saved tags apply to the page's clean address only: `?page=2` or a filtered or searched view
+  keeps its own title and canonical.
+- The Worker reads the list after the page's own data and puts the served page's own values into
+  the HTML (`<script id="seo-override">`), so the app shows the same head with no request. The
+  app reads the full list once, the first time the visitor moves to another page. If the list
+  cannot be read, pages keep their built-in tags.
+- The blog sitemap (`/blog-sitemap.xml`, built by the Worker) leaves out hidden blog pages too.
+- Console: `/console/seo/pages` (search, kind, Edited / Noindex / Canonical filters, status
+  badges, last saved by whom) and `/console/seo/pages/edit?path=` (character counters, built-in
+  text as placeholders, "Reset to default" per field and for all, keyword chips, Google preview,
+  share preview, noindex switch with the typed confirmation, canonical field, history with
+  two-click restore). "Pages" in the SEO sidebar is switched on.
+
+Not done in phase 2:
+- Pages that have no structured data today (Contact, the legal pages, ...) do not get a new
+  WebPage entity; saved tags change the schema a page already has.
+- The share image is a typed address until phase 4 adds the image library.
+- Tags are looked up by the exact address; an odd-cased address such as `/Plugins/x` keeps its
+  built-in tags.
 
 ## Checks after each phase
 
