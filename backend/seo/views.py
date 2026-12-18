@@ -7,6 +7,9 @@ public list is outside it, because the Worker and every visitor's browser read i
 
 from __future__ import annotations
 
+import uuid
+
+from django.db.models import Q
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
@@ -16,9 +19,9 @@ from rest_framework.views import APIView
 from accounts.permissions import IsSeoEditor
 from accounts.serializers import UserResponseSerializer
 from config.http_cache import PublicCatalogCacheMixin
-from seo import services
-from seo.models import OVERRIDE_FIELDS, SeoOverride
-from seo.pages import GROUPS, KEY_PAGES, Page, all_pages
+from seo import redirects, services
+from seo.models import OVERRIDE_FIELDS, REDIRECT_FIELDS, Redirect, RedirectVersion, SeoOverride
+from seo.pages import GROUPS, KEY_PAGES, Page, all_pages, find_page
 
 PAGE_SIZE_DEFAULT = 25
 PAGE_SIZE_MAX = 100
@@ -90,6 +93,7 @@ class SeoPageListView(APIView):
         page_size = _positive_int(request.query_params.get("page_size"), PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX)
 
         rows = {row.path: row for row in SeoOverride.objects.select_related("updated_by")}
+        redirected = redirects.active_sources()
         pages = all_pages()
         if group in GROUPS:
             pages = [page for page in pages if page.group == group]
@@ -114,6 +118,7 @@ class SeoPageListView(APIView):
                     "edited": row is not None,
                     "noindex": bool(row and row.noindex),
                     "canonical_path": row.canonical_path if row else "",
+                    "redirected": page.path in redirected,
                     "updated_at": row.updated_at.isoformat() if row else None,
                     "updated_by_name": _who(row) if row else "",
                 }
@@ -200,5 +205,150 @@ class PublicPageSeoView(PublicCatalogCacheMixin, APIView):
     public_cache_control = PUBLIC_PAGE_SEO_CACHE_CONTROL
 
     def get(self, request: Request) -> Response:
-        return Response({"pages": services.public_map()})
+        return Response({"pages": services.public_map(), "redirects": redirects.public_map()})
 
+
+class RedirectHitView(APIView):
+    """The Worker reports that a visitor followed a rule, so the console can show "last used".
+
+    Only requests the Worker signed (``X-Edge-Secret``, config/edge.py) are counted; anything else
+    is ignored with the same answer, so the endpoint tells a caller nothing.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+    # Signed by the Worker and written at most every few minutes per rule: no visitor limit.
+    throttle_classes: list = []
+
+    def post(self, request: Request) -> Response:
+        if getattr(request._request, "edge_verified", False):
+            data = request.data if isinstance(request.data, dict) else {}
+            redirects.record_hit(data.get("from_path"))
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+
+def _rule_json(rule: Redirect) -> dict:
+    who = rule.updated_by or rule.created_by
+    return {
+        "id": str(rule.id),
+        "from_path": rule.from_path,
+        "to_path": rule.to_path,
+        "is_active": rule.is_active,
+        "created_at": rule.created_at.isoformat(),
+        "created_by_name": (rule.created_by.full_name or rule.created_by.email).strip() if rule.created_by else "",
+        "updated_at": rule.updated_at.isoformat(),
+        "updated_by_name": (who.full_name or who.email).strip() if who else "",
+        "last_used_at": rule.last_used_at.isoformat() if rule.last_used_at else None,
+        "live_page": find_page(rule.from_path) is not None,
+    }
+
+
+def _version_json(version: RedirectVersion) -> dict:
+    return {
+        "id": str(version.id),
+        "redirect_id": str(version.redirect_id),
+        "action": version.action,
+        "values": {field: version.values.get(field) for field in REDIRECT_FIELDS},
+        "saved_by_name": version.saved_by_name,
+        "created_at": version.created_at.isoformat(),
+    }
+
+
+class SeoRedirectListView(APIView):
+    """Every rule (search, on/off filter, pages of 25) and adding one."""
+
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def get(self, request: Request) -> Response:
+        search = (request.query_params.get("search") or "").strip()[:200]
+        state = request.query_params.get("filter") or ""
+        page_number = _positive_int(request.query_params.get("page"), 1, 100_000)
+        page_size = _positive_int(request.query_params.get("page_size"), PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX)
+        rules = Redirect.objects.select_related("created_by", "updated_by").order_by("from_path")
+        if search:
+            rules = rules.filter(Q(from_path__icontains=search) | Q(to_path__icontains=search))
+        if state == "active":
+            rules = rules.filter(is_active=True)
+        elif state == "inactive":
+            rules = rules.filter(is_active=False)
+        elif state == "unused":
+            rules = rules.filter(last_used_at__isnull=True)
+        start = (page_number - 1) * page_size
+        return Response(
+            {
+                "count": rules.count(),
+                "results": [_rule_json(rule) for rule in rules[start : start + page_size]],
+                "active_count": Redirect.objects.filter(is_active=True).count(),
+            }
+        )
+
+    def post(self, request: Request) -> Response:
+        data = request.data if isinstance(request.data, dict) else {}
+        try:
+            rule, _changed = redirects.save(request.user, data)
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response(_rule_json(rule), status=status.HTTP_201_CREATED)
+
+
+class SeoRedirectDetailView(APIView):
+    """One rule: read, change (including switching it on or off) and delete."""
+
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def _rule(self, pk) -> Redirect | None:
+        return Redirect.objects.select_related("created_by", "updated_by").filter(pk=pk).first()
+
+    def get(self, request: Request, pk) -> Response:
+        rule = self._rule(pk)
+        if rule is None:
+            return Response({"detail": "This rule no longer exists."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(_rule_json(rule))
+
+    def put(self, request: Request, pk) -> Response:
+        data = request.data if isinstance(request.data, dict) else {}
+        try:
+            rule, changed = redirects.save(request.user, data, pk)
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response({**_rule_json(self._rule(rule.pk)), "changed": changed})
+
+    def delete(self, request: Request, pk) -> Response:
+        try:
+            redirects.delete(request.user, pk)
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SeoRedirectHistoryView(APIView):
+    """Every change to the rules, newest first (or one rule's, with ?redirect_id=)."""
+
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def get(self, request: Request) -> Response:
+        rule_id = request.query_params.get("redirect_id") or None
+        if rule_id:
+            try:
+                rule_id = uuid.UUID(rule_id)
+            except ValueError:
+                return Response({"count": 0, "results": []})
+        page_number = _positive_int(request.query_params.get("page"), 1, 100_000)
+        count, versions = redirects.history(rule_id, page_number)
+        return Response({"count": count, "results": [_version_json(version) for version in versions]})
+
+
+class SeoRedirectRestoreView(APIView):
+    """Put a rule back as it was in one history entry; a deleted rule comes back."""
+
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def post(self, request: Request) -> Response:
+        data = request.data if isinstance(request.data, dict) else {}
+        try:
+            rule, changed = redirects.restore(request.user, data.get("version_id"), data.get("confirm_live_page"))
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        rule = Redirect.objects.select_related("created_by", "updated_by").get(pk=rule.pk)
+        return Response({**_rule_json(rule), "changed": changed})

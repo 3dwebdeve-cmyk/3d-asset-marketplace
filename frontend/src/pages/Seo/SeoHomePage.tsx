@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 
 import { AdminPageShell } from '../../components/admin/AdminPageShell'
-import { SEO_PAGES } from '../../config/adminPaths'
+import { SEO_PAGES, SEO_REDIRECTS } from '../../config/adminPaths'
 import { useAuthStore } from '../../store/authStore'
 import '../../styles/seo-console.css'
 
@@ -22,6 +22,7 @@ const SECTIONS: { title: string; points: string[]; to?: string }[] = [
   },
   {
     title: 'Redirects',
+    to: SEO_REDIRECTS,
     points: [
       'Send any old address to a new one with a simple From and To list (301 redirects).',
     ],
@@ -51,7 +52,7 @@ export function SeoHomePage() {
       titleId="seo-home-title"
       eyebrow={firstName ? `Welcome, ${firstName}` : 'SEO console'}
       title="SEO console"
-      subtitle="Your workspace for search and sharing. Pages is open now; the other sections open here one by one. Every change you save is kept in a history you can restore from."
+      subtitle="Your workspace for search and sharing. Pages and Redirects are open now; the other sections open here one by one. Every change you save is kept in a history you can restore from."
     >
       <ul className="seo-home__sections">
         {SECTIONS.map((section) => (

@@ -35,6 +35,8 @@ export function seoPath(subpath = ''): string {
 /** Page tags (phase 2): the list, and one page's editor (?path=/about). */
 export const SEO_PAGES = seoPath('pages')
 export const SEO_PAGE_EDIT = seoPath('pages/edit')
+/** 301 redirect rules (phase 3). */
+export const SEO_REDIRECTS = seoPath('redirects')
 
 export function seoPageEditPath(pagePath: string): string {
   return `${SEO_PAGE_EDIT}?path=${encodeURIComponent(pagePath)}`

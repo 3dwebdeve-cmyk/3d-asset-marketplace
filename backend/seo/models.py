@@ -88,3 +88,65 @@ class SeoOverrideVersion(models.Model):
 
     def __str__(self) -> str:
         return f"{self.path} @ {self.created_at:%Y-%m-%d %H:%M}"
+
+
+# The fields a redirect save sets. A RedirectVersion stores exactly these.
+REDIRECT_FIELDS: tuple[str, ...] = ("from_path", "to_path", "is_active")
+
+
+class Redirect(models.Model):
+    """One 301 rule: a visitor asking for ``from_path`` is sent to ``to_path`` by the Worker."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # Addresses on this site without host, query or trailing slash, such as "/old-page".
+    from_path = models.CharField(max_length=500, unique=True)
+    to_path = models.CharField(max_length=500)
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    # When a visitor last followed it (reported by the Worker, at most every few minutes).
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["from_path"]
+
+    def __str__(self) -> str:
+        return f"{self.from_path} -> {self.to_path}"
+
+    def values(self) -> dict:
+        return {field: getattr(self, field) for field in REDIRECT_FIELDS}
+
+
+class RedirectVersion(models.Model):
+    """One change to a redirect. Kept after the rule is deleted, so a delete can be undone."""
+
+    class Action(models.TextChoices):
+        CREATE = "create", "Added"
+        UPDATE = "update", "Changed"
+        DELETE = "delete", "Deleted"
+        RESTORE = "restore", "Restored"
+        # Another rule's save pointed this one straight at the final address (no chains).
+        FOLLOW = "follow", "Updated to skip a chain"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    redirect_id = models.UUIDField(db_index=True)
+    # The rule after the change; for a delete, the rule as it was before it.
+    values = models.JSONField(default=dict)
+    action = models.CharField(max_length=20, choices=Action.choices)
+    saved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    saved_by_name = models.CharField(max_length=255, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.action} {self.values.get('from_path')} @ {self.created_at:%Y-%m-%d %H:%M}"

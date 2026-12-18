@@ -9,7 +9,7 @@ from config.sitemap import sitemap_view
 from orders.views import LicenseVerifyView
 from accounts.admin_search import AdminSearchView
 from accounts.notifications import AdminNotificationsView
-from seo.views import PublicPageSeoView
+from seo.views import PublicPageSeoView, RedirectHitView
 from monitoring.views import AdminErrorDetailView, AdminErrorListView, AdminStatusView, ClientErrorView
 
 urlpatterns = [
@@ -34,6 +34,8 @@ urlpatterns = [
     path("seo/", include("seo.urls")),
     # Saved page tags for the Worker and the app. Public: outside the SEO IP lock.
     path("page-seo/", PublicPageSeoView.as_view(), name="page-seo"),
+    # The Worker reports a followed redirect (signed with EDGE_SHARED_SECRET; ignored otherwise).
+    path("page-seo/redirect-hit/", RedirectHitView.as_view(), name="page-seo-redirect-hit"),
     path("categories/", include("categories.urls")),
     path("admin/categories/", include("categories.admin_urls")),
     path("products/", include("products.urls")),

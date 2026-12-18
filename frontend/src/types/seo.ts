@@ -10,6 +10,7 @@ export interface SeoPageListItem {
   edited: boolean
   noindex: boolean
   canonical_path: string
+  redirected: boolean
   updated_at: string | null
   updated_by_name: string
 }
@@ -75,4 +76,51 @@ export interface SeoApiError {
   detail?: string
   code?: string
   errors?: Partial<Record<keyof SeoTagValues | 'path' | 'version_id', string>>
+}
+
+/** One 301 rule (SEO console phase 3). */
+export interface SeoRedirect {
+  id: string
+  from_path: string
+  to_path: string
+  is_active: boolean
+  created_at: string
+  created_by_name: string
+  updated_at: string
+  updated_by_name: string
+  last_used_at: string | null
+  /** The old address is a page that works today (it stops showing while the rule is on). */
+  live_page: boolean
+  changed?: boolean
+}
+
+export type SeoRedirectFilter = '' | 'active' | 'inactive' | 'unused'
+
+export interface SeoRedirectList {
+  count: number
+  results: SeoRedirect[]
+  active_count: number
+}
+
+export interface SeoRedirectPayload {
+  from_path: string
+  to_path: string
+  is_active: boolean
+  /** Saving a rule for a page that works today needs this after the warning. */
+  confirm_live_page?: boolean
+}
+
+export interface SeoRedirectVersion {
+  id: string
+  redirect_id: string
+  action: 'create' | 'update' | 'delete' | 'restore' | 'follow'
+  values: { from_path: string; to_path: string; is_active: boolean }
+  saved_by_name: string
+  created_at: string
+}
+
+export interface SeoRedirectErrors {
+  detail?: string
+  code?: string
+  errors?: Partial<Record<'from_path' | 'to_path' | 'is_active' | 'id' | 'version_id', string>>
 }

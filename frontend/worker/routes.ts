@@ -90,6 +90,7 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/console/seo',
   '/console/seo/pages',
   '/console/seo/pages/edit',
+  '/console/seo/redirects',
 ]
 
 function toRegExp(pattern: string): RegExp {

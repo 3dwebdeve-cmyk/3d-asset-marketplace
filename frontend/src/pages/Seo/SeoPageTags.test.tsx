@@ -68,8 +68,8 @@ describe('SEO page list', () => {
       groups: ['Site pages', 'Guides', 'Blog', 'Categories', '3D models', 'Plugins'],
       noindex_count: 1,
       results: [
-        { path: '/about', name: 'About', group: 'Site pages', edited: true, noindex: true, canonical_path: '', updated_at: '2026-12-18T10:00:00Z', updated_by_name: 'Sam Seo' },
-        { path: '/contact', name: 'Contact', group: 'Site pages', edited: false, noindex: false, canonical_path: '', updated_at: null, updated_by_name: '' },
+        { path: '/about', name: 'About', group: 'Site pages', edited: true, noindex: true, canonical_path: '', redirected: false, updated_at: '2026-12-18T10:00:00Z', updated_by_name: 'Sam Seo' },
+        { path: '/contact', name: 'Contact', group: 'Site pages', edited: false, noindex: false, canonical_path: '', redirected: false, updated_at: null, updated_by_name: '' },
       ],
     }
     vi.mocked(seoApi.listSeoPages).mockResolvedValue(list)

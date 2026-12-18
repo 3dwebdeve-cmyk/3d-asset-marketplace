@@ -144,6 +144,11 @@ def _canonical(data: dict, own_path: str, errors: dict[str, str]) -> str:
     if find_page(path) is None:
         errors["canonical_path"] = "The canonical URL must be a public page on this site."
         return ""
+    from seo.models import Redirect
+
+    if Redirect.objects.filter(from_path=path, is_active=True).exists():
+        errors["canonical_path"] = "That address redirects to another page, so it cannot be the canonical URL."
+        return path
     target = SeoOverride.objects.filter(path=path).first()
     if target and target.noindex:
         errors["canonical_path"] = "That page is set to noindex, so it cannot be the canonical URL."
@@ -316,10 +321,13 @@ def history(path: str) -> list[SeoOverrideVersion]:
 
 
 def hidden_paths() -> set[str]:
-    """Pages that must stay out of the sitemap: noindex, or canonical pointing elsewhere."""
+    """Pages that must stay out of the sitemap: noindex, canonical pointing elsewhere, or
+    redirected to another address (seo.redirects)."""
+    from seo.redirects import active_sources
+
     return set(
         SeoOverride.objects.filter(Q(noindex=True) | ~Q(canonical_path="")).values_list("path", flat=True)
-    )
+    ) | active_sources()
 
 
 def public_values(row: SeoOverride) -> dict:
