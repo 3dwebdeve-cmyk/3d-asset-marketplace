@@ -194,3 +194,99 @@ export interface SeoImageErrors {
   code?: string
   errors?: Record<string, string>
 }
+
+/** SEO console: the blog (phase 5). */
+
+export type SeoBlogState = 'draft' | 'scheduled' | 'live'
+
+export interface SeoBlogPostValues {
+  title: string
+  slug: string
+  excerpt: string
+  body: string
+  cover_url: string
+  cover_alt: string
+  cover_caption: string
+  cover_caption_path: string
+  next_links: { label: string; path: string }[]
+  author_id: string | null
+  category_ids: string[]
+  primary_category_id: string | null
+  tag_names: string[]
+  seo_title: string
+  meta_description: string
+  status: 'draft' | 'published'
+  publish_at: string | null
+}
+
+export interface SeoBlogPostRow {
+  id: string
+  title: string
+  slug: string
+  path: string
+  state: SeoBlogState
+  publish_at: string | null
+  updated_at: string
+  updated_by_name: string
+  author_name: string
+  primary_category: string
+}
+
+export interface SeoBlogPost extends SeoBlogPostRow {
+  values: SeoBlogPostValues
+  created_at: string
+  site_origin: string
+  changed?: boolean
+  redirected_from?: string
+}
+
+export type SeoBlogPostPayload = Partial<SeoBlogPostValues> & { redirect_old?: boolean }
+
+export interface SeoBlogPostVersion {
+  id: string
+  post_id: string
+  title: string
+  values: SeoBlogPostValues
+  action: 'save' | 'restore' | 'delete'
+  saved_by_name: string
+  created_at: string
+}
+
+export interface SeoBlogCategory {
+  id: string
+  slug: string
+  path: string
+  name: string
+  description: string
+  seo_title: string
+  meta_description: string
+  post_count: number
+  live_count: number
+  changed?: boolean
+  redirected_from?: string
+}
+
+export interface SeoBlogTag {
+  id: string
+  name: string
+  slug: string
+  path: string
+  post_count: number
+  live_count: number
+  redirected_from?: string
+}
+
+export interface SeoBlogAuthor {
+  id: string
+  name: string
+  photo_url: string
+  bio: string
+  is_team: boolean
+  post_count: number
+}
+
+export interface SeoBlogErrors {
+  detail?: string
+  code?: string
+  errors?: Partial<Record<keyof SeoBlogPostValues | 'id' | 'name' | 'description' | 'photo_url' | 'bio' | 'redirect_to' | 'target_id' | 'is_team', string>>
+}

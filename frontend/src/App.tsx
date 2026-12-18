@@ -17,6 +17,7 @@ import {
   ADMIN_LOGIN,
   isAdminLoginPath,
   isAdminSpaPath,
+  isSeoBlogPreviewPath,
   isSeoLoginPath,
   legacyAdminToConsolePath,
   SEO_BASE,
@@ -74,6 +75,21 @@ const SeoGalleryPage = lazy(() =>
 const SeoRedirectsPage = lazy(() =>
   import('./pages/Seo/SeoRedirectsPage').then((module) => ({
     default: module.SeoRedirectsPage,
+  })),
+)
+const SeoBlogPage = lazy(() =>
+  import('./pages/Seo/SeoBlogPage').then((module) => ({
+    default: module.SeoBlogPage,
+  })),
+)
+const SeoBlogPostEditPage = lazy(() =>
+  import('./pages/Seo/SeoBlogPostEditPage').then((module) => ({
+    default: module.SeoBlogPostEditPage,
+  })),
+)
+const SeoBlogPreviewPage = lazy(() =>
+  import('./pages/Seo/SeoBlogPreviewPage').then((module) => ({
+    default: module.SeoBlogPreviewPage,
   })),
 )
 const SeoHomePage = lazy(() =>
@@ -431,7 +447,8 @@ function AppRoutes() {
   const isAdminConsole =
     isAdminSpaPath(location.pathname) &&
     !isAdminLoginPath(location.pathname) &&
-    !isSeoLoginPath(location.pathname)
+    !isSeoLoginPath(location.pathname) &&
+    !isSeoBlogPreviewPath(location.pathname)
   // Every customer/marketplace page keeps the site Navbar (including dashboard).
   // 404 is a standalone full-viewport screen with no site chrome.
   const hideNavbar = isAdminConsole || isNotFound
@@ -470,6 +487,7 @@ function AppRoutes() {
             <Route path="/guides/:slug" element={<GuidePage />} />
             <Route path="/blog" element={<BlogIndexPage />} />
             <Route path="/blog/category/:categorySlug" element={<BlogIndexPage />} />
+            <Route path="/blog/tag/:tagSlug" element={<BlogIndexPage />} />
             <Route path="/blog/:slug" element={<BlogPostPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/custom-projects" element={<CustomProjectsLandingPage />} />
@@ -529,6 +547,12 @@ function AppRoutes() {
               <Route path={`${SEO_BASE}/redirects`} element={<SeoRedirectsPage />} />
               <Route path={`${SEO_BASE}/images`} element={<SeoImagesPage />} />
               <Route path={`${SEO_BASE}/images/gallery`} element={<SeoGalleryPage />} />
+              <Route path={`${SEO_BASE}/blog`} element={<SeoBlogPage />} />
+              <Route path={`${SEO_BASE}/blog/edit`} element={<SeoBlogPostEditPage />} />
+            </Route>
+            {/* The preview keeps the site's own header and footer: it shows the post as readers will. */}
+            <Route element={<SeoRoute bare />}>
+              <Route path={`${SEO_BASE}/blog/preview`} element={<SeoBlogPreviewPage />} />
             </Route>
             <Route element={<AdminRoute />}>
               <Route path={ADMIN_BASE} element={<AdminDashboardPage />} />

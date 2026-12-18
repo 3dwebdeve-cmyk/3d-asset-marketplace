@@ -7,7 +7,9 @@ Phase 2 (page tags, indexing, canonical, JSON-LD) built 2026-12-18 on `feature/s
 Phase 3 (redirect manager) built 2026-12-18 on `feature/seo-redirects` (branched from
 `feature/seo-page-tags`), pushed as `ffcb6bf1` plus the secret-scan fix `07989f25` (PR 916).
 Phase 4 (images) built 2026-12-18 on `feature/seo-images` (branched from
-`feature/seo-redirects`), not committed yet. Phase 5 not started.
+`feature/seo-redirects`), pushed as `f5985a84`.
+Phase 5 (blog in the database) built 2026-12-18 on `feature/seo-blog` (branched from
+`feature/seo-images`), not committed yet.
 Feature list for the SEO team (shareable doc): https://claude.ai/artifact/LysucHTqp5aXK1MUm8yxvJ
 
 ## Goal
@@ -383,6 +385,82 @@ Not done in phase 4:
 - Structured data lists picture addresses only (no per-picture captions).
 - Category, blog and site pictures keep their built-in alt text (the blog moves in phase 5).
 - A deleted library picture cannot be brought back; its text history stays.
+
+## Phase 5 as built (2026-12-18)
+
+Backend:
+- Tables `BlogAuthor` (name, photo, short bio, "the whole team"), `BlogCategory` (web address,
+  name, description, SEO title, meta description, order), `BlogTag` (name unique whatever the
+  capital letters, web address), `BlogPost` (title, web address, short summary, text, cover
+  picture with alt text and an optional caption linking to a page, up to 4 buttons at the end,
+  author, up to 5 categories with one main category, up to 15 tags, SEO title, meta description,
+  draft or published, go-live time, who and when) and `BlogPostVersion` (every save, restore and
+  delete). Migration `seo/0004_blog`.
+- Migration `seo/0005_blog_posts` moves the 4 posts, the 4 categories and the "AssetHive3D Team"
+  author from `frontend/src/lib/blog.ts` into the tables (from `0005_blog_posts.json`), at the same
+  addresses and dates (midnight India time). Running it again adds nothing.
+- `seo/blog.py`:
+  - A post is a draft, scheduled (published with a go-live time ahead) or live. Publishing needs
+    the short summary, text, cover picture and its alt text, an author and a category; a draft
+    needs only a title and web address.
+  - The text format is checked on save: links go to a page of the site or a full `https://`
+    address, pictures need alt text and an `https://` address. No HTML.
+  - Publishing now, or a save of a live post: after the commit, the Worker's edge copy is cleared,
+    the sitemap cache is cleared and IndexNow is told. Scheduling queues a `BackgroundJob`
+    (`seo.blog_post_live`, `seo/tasks.py`) at the go-live time that does the same.
+  - A live post's new web address adds a 301 from the old one (phase 3 rules; "Send the old
+    address to the new one" is ticked by default) and moves its saved page tags. Taking back an
+    address frees it. Drafts and scheduled posts move without a redirect.
+  - Delete keeps the post in the history; it can come back as a draft. Deleting a live post can
+    add a 301 to another page (`/blog` by default).
+  - Category address changes and deletes, and tag renames, merges and deletes, offer the same
+    redirects. A category that is any post's main category, and an author with posts, cannot be
+    deleted.
+  - Activity log: `seo_blog_post_created`, `seo_blog_post_saved`, `seo_blog_post_restored`,
+    `seo_blog_post_deleted`, `seo_blog_category_created`, `seo_blog_category_saved`,
+    `seo_blog_category_deleted`, `seo_blog_tag_renamed`, `seo_blog_tag_merged`,
+    `seo_blog_tag_deleted`, `seo_blog_author_created`, `seo_blog_author_saved`,
+    `seo_blog_author_deleted`.
+- Console API (behind the office-IP lock): `GET|POST /api/v1/seo/blog/posts/` (`?state=`, `?q=`),
+  `GET|PUT|DELETE /api/v1/seo/blog/posts/<id>/` (`?redirect_to=`), `.../history/`, `.../preview/`,
+  `GET /api/v1/seo/blog/posts/deleted/`, `POST /api/v1/seo/blog/posts/restore/`, and the same for
+  `categories/`, `tags/` (plus `tags/<id>/merge/`) and `authors/`.
+- Public API (cached at the edge like the catalog): `GET /api/v1/blog/` (every live post's
+  summary, the categories and the tags in use) and `GET /api/v1/blog/posts/<slug>/` (one live
+  post with up to 3 related posts; 404 for drafts and scheduled posts).
+- The page list in Pages reads the blog from the tables: every category, the tags of live posts
+  and every live post.
+
+Site and Worker:
+- The blog pages read the public API. The Worker draws each blog page's first HTML from it (with
+  the page's data, so the app does not ask again); if the API cannot answer, the app draws the
+  page itself. The blog is no longer built at build time (`textPages`).
+- New tag pages at `/blog/tag/<slug>`. A category or tag with fewer than 3 live posts is noindex
+  and stays out of the sitemap.
+- `/blog-sitemap.xml` and `/blog/feed.xml` are built from the API (cached 5 minutes); if the API
+  cannot answer they answer 503 instead of an empty list.
+- BlogPosting JSON-LD: the author is a Person (or the Organization for the team author), with the
+  main category and the tags as keywords. Dates are shown in India time.
+- Console: `/console/seo/blog` with four tabs: Posts (Drafts / Scheduled / Live with counts,
+  search, deleted posts with "Bring back as a draft"), Categories, Tags (rename, merge, delete)
+  and Authors. `/console/seo/blog/edit?id=` writes a post: text with a toolbar (headings, bold,
+  link, lists, picture from the library) and a live preview, cover from the library, buttons at
+  the end, author, categories with the main one, tags with "Most used", SEO title and meta
+  description with the Google preview, Save draft / Publish now / Schedule (India time) / Update
+  / Unpublish, history with restore, delete with a redirect. `/console/seo/blog/preview?id=` shows
+  the last saved version as readers will see it, behind the SEO sign-in, noindex. "Blog" in the
+  SEO sidebar and on the console home is switched on.
+
+Not done in phase 5:
+- The text editor is a plain-text box with a toolbar and a live preview, not a word-processor
+  style editor: it keeps posts free of pasted HTML.
+- A post's share picture, keywords, noindex and canonical are set in Pages once it is live (the
+  cover is the share picture until then).
+- The blog front page lists every live post on one page; past about 12 posts it needs page
+  numbers.
+- A library picture used as a blog cover or in a post's text can still be deleted (only share
+  pictures are protected).
+- The preview shows the last saved version, not unsaved changes.
 
 ## Checks after each phase
 

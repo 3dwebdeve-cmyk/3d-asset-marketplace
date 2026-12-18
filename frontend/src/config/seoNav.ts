@@ -1,5 +1,5 @@
 import type { AdminIconName } from '../components/admin/AdminIcon'
-import { SEO_BASE, SEO_IMAGES, SEO_PAGES, SEO_REDIRECTS, seoPath } from './adminPaths'
+import { SEO_BASE, SEO_BLOG, SEO_IMAGES, SEO_PAGES, SEO_REDIRECTS } from './adminPaths'
 
 export interface SeoNavItem {
   label: string
@@ -20,5 +20,5 @@ export const seoNavItems: SeoNavItem[] = [
   { label: 'Pages', to: SEO_PAGES, icon: 'document', enabled: true },
   { label: 'Redirects', to: SEO_REDIRECTS, icon: 'link', enabled: true },
   { label: 'Images', to: SEO_IMAGES, icon: 'image', enabled: true },
-  { label: 'Blog', to: seoPath('blog'), icon: 'list', enabled: false, comingSoon: true },
+  { label: 'Blog', to: SEO_BLOG, icon: 'list', enabled: true },
 ]

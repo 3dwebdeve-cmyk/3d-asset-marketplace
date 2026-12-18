@@ -1,88 +1,146 @@
 import { describe, expect, it } from 'vitest'
 
-import { BLOG_CATEGORIES, BLOG_POSTS, isBlogCategoryIndexable } from '../src/lib/blog'
-import { blogFeedXml, blogSitemapXml, resolveBlogSeo } from './blogPages'
+import { isBlogListIndexable, type BlogIndex, type BlogPostDetail } from '../src/lib/blog'
+import { blogSections, parseBlogBody } from '../src/lib/blogBody'
+import { SEED_POSTS, blogIndexFixture, taggedPosts } from '../src/test/blogFixture'
+import { blogFeedXml, blogSitemapXml, resolveBlogSeo, type BlogFetch } from './blogPages'
 import { renderSeoHead } from './seo'
 
 const origin = 'https://assethive3d.com'
 
+/** The blog API as the Worker reads it: these posts live, anything else missing. */
+function api(posts: readonly BlogPostDetail[] = SEED_POSTS, index: BlogIndex = blogIndexFixture(posts)): BlogFetch & { calls: string[] } {
+  const calls: string[] = []
+  const fetchJson = (async (apiPath: string) => {
+    calls.push(apiPath)
+    if (apiPath === '/api/v1/blog/') return { kind: 'ok', body: index }
+    const slug = /^\/api\/v1\/blog\/posts\/([^/]+)\/$/.exec(apiPath)?.[1]
+    const post = posts.find((item) => item.slug === slug)
+    return post ? { kind: 'ok', body: post } : { kind: 'missing' }
+  }) as BlogFetch & { calls: string[] }
+  fetchJson.calls = calls
+  return fetchJson
+}
+
+const down: BlogFetch = async () => ({ kind: 'unavailable' })
+
 describe('blog pages from the Worker', () => {
-  it('give a post its head, article dates, cover and BlogPosting', () => {
-    const post = BLOG_POSTS[0]
-    const page = resolveBlogSeo(`/blog/${post.slug}`, origin)!
+  it('give a post its head, article dates, cover, BlogPosting and the post for the app', async () => {
+    const post = SEED_POSTS[0]
+    const page = (await resolveBlogSeo(`/blog/${post.slug}`, origin, api()))!
     expect(page.status).toBe(200)
     expect(page.ogType).toBe('article')
-    expect(page.heading).toBe(post.h1)
+    expect(page.heading).toBe(post.title)
+    expect(page.title).toBe(`${post.seo_title} | AssetHive3D`)
     expect(page.canonicalPath).toBe(`/blog/${post.slug}`)
     expect(page.breadcrumbs?.map((crumb) => crumb.path)).toEqual(['/', '/blog', `/blog/${post.slug}`])
     expect(page.image).toContain('/cdn-cgi/image/width=1200,')
-    expect(page.article).toEqual({ published: post.published, modified: post.updated, section: 'AssetHive3D News' })
+    expect(page.article).toMatchObject({ published: post.published_at, modified: post.updated_at, section: 'AssetHive3D News' })
     expect(JSON.stringify(page.structuredData)).toContain('"BlogPosting"')
-    // The fallback body has the words without the markup.
-    expect(page.content).toContain(`<h2>${post.sections[0].heading}</h2>`)
-    expect(page.content).not.toMatch(/\*\*|\]\(/)
+    expect(page.initialData).toEqual({ blogPost: post })
+    // The page is drawn with the text's headings, without the markup.
+    const first = blogSections(parseBlogBody(post.body)).sections[0]
+    expect(page.appPage?.html).toContain(`id="${first.id}"`)
+    expect(page.appPage?.html).not.toMatch(/\*\*|\]\(/)
+    expect(page.appPage?.styles).toBe('blog-post')
 
     const html = renderSeoHead('<html><head><meta property="article:section" content="old" /></head><body></body></html>', page, { origin, path: `/blog/${post.slug}` })
     expect(html).toContain('<meta property="og:type" content="article" />')
-    expect(html).toContain(`<meta property="article:published_time" content="${post.published}" />`)
+    expect(html).toContain(`<meta property="article:published_time" content="${post.published_at}" />`)
     expect(html).toContain('<meta property="article:section" content="AssetHive3D News" />')
     expect(html).not.toContain('content="old"')
   })
 
-  it('list every post on the front page', () => {
-    const page = resolveBlogSeo('/blog', origin)!
+  it('list every post on the front page', async () => {
+    const page = (await resolveBlogSeo('/blog', origin, api()))!
     expect(page.status).toBe(200)
     expect(page.canonicalPath).toBe('/blog')
-    for (const post of BLOG_POSTS) expect(page.content).toContain(`href="/blog/${post.slug}"`)
+    for (const post of SEED_POSTS) expect(page.appPage?.html).toContain(`href="/blog/${post.slug}"`)
     expect(JSON.stringify(page.structuredData)).toContain('"Blog"')
+    expect(page.initialData).toHaveProperty('blog')
   })
 
-  it('give a category its posts, and keep one with too few posts out of search', () => {
-    for (const category of BLOG_CATEGORIES) {
-      const page = resolveBlogSeo(`/blog/category/${category.slug}`, origin)!
+  it('give a category its posts, and keep one with too few posts out of search', async () => {
+    const index = blogIndexFixture()
+    for (const category of index.categories) {
+      const page = (await resolveBlogSeo(`/blog/category/${category.slug}`, origin, api()))!
       expect(page.status).toBe(200)
       expect(page.heading).toBe(category.name)
-      expect(page.robots).toBe(isBlogCategoryIndexable(category.slug) ? undefined : 'noindex, follow')
-      for (const post of BLOG_POSTS.filter((item) => item.category === category.slug)) {
-        expect(page.content).toContain(`href="/blog/${post.slug}"`)
+      expect(page.robots).toBe(isBlogListIndexable(category.post_count, index) ? undefined : 'noindex, follow')
+      for (const post of SEED_POSTS.filter((item) => item.primary_category?.slug === category.slug)) {
+        expect(page.appPage?.html).toContain(`href="/blog/${post.slug}"`)
       }
     }
   })
 
-  it('answer 404 for an unknown or differently spelled address, and ignore other paths', () => {
-    expect(resolveBlogSeo('/blog/nothing-here', origin)?.status).toBe(404)
-    expect(resolveBlogSeo(`/blog/${BLOG_POSTS[0].slug.toUpperCase()}`, origin)?.status).toBe(404)
-    expect(resolveBlogSeo('/blog/category/nothing', origin)?.status).toBe(404)
-    expect(resolveBlogSeo('/blog/category/Tutorials', origin)?.status).toBe(404)
-    expect(resolveBlogSeo('/blog/a/b', origin)).toBeUndefined()
-    expect(resolveBlogSeo('/guides', origin)).toBeUndefined()
+  it('give a tag its posts', async () => {
+    const posts = taggedPosts({ slug: 'blender', name: 'Blender' }, 3)
+    const page = (await resolveBlogSeo('/blog/tag/blender', origin, api(posts)))!
+    expect(page.status).toBe(200)
+    expect(page.heading).toBe('Posts tagged Blender')
+    expect(page.robots).toBeUndefined()
+    expect(page.appPage?.html.match(/href="\/blog\/(?!tag|category)[a-z0-9-]+"/g)?.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('answer 404 for an unknown or differently spelled address, and ignore other paths', async () => {
+    expect((await resolveBlogSeo('/blog/nothing-here', origin, api()))?.status).toBe(404)
+    expect((await resolveBlogSeo(`/blog/${SEED_POSTS[0].slug.toUpperCase()}`, origin, api()))?.status).toBe(404)
+    expect((await resolveBlogSeo('/blog/category/nothing', origin, api()))?.status).toBe(404)
+    expect((await resolveBlogSeo('/blog/category/Tutorials', origin, api()))?.status).toBe(404)
+    expect((await resolveBlogSeo('/blog/tag/nothing', origin, api()))?.status).toBe(404)
+    expect((await resolveBlogSeo('/blog/a/b', origin, api()))?.status).toBe(404)
+    expect(await resolveBlogSeo('/guides', origin, api())).toBeUndefined()
+  })
+
+  it('leave the page to the app when the blog API cannot answer', async () => {
+    expect(await resolveBlogSeo('/blog', origin, down)).toBeUndefined()
+    expect(await resolveBlogSeo(`/blog/${SEED_POSTS[0].slug}`, origin, down)).toBeUndefined()
+  })
+
+  it('never ask the API about an address that is not a post slug', async () => {
+    const fetchJson = api()
+    await resolveBlogSeo('/blog/Bad%20Slug', origin, fetchJson)
+    expect(fetchJson.calls).toEqual([])
   })
 })
 
 describe('blog sitemap and feed', () => {
-  it('list the front page, the categories with enough posts and every post, with dates', () => {
-    const xml = blogSitemapXml(origin)
+  it('list the front page, the lists with enough posts and every post, with dates', () => {
+    const posts = taggedPosts({ slug: 'blender', name: 'Blender' }, 3)
+    const index = blogIndexFixture(posts)
+    const xml = blogSitemapXml(index, origin)
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true)
     expect(xml).toContain('<loc>https://assethive3d.com/blog</loc>')
-    for (const post of BLOG_POSTS) {
-      expect(xml).toContain(`<url><loc>https://assethive3d.com/blog/${post.slug}</loc><lastmod>${post.updated}</lastmod></url>`)
+    for (const post of index.posts) {
+      expect(xml).toContain(`<url><loc>https://assethive3d.com/blog/${post.slug}</loc><lastmod>${post.updated_at}</lastmod></url>`)
     }
-    for (const category of BLOG_CATEGORIES) {
-      expect(xml.includes(`/blog/category/${category.slug}<`)).toBe(isBlogCategoryIndexable(category.slug))
+    for (const category of index.categories) {
+      expect(xml.includes(`/blog/category/${category.slug}<`)).toBe(isBlogListIndexable(category.post_count, index))
     }
-    const indexable = BLOG_CATEGORIES.filter((category) => isBlogCategoryIndexable(category.slug)).length
-    expect(xml.match(/<url>/g)).toHaveLength(1 + indexable + BLOG_POSTS.length)
+    expect(xml).toContain('/blog/tag/blender<')
+    const lists = index.categories.filter((category) => isBlogListIndexable(category.post_count, index)).length + 1
+    expect(xml.match(/<url>/g)).toHaveLength(1 + lists + index.posts.length)
   })
 
-  it('give feed readers every post with a link, a date and a summary', () => {
-    const xml = blogFeedXml(origin)
+  it('leave out the pages the SEO console hid', () => {
+    const index = blogIndexFixture()
+    const hidden = `/blog/${SEED_POSTS[0].slug}`
+    const xml = blogSitemapXml(index, origin, new Set([hidden]))
+    expect(xml).not.toContain(`${hidden}<`)
+    expect(xml).toContain(`/blog/${SEED_POSTS[1].slug}<`)
+  })
+
+  it('give feed readers every post with a link, a date, an author and a summary', () => {
+    const index = blogIndexFixture()
+    const xml = blogFeedXml(index, origin)
     expect(xml).toContain('<rss version="2.0"')
     expect(xml).toContain('<atom:link href="https://assethive3d.com/blog/feed.xml" rel="self" type="application/rss+xml" />')
-    expect(xml.match(/<item>/g)).toHaveLength(BLOG_POSTS.length)
-    for (const post of BLOG_POSTS) {
+    expect(xml.match(/<item>/g)).toHaveLength(index.posts.length)
+    for (const post of index.posts) {
       expect(xml).toContain(`<guid isPermaLink="true">https://assethive3d.com/blog/${post.slug}</guid>`)
     }
-    expect(xml).toContain('<pubDate>Thu, 17 Dec 2026 00:00:00 GMT</pubDate>')
+    expect(xml).toContain('<pubDate>Wed, 16 Dec 2026 18:30:00 GMT</pubDate>')
+    expect(xml).toContain('<dc:creator>AssetHive3D Team</dc:creator>')
     // Apostrophes and other characters are escaped, so the XML stays valid.
     expect(xml).not.toMatch(/&(?!amp;|lt;|gt;|quot;|#39;)/)
   })

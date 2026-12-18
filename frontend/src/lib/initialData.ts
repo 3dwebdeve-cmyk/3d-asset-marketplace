@@ -1,4 +1,5 @@
 import type { CategoryPublic, PaginatedPublicCategories } from '../types/category'
+import type { BlogIndex, BlogPostDetail } from './blog'
 import type { PaginatedPublicPlugins } from '../types/plugin'
 import type { PaginatedPublicProducts, PublicProductDetail } from '../types/product'
 
@@ -24,6 +25,10 @@ export interface InitialPageData {
   /** A 3D models page's whole catalog (one category's, or every model's when categoryId is
    * empty), newest first. The Worker drew the page from it (worker/modelsBrowse.ts). */
   catalog?: { categoryId: string; products: PaginatedPublicProducts }
+  /** The blog's pages: the index (every list page) and, on a post, the post. The Worker drew the
+   * page from these (worker/blogPages.ts). */
+  blog?: BlogIndex
+  blogPost?: BlogPostDetail
 }
 
 let data: InitialPageData | null | undefined
@@ -80,4 +85,15 @@ export function initialCatalog(categoryId: string): PaginatedPublicProducts | un
 export function resetInitialData(): void {
   data = undefined
   readAt = 0
+}
+
+/** The served blog index (every live post's summary, the categories and the tags). */
+export function initialBlogIndex(): BlogIndex | undefined {
+  return read()?.blog
+}
+
+/** The served blog post, only for the post it was served with. */
+export function initialBlogPost(slug: string): BlogPostDetail | undefined {
+  const post = read()?.blogPost
+  return post && post.slug === slug ? post : undefined
 }

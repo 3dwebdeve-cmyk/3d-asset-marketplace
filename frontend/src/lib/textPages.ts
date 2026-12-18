@@ -4,13 +4,12 @@
  * whole page is there without JavaScript and is written once.
  */
 // With its extension: the build's config loads this file too (scripts/textPagesPlugin.ts).
-import { BLOG_CATEGORIES, BLOG_PATH, BLOG_POSTS, blogCategoryPath, blogPostPath } from './blog.ts'
 import { GUIDES, GUIDES_PATH, guidePath } from './guides.ts'
 
 /** Which page's stylesheets the Worker links with the page (scripts/pageStyles.ts). */
 export type TextPageStyles =
   | 'about' | 'terms' | 'privacy' | 'cookies' | 'refunds' | 'license' | 'faq' | 'contact' | 'custom-projects'
-  | 'guides' | 'guide' | 'blog' | 'blog-post' | 'plugins' | 'sales'
+  | 'guides' | 'guide' | 'plugins' | 'sales'
 
 export interface TextPage {
   /** dist/server-pages/<file>.json */
@@ -40,9 +39,7 @@ export const TEXT_PAGES: ReadonlyMap<string, TextPage> = new Map<string, TextPag
   ...TEXT.map(([path, styles]): [string, TextPage] => [path, { file: styles, styles }]),
   [GUIDES_PATH, { file: 'guides', styles: 'guides' }],
   ...GUIDES.map((guide: { slug: string }): [string, TextPage] => [guidePath(guide.slug), { file: `guide-${guide.slug}`, styles: 'guide' }]),
-  [BLOG_PATH, { file: 'blog', styles: 'blog' }],
-  ...BLOG_CATEGORIES.map((category): [string, TextPage] => [blogCategoryPath(category.slug), { file: `blog-category-${category.slug}`, styles: 'blog' }]),
-  ...BLOG_POSTS.map((post): [string, TextPage] => [blogPostPath(post.slug), { file: `blog-post-${post.slug}`, styles: 'blog-post' }]),
+
   ['/plugins', { file: 'plugins-empty', styles: 'plugins', whenEmpty: true }],
   ['/sales', { file: 'sales-empty', styles: 'sales', whenEmpty: true }],
 ])

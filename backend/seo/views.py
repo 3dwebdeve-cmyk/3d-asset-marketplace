@@ -20,11 +20,13 @@ from rest_framework.views import APIView
 from accounts.permissions import IsSeoEditor
 from accounts.serializers import UserResponseSerializer
 from config.http_cache import PublicCatalogCacheMixin
-from seo import images, redirects, services
+from seo import blog, images, redirects, services
 from seo.models import (
     IMAGE_TEXT_FIELDS,
     OVERRIDE_FIELDS,
     REDIRECT_FIELDS,
+    BlogPost,
+    BlogPostVersion,
     ImageTextVersion,
     Redirect,
     RedirectVersion,
@@ -551,3 +553,312 @@ class SeoImageRestoreView(APIView):
         except services.SeoValidationError as exc:
             return _error(exc)
         return Response({"restored": str(version.id)})
+
+
+# --- Blog (phase 5) ------------------------------------------------------------------------------
+
+BLOG_STATES = ("draft", "scheduled", "live")
+
+
+def _post_row(post: BlogPost) -> dict:
+    return {
+        "id": str(post.id),
+        "title": post.title,
+        "slug": post.slug,
+        "path": blog.post_path(post.slug),
+        "state": blog.state(post),
+        "publish_at": blog._iso(post.publish_at),
+        "updated_at": post.updated_at.isoformat(),
+        "updated_by_name": _who(post),
+        "author_name": post.author.name if post.author else "",
+        "primary_category": post.primary_category.name if post.primary_category else "",
+    }
+
+
+def _post_json(post: BlogPost) -> dict:
+    return {
+        **_post_row(post),
+        "values": blog.snapshot(post),
+        "created_at": post.created_at.isoformat(),
+        "site_origin": services.site_origin(),
+    }
+
+
+def _save_answer(result: blog.SaveResult, status_code: int = status.HTTP_200_OK) -> Response:
+    post = BlogPost.objects.select_related("author", "primary_category", "updated_by").get(pk=result.post.pk)
+    return Response(
+        {**_post_json(post), "changed": result.changed, "redirected_from": result.redirected_from},
+        status=status_code,
+    )
+
+
+class SeoBlogPostListView(APIView):
+    """GET: every post (``?state=draft|scheduled|live``, ``?q=`` in the title). POST: a new post."""
+
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def get(self, request: Request) -> Response:
+        posts = BlogPost.objects.select_related("author", "primary_category", "updated_by").order_by("-updated_at")
+        query = (request.query_params.get("q") or "").strip()[:100]
+        if query:
+            posts = posts.filter(Q(title__icontains=query) | Q(slug__icontains=query))
+        rows = [_post_row(post) for post in posts[:500]]
+        counts = {name: 0 for name in BLOG_STATES}
+        for row in rows:
+            counts[row["state"]] += 1
+        wanted = request.query_params.get("state")
+        if wanted in BLOG_STATES:
+            rows = [row for row in rows if row["state"] == wanted]
+        return Response({"results": rows, "counts": counts})
+
+    def post(self, request: Request) -> Response:
+        try:
+            result = blog.save_post(request.user, dict(request.data))
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return _save_answer(result, status.HTTP_201_CREATED)
+
+
+class SeoBlogPostDetailView(APIView):
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def get(self, request: Request, pk) -> Response:
+        post = BlogPost.objects.select_related("author", "primary_category", "updated_by").filter(pk=pk).first()
+        if post is None:
+            return Response({"detail": "This post no longer exists.", "code": "not_found"}, status=status.HTTP_404_NOT_FOUND)
+        return Response(_post_json(post))
+
+    def put(self, request: Request, pk) -> Response:
+        try:
+            result = blog.save_post(request.user, dict(request.data), pk)
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return _save_answer(result)
+
+    def delete(self, request: Request, pk) -> Response:
+        try:
+            path = blog.delete_post(request.user, pk, request.query_params.get("redirect_to"))
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response({"deleted": path})
+
+
+def _post_version_json(version: BlogPostVersion) -> dict:
+    return {
+        "id": str(version.id),
+        "post_id": str(version.post_id),
+        "title": version.title,
+        "values": version.values,
+        "action": version.action,
+        "saved_by_name": version.saved_by_name,
+        "created_at": version.created_at.isoformat(),
+    }
+
+
+class SeoBlogPostHistoryView(APIView):
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def get(self, request: Request, pk) -> Response:
+        return Response({"results": [_post_version_json(version) for version in blog.post_history(pk)]})
+
+
+class SeoBlogDeletedPostsView(APIView):
+    """The last version of each deleted post, so one can be brought back."""
+
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def get(self, request: Request) -> Response:
+        return Response({"results": [_post_version_json(version) for version in blog.deleted_posts()]})
+
+
+class SeoBlogPostRestoreView(APIView):
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def post(self, request: Request) -> Response:
+        try:
+            result = blog.restore_post(request.user, request.data.get("version_id"))
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return _save_answer(result)
+
+
+class SeoBlogPostPreviewView(APIView):
+    """A post exactly as readers will see it, live or not: the console's private preview."""
+
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def get(self, request: Request, pk) -> Response:
+        data = blog.preview(pk)
+        if data is None:
+            return Response({"detail": "This post no longer exists.", "code": "not_found"}, status=status.HTTP_404_NOT_FOUND)
+        return Response({**data, "index": blog.public_index()})
+
+
+def _category_json(category) -> dict:
+    return {
+        "id": str(category.id),
+        "slug": category.slug,
+        "path": blog.category_path(category.slug),
+        "name": category.name,
+        "description": category.description,
+        "seo_title": category.seo_title,
+        "meta_description": category.meta_description,
+        "post_count": getattr(category, "post_count", 0),
+        "live_count": getattr(category, "live_count", 0),
+    }
+
+
+def _category_answer(category_id, extra: dict | None = None, status_code: int = status.HTTP_200_OK) -> Response:
+    category = blog.categories_with_counts().get(pk=category_id)
+    return Response({**_category_json(category), **(extra or {})}, status=status_code)
+
+
+class SeoBlogCategoryListView(APIView):
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def get(self, request: Request) -> Response:
+        return Response({"results": [_category_json(item) for item in blog.categories_with_counts()]})
+
+    def post(self, request: Request) -> Response:
+        try:
+            category, _changed, _moved = blog.save_category(request.user, dict(request.data))
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return _category_answer(category.pk, status_code=status.HTTP_201_CREATED)
+
+
+class SeoBlogCategoryDetailView(APIView):
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def put(self, request: Request, pk) -> Response:
+        try:
+            category, changed, moved = blog.save_category(request.user, dict(request.data), pk)
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return _category_answer(category.pk, {"changed": changed, "redirected_from": moved})
+
+    def delete(self, request: Request, pk) -> Response:
+        try:
+            blog.delete_category(request.user, pk, request.query_params.get("redirect_to"))
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def _tag_json(tag) -> dict:
+    return {
+        "id": str(tag.id),
+        "name": tag.name,
+        "slug": tag.slug,
+        "path": blog.tag_path(tag.slug),
+        "post_count": getattr(tag, "post_count", 0),
+        "live_count": getattr(tag, "live_count", 0),
+    }
+
+
+class SeoBlogTagListView(APIView):
+    """Every tag with how many posts use it; the most used first."""
+
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def get(self, request: Request) -> Response:
+        tags = blog.tags_with_counts().order_by("-post_count", "name")
+        return Response({"results": [_tag_json(tag) for tag in tags]})
+
+
+class SeoBlogTagDetailView(APIView):
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def put(self, request: Request, pk) -> Response:
+        try:
+            tag, moved = blog.rename_tag(request.user, pk, dict(request.data))
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response({**_tag_json(blog.tags_with_counts().get(pk=tag.pk)), "redirected_from": moved})
+
+    def delete(self, request: Request, pk) -> Response:
+        try:
+            blog.delete_tag(request.user, pk, request.query_params.get("redirect_to"))
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SeoBlogTagMergeView(APIView):
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def post(self, request: Request, pk) -> Response:
+        try:
+            tag = blog.merge_tags(request.user, pk, request.data.get("target_id"), dict(request.data))
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response(_tag_json(blog.tags_with_counts().get(pk=tag.pk)))
+
+
+def _author_json(author) -> dict:
+    return {
+        "id": str(author.id),
+        "name": author.name,
+        "photo_url": author.photo_url,
+        "bio": author.bio,
+        "is_team": author.is_team,
+        "post_count": getattr(author, "post_count", 0),
+    }
+
+
+class SeoBlogAuthorListView(APIView):
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def get(self, request: Request) -> Response:
+        return Response({"results": [_author_json(item) for item in blog.authors_with_counts()]})
+
+    def post(self, request: Request) -> Response:
+        try:
+            author, _changed = blog.save_author(request.user, dict(request.data))
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response(_author_json(blog.authors_with_counts().get(pk=author.pk)), status=status.HTTP_201_CREATED)
+
+
+class SeoBlogAuthorDetailView(APIView):
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def put(self, request: Request, pk) -> Response:
+        try:
+            author, changed = blog.save_author(request.user, dict(request.data), pk)
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response({**_author_json(blog.authors_with_counts().get(pk=author.pk)), "changed": changed})
+
+    def delete(self, request: Request, pk) -> Response:
+        try:
+            blog.delete_author(request.user, pk)
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PublicBlogIndexView(PublicCatalogCacheMixin, APIView):
+    """Every live post (summaries), the categories and the tags in use. Read by the Worker (the
+    blog's pages, sitemap and feed) and the app."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+    public_cache_control = PUBLIC_PAGE_SEO_CACHE_CONTROL
+
+    def get(self, request: Request) -> Response:
+        return Response(blog.public_index())
+
+
+class PublicBlogPostView(PublicCatalogCacheMixin, APIView):
+    """One live post with its text and up to three related posts."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+    public_cache_control = PUBLIC_PAGE_SEO_CACHE_CONTROL
+
+    def get(self, request: Request, slug: str) -> Response:
+        data = blog.public_post(slug)
+        if data is None:
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(data)

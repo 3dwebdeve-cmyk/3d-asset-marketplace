@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { BLOG_POSTS, BLOG_SITEMAP_PATH, blogPostPath } from '../src/lib/blog'
+import { BLOG_SITEMAP_PATH, blogPostPath } from '../src/lib/blog'
+import { SEED_POSTS, blogIndexFixture } from '../src/test/blogFixture'
 import worker, { type WorkerEnv } from './index'
 
 const BACKEND_ORIGIN = 'https://api.example.test'
@@ -22,11 +23,14 @@ function env(): WorkerEnv {
   }
 }
 
-/** The backend: the saved tags list answers ``pages``; every other call fails, so pages fall back. */
+/** The backend: the saved tags list answers ``pages`` and the blog index the posts the blog starts
+ * with; every other call fails, so pages fall back. */
 function backend(pages: Record<string, unknown>) {
   const upstream = vi.fn(async (url: URL | string) => String(url).includes('/api/v1/page-seo/')
     ? Response.json({ pages })
-    : new Response('down', { status: 503 }))
+    : new URL(String(url)).pathname === '/api/v1/blog/'
+      ? Response.json(blogIndexFixture())
+      : new Response('down', { status: 503 }))
   vi.stubGlobal('fetch', upstream)
   return upstream
 }
@@ -124,9 +128,11 @@ describe('SEO console page tags in the first HTML', () => {
   })
 
   it('keep noindex and canonical-elsewhere blog pages out of the blog sitemap', async () => {
-    const [hidden, kept] = [blogPostPath(BLOG_POSTS[0].slug), blogPostPath(BLOG_POSTS[1].slug)]
+    const [hidden, kept] = [blogPostPath(SEED_POSTS[0].slug), blogPostPath(SEED_POSTS[1].slug)]
     backend({ [hidden]: { noindex: true } })
-    const xml = await (await worker.fetch(new Request(`https://shop.example${BLOG_SITEMAP_PATH}`), env())).text()
+    const response = await worker.fetch(new Request(`https://shop.example${BLOG_SITEMAP_PATH}`), env())
+    expect(response.status).toBe(200)
+    const xml = await response.text()
     expect(xml).not.toContain(`https://shop.example${hidden}<`)
     expect(xml).toContain(`https://shop.example${kept}<`)
   })

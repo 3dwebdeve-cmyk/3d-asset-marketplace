@@ -17,7 +17,7 @@ from categories.models import Category
 from plugins.models import Plugin, PluginCategory
 from products.models import Product, ProductSlugRedirect
 from seo.models import SeoOverride, SeoOverrideVersion
-from seo.pages import BLOG_POST_SLUGS, all_pages, find_page
+from seo.pages import all_pages, find_page
 
 PASSWORD = "Seo-Strong-Pass-2026!"
 SITEMAP_NS = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
@@ -54,7 +54,7 @@ class PageInventoryTests(TestCase):
 
     def test_lists_fixed_pages_and_the_public_catalog_only(self) -> None:
         paths = {page.path for page in all_pages()}
-        for path in ("/", "/about", "/guides", "/blog", f"/blog/{BLOG_POST_SLUGS[0]}", "/3d-models/furniture",
+        for path in ("/", "/about", "/guides", "/blog", "/blog/what-is-assethive3d", "/3d-models/furniture",
                      "/products/oak-chair", "/plugins/uv-kit", "/sales"):
             self.assertIn(path, paths)
         for path in ("/products/draft-sofa", "/3d-models/old", "/cart", "/dashboard", "/console", "/login"):

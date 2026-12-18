@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { blogIndexFixture } from '../src/test/blogFixture'
 import worker, { type WorkerContext, type WorkerEnv } from './index'
 
 const BACKEND_ORIGIN = 'https://api.example.test'
@@ -19,7 +20,9 @@ function backend(redirects: Record<string, unknown>) {
     ? new Response(null, { status: 204 })
     : String(url).includes('/api/v1/page-seo/')
       ? Response.json({ pages: {}, redirects })
-      : new Response('down', { status: 503 }))
+      : new URL(String(url)).pathname === '/api/v1/blog/'
+        ? Response.json(blogIndexFixture())
+        : new Response('down', { status: 503 }))
   vi.stubGlobal('fetch', upstream)
   return upstream
 }
@@ -93,7 +96,10 @@ describe('SEO console redirects at the edge', () => {
 
   it('keep redirected blog pages out of the blog sitemap', async () => {
     backend({ '/blog/what-is-assethive3d': '/about' })
-    const xml = await (await worker.fetch(new Request('https://shop.example/blog-sitemap.xml'), env())).text()
+    const response = await worker.fetch(new Request('https://shop.example/blog-sitemap.xml'), env())
+    expect(response.status).toBe(200)
+    const xml = await response.text()
     expect(xml).not.toContain('/blog/what-is-assethive3d<')
+    expect(xml).toContain('/blog/how-to-buy-and-download-3d-models<')
   })
 })

@@ -1,15 +1,19 @@
 import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 
-import { parseInline } from '../../lib/blog'
+import { parseInline } from '../../lib/blogBody'
 
-/** A line of a post's text: plain words, **bold** and [links](/path) to the site's own pages. */
+/** A line of a post's text: plain words, **bold**, links to the site's pages and to other sites. */
 export function BlogText({ text }: { text: string }) {
   return (
     <>
       {parseInline(text).map((part, index) => {
         if (part.kind === 'bold') return <strong key={index}>{part.text}</strong>
-        if (part.kind === 'link') return <Link key={index} to={part.path}>{part.text}</Link>
+        if (part.kind === 'link') {
+          return part.external
+            ? <a key={index} href={part.href} rel="noopener noreferrer">{part.text}</a>
+            : <Link key={index} to={part.href}>{part.text}</Link>
+        }
         return <Fragment key={index}>{part.text}</Fragment>
       })}
     </>

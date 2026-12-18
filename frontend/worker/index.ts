@@ -33,7 +33,7 @@ import {
   toCatalogDataCopy,
 } from './edgeCache'
 import { isKnownAppPath } from './routes'
-import { blogFeedXml, blogSitemapXml, resolveBlogSeo } from './blogPages'
+import { blogFeedXml, blogSitemapXml, fetchBlogIndex, resolveBlogSeo, type BlogFetch } from './blogPages'
 import { BLOG_FEED_PATH, BLOG_SITEMAP_PATH } from '../src/lib/blog'
 import { resolveGuideSeo } from './guidePages'
 import { applyCatalogSeo, catalogApiUrl, modelSummaries } from './catalogSeo'
@@ -170,18 +170,36 @@ async function robotsTxt(request: Request, env: WorkerEnv, url: URL): Promise<Re
   })
 }
 
-/** The blog's sitemap and RSS feed, built from src/lib/blog.ts (worker/blogPages.ts). */
+/** The blog API, read through the Worker's tagged cache like the catalog (a save in the SEO
+ * console clears it). Without a backend it is "unavailable". */
+function blogFetch(env: WorkerEnv): BlogFetch {
+  return async (apiPath) => {
+    const backend = optionalBackendOrigin(env.BACKEND_ORIGIN)
+    return backend ? fetchCatalogJson(new URL(apiPath, backend), env) : { kind: 'unavailable' }
+  }
+}
+
+/** The blog's sitemap and RSS feed, built from the blog API (worker/blogPages.ts). If the API
+ * cannot answer, 503: an empty sitemap would tell search engines the posts are gone. */
 async function blogXml(request: Request, env: WorkerEnv, url: URL): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return errorResponse(405, 'Method not allowed.')
   }
   const origin = resolveSiteOrigin(env, url)
   const feed = url.pathname === BLOG_FEED_PATH
-  const body = feed ? blogFeedXml(origin) : blogSitemapXml(origin, hiddenPaths(await fetchSavedSeo(env)))
+  const [index, saved] = await Promise.all([fetchBlogIndex(blogFetch(env)), feed ? undefined : fetchSavedSeo(env)])
+  if (!index) {
+    return new Response(request.method === 'HEAD' ? null : 'The blog is not available right now.', {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '300', 'Cache-Control': 'no-store' },
+    })
+  }
+  const body = feed ? blogFeedXml(index, origin) : blogSitemapXml(index, origin, hiddenPaths(saved))
   return new Response(request.method === 'HEAD' ? null : body, {
     headers: {
       'Content-Type': feed ? 'application/rss+xml; charset=utf-8' : 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600',
+      // Short, so a new post reaches the feed and the sitemap within minutes.
+      'Cache-Control': 'public, max-age=300',
     },
   })
 }
@@ -451,8 +469,7 @@ async function resolvePageSeo(
   }
   const guide = resolveGuideSeo(path, siteOrigin)
   if (guide) return guide
-  const blog = resolveBlogSeo(path, siteOrigin)
-  if (blog) return blog
+  if (path === '/blog' || path.startsWith('/blog/')) return resolveBlogSeo(path, siteOrigin, blogFetch(env))
   const staticSeo = getStaticPageSeo(path, siteOrigin)
   if (staticSeo) {
     if (path === '/3d-models') {
