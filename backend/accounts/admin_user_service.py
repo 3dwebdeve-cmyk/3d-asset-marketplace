@@ -36,6 +36,7 @@ class AdminUserService:
     ALLOWED_ROLES = frozenset(
         {
             AuthenticationService.ADMINISTRATOR_ROLE,
+            AuthenticationService.SEO_EDITOR_ROLE,
             "Customer",
         }
     )

@@ -29,6 +29,8 @@ urlpatterns = [
     path("admin/monitoring/errors/<int:pk>/", AdminErrorDetailView.as_view(), name="admin-error-detail"),
     path("admin/monitoring/status/", AdminStatusView.as_view(), name="admin-status"),
     path("admin/activity-logs/", include("accounts.admin_activity_urls")),
+    # SEO console (SEO Editors and Administrators), behind SEO_CONSOLE_ALLOWED_IPS.
+    path("seo/", include("seo.urls")),
     path("categories/", include("categories.urls")),
     path("admin/categories/", include("categories.admin_urls")),
     path("products/", include("products.urls")),

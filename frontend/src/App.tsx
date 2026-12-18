@@ -17,7 +17,10 @@ import {
   ADMIN_LOGIN,
   isAdminLoginPath,
   isAdminSpaPath,
+  isSeoLoginPath,
   legacyAdminToConsolePath,
+  SEO_BASE,
+  SEO_LOGIN,
 } from './config/adminPaths'
 import { isDashboardChromePath } from './config/dashboardNav'
 import { useSessionBootstrap } from './hooks/useSessionBootstrap'
@@ -27,6 +30,7 @@ import { LoginPage } from './pages/Login/LoginPage'
 import { RegisterPage } from './pages/Register/RegisterPage'
 import { AdminRoute } from './routes/AdminRoute'
 import { ProtectedRoute } from './routes/ProtectedRoute'
+import { SeoRoute } from './routes/SeoRoute'
 import './styles/auth.css'
 import './styles/navbar.css'
 import './styles/custom-select.css'
@@ -39,6 +43,17 @@ import './styles/motion.css'
 const AdminLoginPage = lazy(() =>
   import('./pages/Admin/AdminLoginPage').then((module) => ({
     default: module.AdminLoginPage,
+  })),
+)
+
+const SeoLoginPage = lazy(() =>
+  import('./pages/Seo/SeoLoginPage').then((module) => ({
+    default: module.SeoLoginPage,
+  })),
+)
+const SeoHomePage = lazy(() =>
+  import('./pages/Seo/SeoHomePage').then((module) => ({
+    default: module.SeoHomePage,
   })),
 )
 
@@ -387,8 +402,11 @@ function LegacyAdminRedirect() {
 function AppRoutes() {
   const location = useLocation()
   const { isNotFound } = useNotFoundChrome()
+  // Both consoles (admin and SEO) draw their own frame; their sign-in pages keep the site's.
   const isAdminConsole =
-    isAdminSpaPath(location.pathname) && !isAdminLoginPath(location.pathname)
+    isAdminSpaPath(location.pathname) &&
+    !isAdminLoginPath(location.pathname) &&
+    !isSeoLoginPath(location.pathname)
   // Every customer/marketplace page keeps the site Navbar (including dashboard).
   // 404 is a standalone full-viewport screen with no site chrome.
   const hideNavbar = isAdminConsole || isNotFound
@@ -450,6 +468,7 @@ function AppRoutes() {
             <Route path="/admin/*" element={<LegacyAdminRedirect />} />
             <Route path="/admin" element={<LegacyAdminRedirect />} />
             <Route path={ADMIN_LOGIN} element={<AdminLoginPage />} />
+            <Route path={SEO_LOGIN} element={<SeoLoginPage />} />
             <Route path="/forgot-password" element={<PasswordResetRequestPage />} />
             <Route
               path="/reset-password/:uid/:token"
@@ -477,6 +496,9 @@ function AppRoutes() {
               <Route path="/cart" element={<CartPage />} />
               <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
               <Route path="/checkout/cancel" element={<CheckoutCancelPage />} />
+            </Route>
+            <Route element={<SeoRoute />}>
+              <Route path={SEO_BASE} element={<SeoHomePage />} />
             </Route>
             <Route element={<AdminRoute />}>
               <Route path={ADMIN_BASE} element={<AdminDashboardPage />} />

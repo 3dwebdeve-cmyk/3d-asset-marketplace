@@ -14,9 +14,9 @@ from accounts.tokens import admin_session_expired
 class VersionedJWTAuthentication(JWTAuthentication):
     """Compare access-token ``tv`` to ``user.token_version`` after base validation.
 
-    Administrator tokens must also be inside the session limit and, when two-factor
-    sign-in is required, carry the ``mfa`` claim. Tokens issued before these claims
-    existed fail, so every administrator signs in again with the second factor.
+    Console tokens (administrators and SEO Editors) must also be inside the session limit
+    and, when two-factor sign-in is required, carry the ``mfa`` claim. Tokens issued before
+    these claims existed fail, so every console user signs in again with the second factor.
     """
 
     def get_user(self, validated_token):
@@ -31,7 +31,7 @@ class VersionedJWTAuthentication(JWTAuthentication):
 
         from accounts.services import AuthenticationService
 
-        if AuthenticationService.is_administrator(user):
+        if AuthenticationService.is_console_staff(user):
             if admin_session_expired(validated_token.get("auth_time")):
                 raise InvalidToken("Token is invalid or expired")
             if getattr(settings, "ADMIN_MFA_REQUIRED", True) and not validated_token.get("mfa"):

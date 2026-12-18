@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
 import { useState, type FormEvent } from 'react'
 
 import { adminMfaConfirm, adminMfaSetup, adminMfaVerify } from '../../api/authApi'
@@ -7,8 +8,8 @@ import { Button } from '../../components/ui/Button'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
 import { getApiErrorCode, getApiErrorMessage } from '../../lib/apiError'
-import type { AdminMfaConfirmResponse, LoginResponse } from '../../types/auth'
-import type { AdminMfaPending } from './useAdminLoginForm'
+import type { AdminMfaConfirmResponse, ConsoleKind, LoginResponse } from '../../types/auth'
+import { SEO_OFFICE_NETWORK_MESSAGE, type AdminMfaPending } from './useAdminLoginForm'
 
 interface AdminMfaStepProps {
   pending: AdminMfaPending
@@ -18,14 +19,41 @@ interface AdminMfaStepProps {
 
 const EXPIRED_MESSAGE = 'Your sign-in expired. Enter your email and password again.'
 
+/** Words that differ between the admin console and the SEO console sign-in. */
+const WORDING: Record<
+  ConsoleKind,
+  { eyebrow: string; inbox: string; accounts: string; codesTitle: string }
+> = {
+  admin: {
+    eyebrow: 'Administrator access',
+    inbox: 'your administrator email address',
+    accounts: 'Administrator accounts need',
+    codesTitle: 'AssetHive3D administrator recovery codes',
+  },
+  seo: {
+    eyebrow: 'SEO console',
+    inbox: 'your email address',
+    accounts: 'SEO console accounts need',
+    codesTitle: 'AssetHive3D SEO console recovery codes',
+  },
+}
+
+/** An SEO console step refused by the office-network lock (403) gets a plain explanation. */
+function officeNetworkMessage(error: unknown, kind: ConsoleKind): string | null {
+  if (kind === 'seo' && isAxiosError(error) && error.response?.status === 403) {
+    return SEO_OFFICE_NETWORK_MESSAGE
+  }
+  return null
+}
+
 /** Groups of four make a setup key easier to type into an authenticator app. */
 function groupKey(secret: string): string {
   return secret.match(/.{1,4}/g)?.join(' ') ?? secret
 }
 
-function downloadCodes(codes: string[]): void {
+function downloadCodes(codes: string[], title: string): void {
   const blob = new Blob(
-    [`AssetHive3D administrator recovery codes\nEach code works once.\n\n${codes.join('\n')}\n`],
+    [`${title}\nEach code works once.\n\n${codes.join('\n')}\n`],
     { type: 'text/plain' },
   )
   const url = URL.createObjectURL(blob)
@@ -41,10 +69,11 @@ export function AdminMfaStep({ pending, onComplete, onRestart }: AdminMfaStepPro
   const [emailCode, setEmailCode] = useState('')
   const [useRecovery, setUseRecovery] = useState(false)
   const [issued, setIssued] = useState<AdminMfaConfirmResponse | null>(null)
+  const words = WORDING[pending.kind]
 
-  // Setup starts only after the code emailed to the administrator is accepted.
+  // Setup starts only after the code emailed to the account owner is accepted.
   const setupMutation = useMutation({
-    mutationFn: () => adminMfaSetup(pending.mfaToken, emailCode.trim()),
+    mutationFn: () => adminMfaSetup(pending.mfaToken, emailCode.trim(), pending.kind),
     onError: (error) => handleError(error),
   })
 
@@ -55,25 +84,30 @@ export function AdminMfaStep({ pending, onComplete, onRestart }: AdminMfaStepPro
   }
 
   const confirmMutation = useMutation({
-    mutationFn: () => adminMfaConfirm(pending.mfaToken, code.trim(), pending.remember),
+    mutationFn: () =>
+      adminMfaConfirm(pending.mfaToken, code.trim(), pending.remember, pending.kind),
     onSuccess: (data) => setIssued(data),
     onError: handleError,
   })
 
   const verifyMutation = useMutation({
     mutationFn: () =>
-      adminMfaVerify({
-        mfa_token: pending.mfaToken,
-        remember_me: pending.remember,
-        ...(useRecovery ? { recovery_code: code.trim() } : { code: code.trim() }),
-      }),
+      adminMfaVerify(
+        {
+          mfa_token: pending.mfaToken,
+          remember_me: pending.remember,
+          ...(useRecovery ? { recovery_code: code.trim() } : { code: code.trim() }),
+        },
+        pending.kind,
+      ),
     onSuccess: (data) => onComplete(data, pending.remember),
     onError: handleError,
   })
 
   const activeMutation = pending.setupRequired ? confirmMutation : verifyMutation
   const submitError = activeMutation.isError
-    ? getApiErrorMessage(activeMutation.error, 'That code did not work. Try again.')
+    ? officeNetworkMessage(activeMutation.error, pending.kind) ??
+      getApiErrorMessage(activeMutation.error, 'That code did not work. Try again.')
     : null
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -102,7 +136,10 @@ export function AdminMfaStep({ pending, onComplete, onRestart }: AdminMfaStepPro
           ))}
         </ol>
         <div className="auth-form">
-          <Button variant="secondary" onClick={() => downloadCodes(issued.recovery_codes)}>
+          <Button
+            variant="secondary"
+            onClick={() => downloadCodes(issued.recovery_codes, words.codesTitle)}
+          >
             Download codes
           </Button>
           <Button onClick={() => onComplete(issued, pending.remember)}>
@@ -124,18 +161,21 @@ export function AdminMfaStep({ pending, onComplete, onRestart }: AdminMfaStepPro
     return (
       <section className="auth-card" aria-labelledby="mfa-email-title">
         <header className="auth-card__header">
-          <p className="auth-card__eyebrow">Administrator access</p>
+          <p className="auth-card__eyebrow">{words.eyebrow}</p>
           <h1 id="mfa-email-title">Check your email</h1>
           <p className="auth-card__subtitle">
-            We sent a setup code to your administrator email address. Enter it to start setting
-            up two-factor sign-in. The code works once and expires in 15 minutes.
+            We sent a setup code to {words.inbox}. Enter it to start setting up two-factor
+            sign-in. The code works once and expires in 15 minutes.
           </p>
         </header>
 
         {setupMutation.isError ? (
           <Alert
             variant="error"
-            message={getApiErrorMessage(setupMutation.error, EXPIRED_MESSAGE)}
+            message={
+              officeNetworkMessage(setupMutation.error, pending.kind) ??
+              getApiErrorMessage(setupMutation.error, EXPIRED_MESSAGE)
+            }
           />
         ) : null}
 
@@ -166,11 +206,11 @@ export function AdminMfaStep({ pending, onComplete, onRestart }: AdminMfaStepPro
     return (
       <section className="auth-card" aria-labelledby="mfa-setup-title">
         <header className="auth-card__header">
-          <p className="auth-card__eyebrow">Administrator access</p>
+          <p className="auth-card__eyebrow">{words.eyebrow}</p>
           <h1 id="mfa-setup-title">Set up two-factor sign-in</h1>
           <p className="auth-card__subtitle">
-            Administrator accounts need a code from an authenticator app (Google
-            Authenticator, Microsoft Authenticator, 1Password or similar) at every sign-in.
+            {words.accounts} a code from an authenticator app (Google Authenticator, Microsoft
+            Authenticator, 1Password or similar) at every sign-in.
           </p>
         </header>
 
@@ -216,7 +256,7 @@ export function AdminMfaStep({ pending, onComplete, onRestart }: AdminMfaStepPro
   return (
     <section className="auth-card" aria-labelledby="mfa-verify-title">
       <header className="auth-card__header">
-        <p className="auth-card__eyebrow">Administrator access</p>
+        <p className="auth-card__eyebrow">{words.eyebrow}</p>
         <h1 id="mfa-verify-title">Two-factor sign-in</h1>
         <p className="auth-card__subtitle">
           {useRecovery

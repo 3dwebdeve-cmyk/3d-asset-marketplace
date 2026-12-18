@@ -55,7 +55,7 @@ def _ensure_deletable(user: User) -> None:
     if (
         user.is_staff
         or user.is_superuser
-        or AuthenticationService.is_administrator(user)
+        or AuthenticationService.is_console_staff(user)
         or user.catalog_api_keys.exists()
     ):
         raise AccountDeletionError(

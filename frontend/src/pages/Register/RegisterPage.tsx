@@ -3,7 +3,7 @@ import { useLayoutEffect } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 
 import { safeReturnLocation } from '../../lib/safePostLoginPath'
-import { isAdministrator } from '../../lib/roles'
+import { consoleHomeFor } from '../../lib/roles'
 import { useAuthStore } from '../../store/authStore'
 import { useAuthUiStore } from '../../store/authUiStore'
 
@@ -30,8 +30,9 @@ export function RegisterPage() {
     openAuthModal({ mode: 'register', returnTo: redirectFrom })
   }, [isAuthenticated, openAuthModal, redirectFrom])
 
-  if (isAuthenticated && isAdministrator(user?.role)) {
-    return <Navigate to="/console" replace />
+  const consoleHome = consoleHomeFor(user?.role)
+  if (isAuthenticated && consoleHome) {
+    return <Navigate to={consoleHome} replace />
   }
 
   if (isAuthenticated) {

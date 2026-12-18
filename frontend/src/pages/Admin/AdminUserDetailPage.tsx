@@ -137,6 +137,7 @@ export function AdminUserDetailPage() {
                 }
               >
                 <option value="Customer">Customer</option>
+                <option value="SEO Editor">SEO Editor</option>
                 <option value="Administrator">Administrator</option>
               </select>
             </FormField>

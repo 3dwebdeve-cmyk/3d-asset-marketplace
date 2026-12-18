@@ -290,12 +290,16 @@ class AdminUserResponseSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+# Roles the admin Users page can give. "SEO Editor" opens only the SEO console.
+STAFF_ROLE_CHOICES = ["Customer", "SEO Editor", "Administrator"]
+
+
 class AdminUserCreateSerializer(serializers.Serializer):
     full_name = serializers.CharField(max_length=255, trim_whitespace=True)
     email = serializers.EmailField(max_length=254)
     password = serializers.CharField(write_only=True, min_length=8, max_length=128)
     password_confirm = serializers.CharField(write_only=True, min_length=8, max_length=128)
-    role = serializers.ChoiceField(choices=["Customer", "Administrator"])
+    role = serializers.ChoiceField(choices=STAFF_ROLE_CHOICES)
     country = serializers.CharField(
         max_length=100, required=False, allow_blank=True, default=""
     )
@@ -337,7 +341,7 @@ class AdminUserUpdateSerializer(serializers.Serializer):
         trim_whitespace=True,
     )
     role = serializers.ChoiceField(
-        choices=["Customer", "Administrator"],
+        choices=STAFF_ROLE_CHOICES,
         required=False,
     )
     is_active = serializers.BooleanField(required=False)

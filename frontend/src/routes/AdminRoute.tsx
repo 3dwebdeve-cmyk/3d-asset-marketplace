@@ -1,8 +1,8 @@
 import { Navigate, useLocation } from 'react-router-dom'
 
-import { ADMIN_LOGIN } from '../config/adminPaths'
+import { ADMIN_LOGIN, SEO_BASE } from '../config/adminPaths'
 import { AdminLayout } from '../layouts/AdminLayout'
-import { isAdministrator } from '../lib/roles'
+import { isAdministrator, isSeoEditor } from '../lib/roles'
 import { useAuthStore } from '../store/authStore'
 
 export function AdminRoute() {
@@ -18,6 +18,11 @@ export function AdminRoute() {
     }
 
     return <Navigate to={ADMIN_LOGIN} replace state={{ from: location }} />
+  }
+
+  // An SEO Editor's console is the SEO console: every admin address leads back there.
+  if (isSeoEditor(user?.role)) {
+    return <Navigate to={SEO_BASE} replace />
   }
 
   if (!isAdministrator(user?.role)) {

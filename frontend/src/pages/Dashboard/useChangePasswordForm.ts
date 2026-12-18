@@ -4,8 +4,8 @@ import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 
 import { changePassword } from '../../api/authApi'
-import { ADMIN_LOGIN } from '../../config/adminPaths'
-import { isAdministrator } from '../../lib/roles'
+import { ADMIN_LOGIN, SEO_LOGIN } from '../../config/adminPaths'
+import { isAdministrator, isSeoEditor } from '../../lib/roles'
 import { toast } from '../../lib/toast'
 import { useAuthStore } from '../../store/authStore'
 import { useAuthUiStore } from '../../store/authUiStore'
@@ -80,8 +80,10 @@ export function useChangePasswordForm(
       // The server has ended every session of the account, this one included: sign out here
       // and ask for the new password, instead of "session expired" on the next click.
       const { user, clearSession } = useAuthStore.getState()
-      const admin = isAdministrator(user?.role)
-      const signInAt = admin ? ADMIN_LOGIN : '/'
+      // Console accounts sign in again on their console's page; customers on the home page.
+      const seoEditor = isSeoEditor(user?.role)
+      const admin = isAdministrator(user?.role) || seoEditor
+      const signInAt = seoEditor ? SEO_LOGIN : admin ? ADMIN_LOGIN : '/'
       clearSession({ redirectTo: signInAt })
       queryClient.clear()
       toast.success('Password updated. Please sign in again.')

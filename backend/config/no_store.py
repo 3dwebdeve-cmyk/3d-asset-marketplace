@@ -18,6 +18,7 @@ from django.utils.cache import add_never_cache_headers
 NO_STORE_PREFIXES: tuple[str, ...] = (
     "/api/v1/auth/",
     "/api/v1/admin/",
+    "/api/v1/seo/",
     "/api/auth/",
     "/api/admin/",
     "/admin/",

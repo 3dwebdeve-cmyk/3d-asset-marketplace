@@ -121,11 +121,14 @@ describe('AdminLoginPage', () => {
     await user.click(screen.getByRole('button', { name: /^verify$/i }))
 
     await waitFor(() => expect(screen.getByText('Admin Dashboard')).toBeInTheDocument())
-    expect(authApi.adminMfaVerify).toHaveBeenCalledWith({
-      mfa_token: 'mfa-token',
-      remember_me: false,
-      code: '123456',
-    })
+    expect(authApi.adminMfaVerify).toHaveBeenCalledWith(
+      {
+        mfa_token: 'mfa-token',
+        remember_me: false,
+        code: '123456',
+      },
+      'admin',
+    )
     expect(useAuthStore.getState().accessToken).toBe('access-token')
   })
 
@@ -213,7 +216,7 @@ describe('AdminLoginPage', () => {
 
     await user.type(await screen.findByLabelText(/setup code from your email/i), 'ABCD2345')
     await user.click(screen.getByRole('button', { name: /continue/i }))
-    expect(authApi.adminMfaSetup).toHaveBeenCalledWith('mfa-token', 'ABCD2345')
+    expect(authApi.adminMfaSetup).toHaveBeenCalledWith('mfa-token', 'ABCD2345', 'admin')
 
     expect(await screen.findByText('JBSW Y3DP EHPK 3PXP')).toBeInTheDocument()
     await user.type(screen.getByLabelText(/6-digit code/i), '123456')
@@ -224,6 +227,6 @@ describe('AdminLoginPage', () => {
     await user.click(screen.getByRole('button', { name: /i have saved these codes/i }))
 
     await waitFor(() => expect(screen.getByText('Admin Dashboard')).toBeInTheDocument())
-    expect(authApi.adminMfaConfirm).toHaveBeenCalledWith('mfa-token', '123456', false)
+    expect(authApi.adminMfaConfirm).toHaveBeenCalledWith('mfa-token', '123456', false, 'admin')
   })
 })

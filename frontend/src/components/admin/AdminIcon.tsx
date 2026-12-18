@@ -146,6 +146,7 @@ const NAV_ICONS: Record<string, AdminIconName> = {
   Security: 'shield',
   Pricing: 'tag',
   Sales: 'percent',
+  'SEO console': 'search',
 }
 
 export function navIconFor(label: string): AdminIconName {

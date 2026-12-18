@@ -67,7 +67,7 @@ def end_session_if_reused(raw: str, request) -> str | None:
         return None
 
     user = User.objects.filter(pk=user_id).first()
-    if user is None or not AuthenticationService.is_administrator(user):
+    if user is None or not AuthenticationService.is_console_staff(user):
         return None
 
     rotated_at = (

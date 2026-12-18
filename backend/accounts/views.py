@@ -123,7 +123,7 @@ def _issue_auth_response(
 
     Every sign-in opens a device session (``accounts.sessions``); only customers are limited.
     """
-    is_admin = AuthenticationService.is_administrator(user)
+    is_admin = AuthenticationService.is_console_staff(user)
     session_id = sessions.start_session(user, request, limited=not is_admin).pk
     tokens = AuthenticationService.build_tokens(user, mfa=mfa_passed, session_id=session_id)
     response = Response(
@@ -133,8 +133,9 @@ def _issue_auth_response(
         },
         status=status.HTTP_200_OK,
     )
-    # An administrator session is never remembered: the cookie ends with the browser session,
-    # whatever the sign-in form sent (see also the idle limit in accounts.tokens).
+    # A console session (administrator or SEO Editor) is never remembered: the cookie ends with
+    # the browser session, whatever the sign-in form sent (see also the idle limit in
+    # accounts.tokens).
     set_refresh_cookie(response, tokens["refresh"], remember=remember and not is_admin)
     return response
 
@@ -272,8 +273,24 @@ def _send_enrollment_code(user) -> None:
         logger.exception("mfa_enrollment_code_email_failed")
 
 
-class AdminLoginView(APIView):
-    """Password step of administrator sign-in.
+def _log_console_sign_in(request: Request, user, *, console: str, method: str) -> None:
+    """Activity log entry for a completed SEO console sign-in.
+
+    Administrator sign-ins are already emailed to the administrator; SEO sign-ins are also
+    listed in the console activity log, so administrators can see who worked in the SEO console.
+    """
+    if console != "seo":
+        return
+    log_admin_action(
+        action="seo_sign_in",
+        actor_id=str(user.pk),
+        target_id=str(user.pk),
+        metadata={"method": method, "ip": sessions.client_ip(request) or ""},
+    )
+
+
+class _ConsoleLoginView(APIView):
+    """Password step of a console sign-in (administrator or SEO console).
 
     With ADMIN_MFA_REQUIRED (always on staging/production) this returns a short-lived
     ``mfa_token`` instead of a session; the code step issues the session.
@@ -281,6 +298,10 @@ class AdminLoginView(APIView):
 
     permission_classes = [AllowAny]
     throttle_classes = [LoginRateThrottle]
+    console = "admin"
+
+    def authenticate_credentials(self, credentials: LoginData):
+        return AuthenticationService.authenticate_administrator(credentials)
 
     def post(self, request: Request) -> Response:
         serializer = LoginSerializer(data=request.data)
@@ -293,13 +314,13 @@ class AdminLoginView(APIView):
 
         client_ip = LoginRateThrottle().get_ident(request)
         if login_guard.is_locked(credentials.email, client_ip):
-            log_auth_failure(scope="admin_login_locked", email=credentials.email)
+            log_auth_failure(scope=f"{self.console}_login_locked", email=credentials.email)
             return _login_locked_response()
 
         try:
-            user = AuthenticationService.authenticate_administrator(credentials)
+            user = self.authenticate_credentials(credentials)
         except AuthenticationError as exc:
-            log_auth_failure(scope="admin_login", email=credentials.email)
+            log_auth_failure(scope=f"{self.console}_login", email=credentials.email)
             if exc.code == "invalid_credentials":
                 login_guard.record_failure(credentials.email, client_ip)
             raise AuthenticationFailed(exc.message) from exc
@@ -320,6 +341,7 @@ class AdminLoginView(APIView):
                 status=status.HTTP_200_OK,
             )
         login_guard.reset(credentials.email, client_ip)
+        _log_console_sign_in(request, user, console=self.console, method="password")
         return _issue_auth_response(
             user,
             remember=bool(serializer.validated_data.get("remember_me", True)),
@@ -327,15 +349,40 @@ class AdminLoginView(APIView):
         )
 
 
+class AdminLoginView(_ConsoleLoginView):
+    """Password step of administrator sign-in."""
+
+    console = "admin"
+
+
+class SeoLoginView(_ConsoleLoginView):
+    """Password step of SEO console sign-in. Only SEO Editor accounts pass.
+
+    Under ``/api/v1/auth/seo/``, so the SEO office-IP lock (``SEO_CONSOLE_ALLOWED_IPS``)
+    applies, not the administrator one.
+    """
+
+    console = "seo"
+
+    def authenticate_credentials(self, credentials: LoginData):
+        return AuthenticationService.authenticate_seo_editor(credentials)
+
+
 class _AdminMfaStepView(APIView):
-    """Shared checks for the code step of administrator sign-in."""
+    """Shared checks for the code step of a console sign-in."""
 
     permission_classes = [AllowAny]
     throttle_classes = [LoginRateThrottle]
+    console = "admin"
+
+    def _allowed(self, user) -> bool:
+        if self.console == "seo":
+            return AuthenticationService.is_seo_editor(user)
+        return AuthenticationService.is_administrator(user)
 
     def _pending_admin(self, token: str):
         user = mfa.user_from_mfa_token(token)
-        if not AuthenticationService.is_administrator(user):
+        if not self._allowed(user):
             raise mfa.MfaError("Your sign-in expired. Enter your email and password again.")
         return user
 
@@ -354,7 +401,7 @@ class AdminMfaSetupView(_AdminMfaStepView):
             mfa.verify_enrollment_code(user, serializer.validated_data["enrollment_code"])
             secret, uri = mfa.start_enrollment(user)
         except mfa.MfaError as exc:
-            log_auth_failure(scope="admin_mfa_enrollment_code", email=user.email)
+            log_auth_failure(scope=f"{self.console}_mfa_enrollment_code", email=user.email)
             return _mfa_error(str(exc))
         return Response({"secret": secret, "otpauth_uri": uri}, status=status.HTTP_200_OK)
 
@@ -377,12 +424,13 @@ class AdminMfaConfirmView(_AdminMfaStepView):
             recovery_codes = mfa.confirm_enrollment(user, serializer.validated_data["code"])
         except mfa.MfaError as exc:
             login_guard.record_failure(user.email, client_ip)
-            log_auth_failure(scope="admin_mfa_setup", email=user.email)
+            log_auth_failure(scope=f"{self.console}_mfa_setup", email=user.email)
             return _mfa_error(str(exc))
 
         login_guard.reset(user.email, client_ip)
         notify_mfa_enabled(user)
         notify_admin_sign_in(request, user, method="totp")
+        _log_console_sign_in(request, user, console=self.console, method="totp")
         response = _issue_auth_response(
             user,
             remember=bool(serializer.validated_data.get("remember_me", True)),
@@ -416,11 +464,12 @@ class AdminMfaVerifyView(_AdminMfaStepView):
             )
         except mfa.MfaError as exc:
             login_guard.record_failure(user.email, client_ip)
-            log_auth_failure(scope="admin_mfa_verify", email=user.email)
+            log_auth_failure(scope=f"{self.console}_mfa_verify", email=user.email)
             return _mfa_error(str(exc))
 
         login_guard.reset(user.email, client_ip)
         notify_admin_sign_in(request, user, method=method)
+        _log_console_sign_in(request, user, console=self.console, method=method)
         return _issue_auth_response(
             user,
             remember=bool(serializer.validated_data.get("remember_me", True)),
@@ -428,6 +477,18 @@ class AdminMfaVerifyView(_AdminMfaStepView):
             # Records this browser and network on the session (accounts.session_binding).
             request=request,
         )
+
+
+class SeoMfaSetupView(AdminMfaSetupView):
+    console = "seo"
+
+
+class SeoMfaConfirmView(AdminMfaConfirmView):
+    console = "seo"
+
+
+class SeoMfaVerifyView(AdminMfaVerifyView):
+    console = "seo"
 
 
 class AdminRecoveryCodesView(APIView):
@@ -643,11 +704,11 @@ def _signed_refresh_claims(raw: str) -> dict:
 
 
 def _end_device_session(user_id, session_id) -> None:
-    """Revoke one session. An administrator is signed out everywhere."""
+    """Revoke one session. A console user (administrator or SEO Editor) is signed out everywhere."""
     user = get_user_model().objects.filter(pk=user_id).first()
     if user is None:
         return
-    if AuthenticationService.is_administrator(user):
+    if AuthenticationService.is_console_staff(user):
         AuthenticationService.blacklist_all_refresh_tokens(user)  # also ends every session
     else:
         sessions.end_session(session_id)
@@ -761,7 +822,8 @@ class CookieTokenRefreshView(APIView):
 
             auth_time = old_refresh.payload.get("auth_time")
             mfa_passed = bool(old_refresh.payload.get("mfa"))
-            is_admin = AuthenticationService.is_administrator(user)
+            # Administrators and SEO Editors share the console session rules.
+            is_admin = AuthenticationService.is_console_staff(user)
             if is_admin and (
                 admin_session_expired(auth_time)
                 or (getattr(settings, "ADMIN_MFA_REQUIRED", True) and not mfa_passed)
@@ -968,7 +1030,7 @@ class EmailVerificationConfirmView(APIView):
         if (
             newly_verified
             and signup_cookie_matches(request, user.pk)
-            and not AuthenticationService.is_administrator(user)
+            and not AuthenticationService.is_console_staff(user)
         ):
             response = _issue_auth_response(user, remember=True, request=request)
             response.data["detail"] = "Your email is verified. You are signed in."

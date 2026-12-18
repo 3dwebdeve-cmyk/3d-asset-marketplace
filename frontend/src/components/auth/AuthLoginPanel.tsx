@@ -8,7 +8,7 @@ import { GoogleSignInButton } from './GoogleSignInButton'
 import { Alert } from '../ui/Alert'
 import { Button } from '../ui/Button'
 import { useGoogleLogin } from '../../hooks/useGoogleLogin'
-import { isAdministrator } from '../../lib/roles'
+import { consoleHomeFor } from '../../lib/roles'
 import { useAuthStore } from '../../store/authStore'
 import { useAuthUiStore } from '../../store/authUiStore'
 import { useLoginForm } from '../../pages/Login/useLoginForm'
@@ -49,7 +49,7 @@ export function AuthLoginPanel({
 
     const role = useAuthStore.getState().user?.role
     closeAuthModal()
-    navigate(isAdministrator(role) ? '/console' : (returnTo ?? '/'), {
+    navigate(consoleHomeFor(role) ?? returnTo ?? '/', {
       replace: true,
     })
   }, [closeAuthModal, isGoogleSuccess, isSuccess, navigate, returnTo])

@@ -5,9 +5,9 @@ import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
-import { ADMIN_BASE } from '../../config/adminPaths'
+import { ADMIN_BASE, SEO_BASE } from '../../config/adminPaths'
 import { useDocumentSeo } from '../../hooks/useDocumentSeo'
-import { isAdministrator } from '../../lib/roles'
+import { isAdministrator, isSeoEditor } from '../../lib/roles'
 import { useAuthStore } from '../../store/authStore'
 import { AdminMfaStep } from './AdminMfaStep'
 import { useAdminLoginForm } from './useAdminLoginForm'
@@ -43,6 +43,10 @@ export function AdminLoginPage() {
 
   if (isAuthenticated && isAdministrator(user?.role)) {
     return <Navigate to={ADMIN_BASE} replace />
+  }
+
+  if (isAuthenticated && isSeoEditor(user?.role)) {
+    return <Navigate to={SEO_BASE} replace />
   }
 
   if (isAuthenticated) {

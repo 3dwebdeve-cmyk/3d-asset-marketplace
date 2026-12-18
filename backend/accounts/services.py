@@ -206,6 +206,9 @@ class LoginData:
 
 class AuthenticationService:
     ADMINISTRATOR_ROLE = "Administrator"
+    # Signs in to the SEO console only (/console/seo, /api/v1/seo/). Like an administrator it
+    # needs two-factor sign-in and gets the short, never-remembered console session.
+    SEO_EDITOR_ROLE = "SEO Editor"
 
     @staticmethod
     def authenticate_user(data: LoginData) -> User:
@@ -229,12 +232,24 @@ class AuthenticationService:
         return user
 
     @classmethod
-    def authenticate_customer(cls, data: LoginData) -> User:
-        """Authenticate credentials and require a non-administrator (customer) account."""
+    def authenticate_seo_editor(cls, data: LoginData) -> User:
+        """Authenticate credentials and require an active SEO Editor role.
+
+        Administrators sign in on the administrator page; they still open the SEO console.
+        """
         user = cls.authenticate_user(data)
-        if cls.is_administrator(user):
-            # Same answer as a wrong password: the public login must not confirm an
-            # admin password from outside the admin IP allowlist.
+        if not cls.is_seo_editor(user):
+            # The same answer as a wrong password: this page must not confirm other accounts.
+            raise AuthenticationError("Invalid email or password.", code="invalid_credentials")
+        return user
+
+    @classmethod
+    def authenticate_customer(cls, data: LoginData) -> User:
+        """Authenticate credentials and require a non-staff (customer) account."""
+        user = cls.authenticate_user(data)
+        if cls.is_console_staff(user):
+            # Same answer as a wrong password: the public login must not confirm a console
+            # password from outside the IP allowlist, or skip the two-factor step.
             raise AuthenticationError(
                 "Invalid email or password.",
                 code="invalid_credentials",
@@ -254,6 +269,22 @@ class AuthenticationService:
         return role is not None and role.role_name == cls.ADMINISTRATOR_ROLE
 
     @classmethod
+    def is_seo_editor(cls, user: User) -> bool:
+        if user is None or not user.is_active:
+            return False
+        role = getattr(user, "role", None)
+        return role is not None and role.role_name == cls.SEO_EDITOR_ROLE
+
+    @classmethod
+    def is_console_staff(cls, user: User) -> bool:
+        """Administrator or SEO Editor: the accounts that sign in to a console.
+
+        They share the console session rules: two-factor sign-in, the session and idle limits,
+        a session tied to its browser, and no customer or Google sign-in.
+        """
+        return cls.is_administrator(user) or cls.is_seo_editor(user)
+
+    @classmethod
     def build_tokens(
         cls,
         user: User,
@@ -266,12 +297,12 @@ class AuthenticationService:
         refresh = VersionedRefreshToken.for_user(
             user, auth_time=auth_time, mfa=mfa, session_id=session_id
         )
-        is_admin = cls.is_administrator(user)
-        if is_admin:
+        is_staff = cls.is_console_staff(user)
+        if is_staff:
             refresh.cap_to_admin_session()
         return {
             "refresh": str(refresh),
-            "access": access_token_with_version(refresh, admin=is_admin),
+            "access": access_token_with_version(refresh, admin=is_staff),
         }
 
     @staticmethod
@@ -329,9 +360,9 @@ class AuthenticationService:
         if user is not None:
             if not user.is_active:
                 raise AuthenticationError("This account is inactive.")
-            if cls.is_administrator(user):
-                # Like the password login: the public page must not name the account as an
-                # administrator or point anyone to the admin sign-in.
+            if cls.is_console_staff(user):
+                # Like the password login: the public page must not name the account as a
+                # console account or point anyone to a console sign-in.
                 raise AuthenticationError("This Google account can't sign in here.")
             if user.google_id and user.google_id != google_sub:
                 raise AuthenticationError(
