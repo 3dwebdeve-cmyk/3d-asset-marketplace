@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -180,5 +182,16 @@ describe('blog helpers', () => {
     })
     expect(article.image[0]).toContain('/cdn-cgi/image/width=1200,')
     expect(graph.some((item) => item['@type'] === 'BreadcrumbList')).toBe(true)
+  })
+})
+
+describe('blog pages in the SEO console', () => {
+  // The console lists these pages from the backend (backend/seo/pages.py) until phase 5 moves the
+  // blog into the database; a post or category missing there could not get tags.
+  it('are all listed in backend/seo/pages.py', () => {
+    const source = readFileSync('../backend/seo/pages.py', 'utf-8')
+    const listed = (name: string) => [...(new RegExp(`${name} = \\(([\\s\\S]*?)\\)`).exec(source)?.[1] ?? '').matchAll(/"([^"]+)"/g)].map((match) => match[1])
+    expect(listed('BLOG_POST_SLUGS').sort()).toEqual(BLOG_POSTS.map((post) => post.slug).sort())
+    expect(listed('BLOG_CATEGORY_SLUGS').sort()).toEqual(BLOG_CATEGORIES.map((category) => category.slug).sort())
   })
 })

@@ -22,7 +22,7 @@ from django.http import HttpRequest, HttpResponse, HttpResponseNotAllowed
 from plugins.models import Plugin
 from products.models import Product, ProductImage
 
-CACHE_PREFIX = "sitemap:v3"
+CACHE_PREFIX = "sitemap:v4"
 CACHE_SECONDS = 60 * 60
 # The protocol allows 50,000 addresses per file; stay well inside that.
 MAX_URLS = 45_000
@@ -122,15 +122,21 @@ def build_sitemap_entries() -> list[str]:
 
     # The plugin hub is listed, like a category, only once it has a plugin; the Worker marks it
     # noindex while it is empty (frontend/worker/index.ts).
-    entries = [_entry(base, path) for path in STATIC_PATHS if path != "/plugins" or plugins]
-    entries += [
-        _entry(base, f"/3d-models/{_slug(slug)}", updated) for slug, updated in sorted(category_updated.items())
+    pages: list[tuple[str, object, list[str] | tuple[str, ...]]] = [
+        (path, None, ()) for path in STATIC_PATHS if path != "/plugins" or plugins
     ]
-    entries += [
-        _entry(base, f"/products/{_slug(item['slug'])}", item["updated_at"], images.get(item["id"], ()))
+    pages += [(f"/3d-models/{_slug(slug)}", updated, ()) for slug, updated in sorted(category_updated.items())]
+    pages += [
+        (f"/products/{_slug(item['slug'])}", item["updated_at"], images.get(item["id"], ()))
         for item in products
     ]
-    entries += [_entry(base, f"/plugins/{_slug(item['slug'])}", item["updated_at"]) for item in plugins]
+    pages += [(f"/plugins/{_slug(item['slug'])}", item["updated_at"], ()) for item in plugins]
+    # The SEO console can mark a page noindex or point its canonical at another page; either way
+    # it is not a page search engines should be sent to (seo.services.hidden_paths).
+    from seo.services import hidden_paths
+
+    hidden = hidden_paths()
+    entries = [_entry(base, path, lastmod, pictures) for path, lastmod, pictures in pages if path not in hidden]
     return entries[:limit]
 
 

@@ -73,7 +73,9 @@ describe('server-rendered page head', () => {
     expect(html).toContain('"@type":"BreadcrumbList"')
     expect(html).toContain('"@type":"OfferCatalog"')
     expect(html).not.toContain('og:image:width')
-    expect(upstream).not.toHaveBeenCalled()
+    // Only the SEO console's saved tags are read; the page itself needs nothing from the backend.
+    expect(upstream).toHaveBeenCalledTimes(1)
+    expect(String(upstream.mock.calls[0]?.[0])).toContain('/api/v1/page-seo/')
   })
   it('renders product tags and structured data into the shell', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(product)))
@@ -170,8 +172,9 @@ describe('server-rendered page head', () => {
     expect(document.head.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe('https://shop.example/og-default.jpg')
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://shop.example/')
     expect(html).not.toContain('content="Default"')
-    // The newest models, the category list, the trending categories and the newest plugins.
-    expect(upstream).toHaveBeenCalledTimes(4)
+    // The newest models, the category list, the trending categories and the newest plugins, then
+    // the SEO console's saved tags.
+    expect(upstream).toHaveBeenCalledTimes(5)
   })
 
   it('uses SITE_URL for canonical URLs when it is configured', async () => {

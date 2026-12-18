@@ -51,6 +51,16 @@ const SeoLoginPage = lazy(() =>
     default: module.SeoLoginPage,
   })),
 )
+const SeoPagesPage = lazy(() =>
+  import('./pages/Seo/SeoPagesPage').then((module) => ({
+    default: module.SeoPagesPage,
+  })),
+)
+const SeoPageEditPage = lazy(() =>
+  import('./pages/Seo/SeoPageEditPage').then((module) => ({
+    default: module.SeoPageEditPage,
+  })),
+)
 const SeoHomePage = lazy(() =>
   import('./pages/Seo/SeoHomePage').then((module) => ({
     default: module.SeoHomePage,
@@ -499,6 +509,8 @@ function AppRoutes() {
             </Route>
             <Route element={<SeoRoute />}>
               <Route path={SEO_BASE} element={<SeoHomePage />} />
+              <Route path={`${SEO_BASE}/pages`} element={<SeoPagesPage />} />
+              <Route path={`${SEO_BASE}/pages/edit`} element={<SeoPageEditPage />} />
             </Route>
             <Route element={<AdminRoute />}>
               <Route path={ADMIN_BASE} element={<AdminDashboardPage />} />

@@ -88,6 +88,8 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/console/errors',
   '/console/status',
   '/console/seo',
+  '/console/seo/pages',
+  '/console/seo/pages/edit',
 ]
 
 function toRegExp(pattern: string): RegExp {
