@@ -24,6 +24,7 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/guides/:slug',
   '/blog',
   '/blog/category/:categorySlug',
+  '/blog/tag/:tagSlug',
   '/blog/:slug',
   '/contact',
   '/custom-projects',
@@ -90,6 +91,12 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/console/seo',
   '/console/seo/pages',
   '/console/seo/pages/edit',
+  '/console/seo/redirects',
+  '/console/seo/images',
+  '/console/seo/images/gallery',
+  '/console/seo/blog',
+  '/console/seo/blog/edit',
+  '/console/seo/blog/preview',
 ]
 
 function toRegExp(pattern: string): RegExp {

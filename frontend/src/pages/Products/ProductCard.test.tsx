@@ -106,3 +106,15 @@ describe('ProductCard sale name', () => {
     expect(screen.queryByText('Christmas Sale')).not.toBeInTheDocument()
   })
 })
+
+describe('ProductCard rating', () => {
+  it('shows the average and count once people have rated the model', () => {
+    renderCard(product({ average_rating: '4.50', review_count: 8 }))
+    expect(screen.getByLabelText('Rated 4.5 out of 5 from 8 ratings')).toHaveTextContent('★4.5 (8)')
+  })
+
+  it('shows no rating line before anyone rates', () => {
+    const { container } = renderCard(product())
+    expect(container.querySelector('.product-card__stars')).toBeNull()
+  })
+})

@@ -3,7 +3,13 @@
 Status: planned 2026-12-17, final scope agreed 2026-12-17, **approved 2026-12-18**.
 Phase 1 (Foundation) built 2026-12-18 on `feature/seo-editor-role`, pushed as `2d55e223`.
 Phase 2 (page tags, indexing, canonical, JSON-LD) built 2026-12-18 on `feature/seo-page-tags`
-(branched from `feature/seo-editor-role`), not committed yet. Phases 3-5 not started.
+(branched from `feature/seo-editor-role`), pushed as `dcb4dc13`.
+Phase 3 (redirect manager) built 2026-12-18 on `feature/seo-redirects` (branched from
+`feature/seo-page-tags`), pushed as `ffcb6bf1` plus the secret-scan fix `07989f25` (PR 916).
+Phase 4 (images) built 2026-12-18 on `feature/seo-images` (branched from
+`feature/seo-redirects`), pushed as `f5985a84`.
+Phase 5 (blog in the database) built 2026-12-18 on `feature/seo-blog` (branched from
+`feature/seo-images`), not committed yet.
 Feature list for the SEO team (shareable doc): https://claude.ai/artifact/LysucHTqp5aXK1MUm8yxvJ
 
 ## Goal
@@ -284,6 +290,178 @@ Not done in phase 2:
 - Tags are looked up by the exact address; an odd-cased address such as `/Plugins/x` keeps its
   built-in tags.
 
+## Phase 3 as built (2026-12-18)
+
+Backend (`seo` app):
+- Tables `Redirect` (from address, to address, on/off, who made it, who changed it last, when,
+  last used) and `RedirectVersion` (every change, kept after a rule is deleted so a delete can be
+  undone). Migration `seo/0002_redirects`.
+- Rules and checks in `seo/redirects.py`:
+  - Never redirected: `/`, the console, `/admin`, `/api`, checkout, cart, account, sign-in,
+    register, dashboard, profile, password reset, email verification, `/assets`, `/cdn-cgi`,
+    sitemaps, `robots.txt`, the blog feed, and any file (an address whose last part has a dot).
+  - The target is a public page of the site (a full address on `FRONTEND_BASE_URL`'s host or a
+    path, stored as the path), not a noindex page, and not the same address.
+  - One rule per address.
+  - No loops (A -> B -> A is refused).
+  - No chains: a rule to an address that already redirects is saved straight to the final
+    address, and active rules that pointed at the new rule's address move on to that final
+    address (each with a history entry "Moved on to skip a chain").
+  - A page that works today needs a second click ("This page works today...", code `live_page`).
+  - An address another page names as its canonical URL cannot be redirected; a canonical cannot
+    point at a redirected address.
+- Each change writes a version and an activity-log entry (`seo_redirect_created` / `_updated` /
+  `_deleted` / `_restored`, with from, to, on/off, and the rules moved on). After the commit it
+  clears the Worker's edge copy, clears the cached sitemap and tells IndexNow about the old
+  address.
+- Console API (behind the office-IP lock): `GET|POST /api/v1/seo/redirects/` (search, filter
+  on / off / never used, pages of 25), `GET|PUT|DELETE /api/v1/seo/redirects/<id>/`,
+  `GET /api/v1/seo/redirects/history/`, `POST /api/v1/seo/redirects/restore/`.
+- The public list `GET /api/v1/page-seo/` now also carries `redirects` (active rules only,
+  from -> to), so the Worker reads tags and rules in one request.
+- `POST /api/v1/page-seo/redirect-hit/`: the Worker reports a followed rule. Counted only when
+  the request carries the edge secret (`EDGE_SHARED_SECRET`); "last used" is written at most every
+  5 minutes per rule.
+- `sitemap.xml` and the blog sitemap leave out redirected addresses. The console page list shows
+  a "Redirected" badge.
+
+Worker and app:
+- The Worker checks the rules before it builds a page (also for addresses that would be 404) and
+  answers `301` to the full new address, keeping the query string, with
+  `Cache-Control: public, max-age=300`. Account, cart and console pages never read the rules.
+  A rule that leaves the site is ignored.
+- Console: `/console/seo/redirects` with the add/edit form, the list (search, filters, on/off,
+  last used, made by), switch on/off, two-click delete, and the history with two-click restore
+  (a deleted rule comes back). "Redirects" in the SEO sidebar is switched on.
+
+Not done in phase 3:
+- The automatic "send the old address to the new one?" prompt for blog posts waits for phase 5
+  (the blog moves to the database then).
+- "Last used" stays empty until `EDGE_SHARED_SECRET` is set on both the Worker and the backend.
+- Model and plugin address changes keep their existing automatic 301 (`ProductSlugRedirect`),
+  and `/free-3d-models` keeps its built-in redirect.
+
+## Phase 4 as built (2026-12-18)
+
+Backend:
+- `ProductImage.alt_text` and `PluginImage.alt_text` (150 characters, blank by default;
+  migrations `products/0028` and `plugins/0010`). The public model and plugin APIs return them.
+- Tables `SeoImage` (the library: address, storage path, file name, width, height, size, alt
+  text, title, caption, description, who uploaded it, who changed it last, when) and
+  `ImageTextVersion` (every save of a picture's text, with the page address for gallery
+  pictures). Migration `seo/0003_images`.
+- `seo/images.py`:
+  - Uploads use the model-picture checks (JPG, PNG or WebP, 5 MB, 20 megapixels, content must
+    match the type; no SVG) and are stored as WebP in the public bucket under `seo/images/`
+    (added to `config.media.PUBLIC_MEDIA_PREFIXES`).
+  - Text limits: alt text 150, title 200, caption 500, description 1000. Alt text and title are
+    one line (extra spaces and line breaks are folded).
+  - A library picture used as a page's share image cannot be deleted; the pages are named.
+    Deleting removes the file after the commit and cannot be undone.
+  - Gallery alt text: only published models and plugins with pictures; pictures in the page's
+    order (main picture first); only changed pictures are written. A save clears the Worker's
+    edge copy and tells IndexNow about the page.
+  - Activity log: `seo_image_uploaded`, `seo_image_saved`, `seo_image_restored`,
+    `seo_image_deleted`, `seo_picture_alt_saved`, `seo_picture_alt_restored`.
+- Console API (behind the office-IP lock): `GET|POST /api/v1/seo/images/`,
+  `GET|PUT|DELETE /api/v1/seo/images/<id>/`, `GET /api/v1/seo/images/history/?image_id=|path=`,
+  `POST /api/v1/seo/images/restore/`, `GET /api/v1/seo/galleries/?kind=model|plugin` (search,
+  "missing alt text" filter), `GET|PUT /api/v1/seo/gallery/?kind=&slug=`.
+
+Site and Worker:
+- `productGalleryImages` (shared by the app and the Worker) uses a picture's saved alt text, else
+  the built-in "Oak Chair 3D model, image 2". The share image's alt text (`og:image:alt`,
+  `twitter:image:alt`) is the main picture's saved alt text, else the model or plugin name, as
+  before.
+- Console: `/console/seo/images` with three tabs: Image library (upload with text, grid, editor
+  with copy address, pages using it, two-click delete, history with restore), 3D model pictures
+  and Plugin pictures (list with "to write" counts). `/console/seo/images/gallery?kind=&slug=`
+  edits one page's pictures (built-in text as placeholder, counter, "image of" warning, "Use the
+  built-in text", history with restore). The page editor's share image has "Choose from the image
+  library"; the picture's alt text comes along when the page has none. "Images" in the SEO
+  sidebar is switched on.
+
+Not done in phase 4:
+- Structured data lists picture addresses only (no per-picture captions).
+- Category, blog and site pictures keep their built-in alt text (the blog moves in phase 5).
+- A deleted library picture cannot be brought back; its text history stays.
+
+## Phase 5 as built (2026-12-18)
+
+Backend:
+- Tables `BlogAuthor` (name, photo, short bio, "the whole team"), `BlogCategory` (web address,
+  name, description, SEO title, meta description, order), `BlogTag` (name unique whatever the
+  capital letters, web address), `BlogPost` (title, web address, short summary, text, cover
+  picture with alt text and an optional caption linking to a page, up to 4 buttons at the end,
+  author, up to 5 categories with one main category, up to 15 tags, SEO title, meta description,
+  draft or published, go-live time, who and when) and `BlogPostVersion` (every save, restore and
+  delete). Migration `seo/0004_blog`.
+- Migration `seo/0005_blog_posts` moves the 4 posts, the 4 categories and the "AssetHive3D Team"
+  author from `frontend/src/lib/blog.ts` into the tables (from `0005_blog_posts.json`), at the same
+  addresses and dates (midnight India time). Running it again adds nothing.
+- `seo/blog.py`:
+  - A post is a draft, scheduled (published with a go-live time ahead) or live. Publishing needs
+    the short summary, text, cover picture and its alt text, an author and a category; a draft
+    needs only a title and web address.
+  - The text format is checked on save: links go to a page of the site or a full `https://`
+    address, pictures need alt text and an `https://` address. No HTML.
+  - Publishing now, or a save of a live post: after the commit, the Worker's edge copy is cleared,
+    the sitemap cache is cleared and IndexNow is told. Scheduling queues a `BackgroundJob`
+    (`seo.blog_post_live`, `seo/tasks.py`) at the go-live time that does the same.
+  - A live post's new web address adds a 301 from the old one (phase 3 rules; "Send the old
+    address to the new one" is ticked by default) and moves its saved page tags. Taking back an
+    address frees it. Drafts and scheduled posts move without a redirect.
+  - Delete keeps the post in the history; it can come back as a draft. Deleting a live post can
+    add a 301 to another page (`/blog` by default).
+  - Category address changes and deletes, and tag renames, merges and deletes, offer the same
+    redirects. A category that is any post's main category, and an author with posts, cannot be
+    deleted.
+  - Activity log: `seo_blog_post_created`, `seo_blog_post_saved`, `seo_blog_post_restored`,
+    `seo_blog_post_deleted`, `seo_blog_category_created`, `seo_blog_category_saved`,
+    `seo_blog_category_deleted`, `seo_blog_tag_renamed`, `seo_blog_tag_merged`,
+    `seo_blog_tag_deleted`, `seo_blog_author_created`, `seo_blog_author_saved`,
+    `seo_blog_author_deleted`.
+- Console API (behind the office-IP lock): `GET|POST /api/v1/seo/blog/posts/` (`?state=`, `?q=`),
+  `GET|PUT|DELETE /api/v1/seo/blog/posts/<id>/` (`?redirect_to=`), `.../history/`, `.../preview/`,
+  `GET /api/v1/seo/blog/posts/deleted/`, `POST /api/v1/seo/blog/posts/restore/`, and the same for
+  `categories/`, `tags/` (plus `tags/<id>/merge/`) and `authors/`.
+- Public API (cached at the edge like the catalog): `GET /api/v1/blog/` (every live post's
+  summary, the categories and the tags in use) and `GET /api/v1/blog/posts/<slug>/` (one live
+  post with up to 3 related posts; 404 for drafts and scheduled posts).
+- The page list in Pages reads the blog from the tables: every category, the tags of live posts
+  and every live post.
+
+Site and Worker:
+- The blog pages read the public API. The Worker draws each blog page's first HTML from it (with
+  the page's data, so the app does not ask again); if the API cannot answer, the app draws the
+  page itself. The blog is no longer built at build time (`textPages`).
+- New tag pages at `/blog/tag/<slug>`. A category or tag with fewer than 3 live posts is noindex
+  and stays out of the sitemap.
+- `/blog-sitemap.xml` and `/blog/feed.xml` are built from the API (cached 5 minutes); if the API
+  cannot answer they answer 503 instead of an empty list.
+- BlogPosting JSON-LD: the author is a Person (or the Organization for the team author), with the
+  main category and the tags as keywords. Dates are shown in India time.
+- Console: `/console/seo/blog` with four tabs: Posts (Drafts / Scheduled / Live with counts,
+  search, deleted posts with "Bring back as a draft"), Categories, Tags (rename, merge, delete)
+  and Authors. `/console/seo/blog/edit?id=` writes a post: text with a toolbar (headings, bold,
+  link, lists, picture from the library) and a live preview, cover from the library, buttons at
+  the end, author, categories with the main one, tags with "Most used", SEO title and meta
+  description with the Google preview, Save draft / Publish now / Schedule (India time) / Update
+  / Unpublish, history with restore, delete with a redirect. `/console/seo/blog/preview?id=` shows
+  the last saved version as readers will see it, behind the SEO sign-in, noindex. "Blog" in the
+  SEO sidebar and on the console home is switched on.
+
+Not done in phase 5:
+- The text editor is a plain-text box with a toolbar and a live preview, not a word-processor
+  style editor: it keeps posts free of pasted HTML.
+- A post's share picture, keywords, noindex and canonical are set in Pages once it is live (the
+  cover is the share picture until then).
+- The blog front page lists every live post on one page; past about 12 posts it needs page
+  numbers.
+- A library picture used as a blog cover or in a post's text can still be deleted (only share
+  pictures are protected).
+- The preview shows the last saved version, not unsaved changes.
+
 ## Checks after each phase
 
 Phase 1:
@@ -303,16 +481,26 @@ Phase 2:
 8. Restore an earlier version from the history: the old text comes back on the live page.
 
 Phase 3:
-9. Add `/test-old` -> `/faq`. `curl -sI https://assethive3d.com/test-old` answers `301` with
-   `Location: /faq`. Delete the rule: it answers 404 again.
-10. Try `/a` -> `/b` and `/b` -> `/a`: the second is refused as a loop.
+9. Add `/test-old` -> `/faq`. Within about 10 seconds `curl -sI https://assethive3d.com/test-old`
+   answers `301` with `Location: https://assethive3d.com/faq`. Delete the rule: it answers 404
+   again (a browser that followed it may keep it for up to 5 minutes).
+10. Add `/test-a` -> `/faq`, then try `/faq` -> `/test-a`: the second is refused as a loop. Delete
+    `/test-a`.
+
+Phase 4:
+11. Upload a test picture to the image library with alt text. Copy its address and open it: it
+    loads (WebP). Choose it as a test page's share image: `og:image` shows it.
+12. Write alt text for one picture of a live model. Within about 10 seconds
+    `curl -s https://assethive3d.com/products/<slug>` shows it in the gallery `<img alt="...">`
+    (and in `og:image:alt` for the main picture). Put it back from History.
+13. Clear the test page's share image, then delete the test picture.
 
 Phase 5:
-11. Schedule a test post 5 minutes ahead with an author, a category and two tags. Before the time
+14. Schedule a test post 5 minutes ahead with an author, a category and two tags. Before the time
     it is not on `/blog`; the preview link shows it. After the time it is on `/blog`, in the blog
     sitemap, in the RSS feed, and its JSON-LD has the author and dates.
-12. Change its web address and accept the prompt: the old address answers 301 to the new one.
-13. Delete the test post and its redirect.
+15. Change its web address and accept the prompt: the old address answers 301 to the new one.
+16. Delete the test post and its redirect.
 
 ## Message for the SEO team
 

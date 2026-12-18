@@ -198,7 +198,7 @@ describe('structured data', () => {
       seller: { '@type': 'Organization', name: 'AssetHive3D', url: 'https://assethive3d.com' },
     })
     expect(data.sku).toBe('p1')
-    expect(data.aggregateRating).toEqual({ '@type': 'AggregateRating', ratingValue: 4.5, reviewCount: 8 })
+    expect(data.aggregateRating).toEqual({ '@type': 'AggregateRating', ratingValue: 4.5, ratingCount: 8, bestRating: 5, worstRating: 1 })
     // Images are full addresses in gallery order, and the repeated thumbnail appears once.
     expect(data.image).toEqual(['https://assethive3d.com/thumb.jpg', 'https://cdn.example.com/b.jpg'])
     // The description is plain text taken from the page's own copy.

@@ -35,6 +35,40 @@ export function seoPath(subpath = ''): string {
 /** Page tags (phase 2): the list, and one page's editor (?path=/about). */
 export const SEO_PAGES = seoPath('pages')
 export const SEO_PAGE_EDIT = seoPath('pages/edit')
+/** 301 redirect rules (phase 3). */
+export const SEO_REDIRECTS = seoPath('redirects')
+/** Image library and picture alt text (phase 4). */
+export const SEO_IMAGES = seoPath('images')
+export const SEO_IMAGE_GALLERY = seoPath('images/gallery')
+/** The blog: posts, categories, tags and authors (phase 5). */
+export const SEO_BLOG = seoPath('blog')
+export const SEO_BLOG_EDIT = seoPath('blog/edit')
+/** A post exactly as readers will see it, live or not. Drawn with the site's own header. */
+export const SEO_BLOG_PREVIEW = seoPath('blog/preview')
+
+export type SeoBlogTab = 'posts' | 'categories' | 'tags' | 'authors'
+
+export function seoBlogPath(tab: SeoBlogTab = 'posts'): string {
+  return tab === 'posts' ? SEO_BLOG : `${SEO_BLOG}?tab=${tab}`
+}
+
+/** The editor for one post; no id: a new post. */
+export function seoBlogEditPath(postId?: string): string {
+  return postId ? `${SEO_BLOG_EDIT}?id=${encodeURIComponent(postId)}` : SEO_BLOG_EDIT
+}
+
+export function seoBlogPreviewPath(postId: string): string {
+  return `${SEO_BLOG_PREVIEW}?id=${encodeURIComponent(postId)}`
+}
+
+export function isSeoBlogPreviewPath(pathname: string): boolean {
+  return pathname.toLowerCase().replace(/\/+$/, '') === SEO_BLOG_PREVIEW
+}
+
+/** The alt text editor for one model's or plugin's pictures. */
+export function seoGalleryPath(kind: 'model' | 'plugin', slug: string): string {
+  return `${SEO_IMAGE_GALLERY}?${new URLSearchParams({ kind, slug }).toString()}`
+}
 
 export function seoPageEditPath(pagePath: string): string {
   return `${SEO_PAGE_EDIT}?path=${encodeURIComponent(pagePath)}`

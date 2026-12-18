@@ -103,14 +103,16 @@ describe('unknown addresses', () => {
     expect(await response.text()).toBe('')
   })
 
-  it('give a product address that cannot exist a 404 without asking the backend', async () => {
-    const upstream = vi.fn()
+  it('give a product address that cannot exist a 404 without looking the product up', async () => {
+    const upstream = vi.fn(async () => Response.json({ pages: {}, redirects: {} }))
     vi.stubGlobal('fetch', upstream)
 
     const response = await worker.fetch(new Request('https://shop.example/products/bad%20name'), createEnv())
 
     expect(response.status).toBe(404)
-    expect(upstream).not.toHaveBeenCalled()
+    // Only the SEO console's list is read: a missing address may have a 301 rule.
+    expect(upstream).toHaveBeenCalledTimes(1)
+    expect(String((upstream.mock.calls[0] as unknown[])[0])).toContain('/api/v1/page-seo/')
   })
 
   it('leave known private pages to the app', async () => {

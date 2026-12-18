@@ -35,6 +35,12 @@ class ReviewCreateSerializer(serializers.Serializer):
         return attrs
 
 
+class RatingSetSerializer(serializers.Serializer):
+    product_type = serializers.ChoiceField(choices=Review.ProductType.choices)
+    product_id = serializers.UUIDField()
+    rating = serializers.IntegerField(min_value=1, max_value=5)
+
+
 class ReviewReplySerializer(serializers.ModelSerializer):
     author = ReviewAuthorSerializer(source="user", read_only=True)
     like_count = serializers.SerializerMethodField()

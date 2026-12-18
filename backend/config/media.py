@@ -35,6 +35,8 @@ PUBLIC_MEDIA_PREFIXES = (
     "products/previews/",
     "plugins/images/",
     "avatars/",
+    # The SEO console's image library (seo.images).
+    "seo/images/",
 )
 # Feature 16 public objects live under models/{Model_ID}/; packages stay private.
 # The packages are <Model_ID>_<kind>.zip (docs/PACKAGES_PIPELINE.md), so any .zip is private.

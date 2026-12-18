@@ -1,7 +1,8 @@
 """Every public page the SEO team can set tags for, with a readable name and a group.
 
-Site pages, guides and blog pages are fixed in code; models, plugins and categories come from the
-database (the same items the public catalog and the sitemap show). Account, cart, checkout and
+Site pages and guides are fixed in code; models, plugins, categories and the blog's posts,
+categories and tags come from the database (the same items the public catalog, the blog and the
+sitemaps show). Account, cart, checkout and
 console pages are never here, so no tag can be saved for them.
 """
 
@@ -51,22 +52,6 @@ SITE_PAGES: tuple[tuple[str, str], ...] = (
     ("/cookies", "Cookie Policy"),
 )
 
-# The blog lives in frontend/src/lib/blog.ts until phase 5 moves it into the database.
-# frontend/src/lib/blog.test.ts fails when these lists and blog.ts differ.
-BLOG_POST_SLUGS = (
-    "what-is-assethive3d",
-    "how-to-buy-and-download-3d-models",
-    "what-to-check-before-buying-a-3d-model",
-    "custom-3d-modeling-service",
-)
-BLOG_CATEGORY_SLUGS = (
-    "news",
-    "tutorials",
-    "industry-and-trends",
-    "behind-the-models",
-)
-
-
 @dataclass(frozen=True)
 class Page:
     path: str
@@ -89,12 +74,44 @@ def fixed_pages() -> list[Page]:
     pages.append(Page("/guides", "Guides", GROUP_GUIDES))
     pages += [Page(f"/guides/{slug}", _title_from_slug(slug), GROUP_GUIDES) for slug in GUIDE_SLUGS]
     pages.append(Page("/blog", "Blog", GROUP_BLOG))
-    pages += [
-        Page(f"/blog/category/{slug}", f"Blog category: {_title_from_slug(slug)}", GROUP_BLOG)
-        for slug in BLOG_CATEGORY_SLUGS
-    ]
-    pages += [Page(f"/blog/{slug}", _title_from_slug(slug), GROUP_BLOG) for slug in BLOG_POST_SLUGS]
     return pages
+
+
+def blog_pages() -> list[Page]:
+    """Every blog category, every live post, and every tag that a live post has."""
+    from seo.blog import live_posts, live_tags
+    from seo.models import BlogCategory
+
+    pages = [
+        Page(f"/blog/category/{slug}", f"Blog category: {name}", GROUP_BLOG)
+        for slug, name in BlogCategory.objects.values_list("slug", "name")
+    ]
+    pages += [
+        Page(f"/blog/tag/{slug}", f"Blog tag: {name}", GROUP_BLOG)
+        for slug, name in live_tags().order_by("name").values_list("slug", "name")
+    ]
+    pages += [
+        Page(f"/blog/{slug}", title, GROUP_BLOG)
+        for slug, title in live_posts().order_by("-publish_at").values_list("slug", "title")
+    ]
+    return pages
+
+
+def _find_blog_page(path: str) -> Page | None:
+    from seo.blog import live_posts, live_tags
+    from seo.models import BlogCategory
+
+    parts = path.split("/")
+    if len(parts) == 4 and parts[2] == "category" and parts[3]:
+        name = BlogCategory.objects.filter(slug=parts[3]).values_list("name", flat=True).first()
+        return Page(path, f"Blog category: {name}", GROUP_BLOG) if name is not None else None
+    if len(parts) == 4 and parts[2] == "tag" and parts[3]:
+        name = live_tags().filter(slug=parts[3]).values_list("name", flat=True).first()
+        return Page(path, f"Blog tag: {name}", GROUP_BLOG) if name is not None else None
+    if len(parts) == 3 and parts[2]:
+        title = live_posts().filter(slug=parts[2]).values_list("title", flat=True).first()
+        return Page(path, title, GROUP_BLOG) if title is not None else None
+    return None
 
 
 def _excluded(setting_name: str, default: tuple[str, ...]) -> set[str]:
@@ -129,7 +146,7 @@ def _categories():
 
 def all_pages() -> list[Page]:
     """Every page, fixed pages first, then categories, models and plugins by name."""
-    pages = fixed_pages()
+    pages = fixed_pages() + blog_pages()
     pages += [
         Page(_slug_path("/3d-models", slug), name, GROUP_CATEGORIES)
         for slug, name in _categories().order_by("name").values_list("slug", "name")
@@ -150,6 +167,8 @@ def find_page(path: str) -> Page | None:
     for page in fixed_pages():
         if page.path == path:
             return page
+    if path.startswith("/blog/"):
+        return _find_blog_page(path)
     parts = path.split("/")
     if len(parts) != 3 or not parts[2]:
         return None

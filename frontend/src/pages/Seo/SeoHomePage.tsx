@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 
 import { AdminPageShell } from '../../components/admin/AdminPageShell'
-import { SEO_PAGES } from '../../config/adminPaths'
+import { SEO_BLOG, SEO_IMAGES, SEO_PAGES, SEO_REDIRECTS } from '../../config/adminPaths'
 import { useAuthStore } from '../../store/authStore'
 import '../../styles/seo-console.css'
 
@@ -22,19 +22,22 @@ const SECTIONS: { title: string; points: string[]; to?: string }[] = [
   },
   {
     title: 'Redirects',
+    to: SEO_REDIRECTS,
     points: [
       'Send any old address to a new one with a simple From and To list (301 redirects).',
     ],
   },
   {
     title: 'Images',
+    to: SEO_IMAGES,
     points: [
       'Upload pictures, and give each one alt text, a title, a caption and a description.',
-      'Alt text for the pictures on model pages.',
+      'Alt text for the pictures on model and plugin pages.',
     ],
   },
   {
     title: 'Blog',
+    to: SEO_BLOG,
     points: [
       'Write, edit and publish posts, now or at a date and time you pick.',
       'Authors, categories, tags, cover pictures and a full preview before publishing.',
@@ -51,7 +54,7 @@ export function SeoHomePage() {
       titleId="seo-home-title"
       eyebrow={firstName ? `Welcome, ${firstName}` : 'SEO console'}
       title="SEO console"
-      subtitle="Your workspace for search and sharing. Pages is open now; the other sections open here one by one. Every change you save is kept in a history you can restore from."
+      subtitle="Your workspace for search, sharing and the blog. Every change you save is kept in a history you can restore from."
     >
       <ul className="seo-home__sections">
         {SECTIONS.map((section) => (

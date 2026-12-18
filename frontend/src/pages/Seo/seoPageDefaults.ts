@@ -1,8 +1,9 @@
 import { listPublicCategories } from '../../api/categoriesApi'
 import { getPublicPlugin } from '../../api/pluginsApi'
 import { getPublicProduct } from '../../api/productsApi'
-import { BLOG_CATEGORIES, BLOG_PATH, getBlogPost } from '../../lib/blog'
-import { blogCategoryMeta, blogIndexMeta, blogPostMeta } from '../../lib/blogSeo'
+import { getBlogIndex, getBlogPost } from '../../api/blogApi'
+import { BLOG_PATH, getBlogCategory, getBlogTag } from '../../lib/blog'
+import { blogCategoryMeta, blogIndexMeta, blogPostMeta, blogTagMeta } from '../../lib/blogSeo'
 import { NOINDEX_CATEGORY_SLUGS, buildCategoryTitle, getCategorySeo } from '../../lib/categorySeo'
 import { guideMeta, guidesIndexMeta } from '../../lib/guideSeo'
 import { GUIDES_PATH, getGuide } from '../../lib/guides'
@@ -48,7 +49,8 @@ function defaults(values: Partial<SeoPageDefaults> & Pick<SeoPageDefaults, 'titl
   }
 }
 
-/** Built-in tags for the pages written in code (site pages, guides, blog), or undefined. */
+/** Built-in tags for the pages written in code (site pages, guides, the blog's front page), or
+ * undefined. */
 export function fixedPageDefaults(path: string): SeoPageDefaults | undefined {
   if (Object.hasOwn(STATIC_PAGE_SEO, path)) {
     const page = STATIC_PAGE_SEO[path]
@@ -62,32 +64,30 @@ export function fixedPageDefaults(path: string): SeoPageDefaults | undefined {
     const found = getGuide(guide[1])
     return found ? defaults(guideMeta(found)) : undefined
   }
-  const blogCategory = /^\/blog\/category\/([^/]+)$/.exec(path)
-  if (blogCategory) {
-    const found = BLOG_CATEGORIES.find((category) => category.slug === blogCategory[1])
-    if (!found) return undefined
-    const meta = blogCategoryMeta(found)
-    return defaults({ ...meta, hiddenByCode: 'robots' in meta })
-  }
-  const blogPost = /^\/blog\/([^/]+)$/.exec(path)
-  if (blogPost) {
-    const found = getBlogPost(blogPost[1])
-    return found ? defaults(blogPostMeta(found)) : undefined
-  }
   return undefined
+}
+
+/** Built-in tags for a blog category, tag or post, read from the blog API (the SEO console's own
+ * blog screens write them). */
+async function blogPageDefaults(path: string): Promise<SeoPageDefaults | undefined> {
+  const list = /^\/blog\/(category|tag)\/([^/]+)$/.exec(path)
+  if (list) {
+    const index = await getBlogIndex()
+    const meta = list[1] === 'category'
+      ? (() => { const found = getBlogCategory(index, list[2]); return found ? blogCategoryMeta(found, index) : undefined })()
+      : (() => { const found = getBlogTag(index, list[2]); return found ? blogTagMeta(found, index) : undefined })()
+    return meta ? defaults({ ...meta, hiddenByCode: 'robots' in meta }) : undefined
+  }
+  const post = /^\/blog\/([^/]+)$/.exec(path)
+  if (!post) return undefined
+  const meta = blogPostMeta(await getBlogPost(post[1]))
+  return defaults({ ...meta, image: meta.image ?? '', imageAlt: meta.imageAlt ?? '' })
 }
 
 /** A friendlier name than the backend's for pages written in code (a guide's or post's heading). */
 export function fixedPageName(path: string): string | undefined {
   const guide = /^\/guides\/([^/]+)$/.exec(path)
   if (guide) return getGuide(guide[1])?.h1
-  const blogPost = /^\/blog\/([^/]+)$/.exec(path)
-  if (blogPost && !path.startsWith('/blog/category/')) return getBlogPost(blogPost[1])?.h1
-  const blogCategory = /^\/blog\/category\/([^/]+)$/.exec(path)
-  if (blogCategory) {
-    const name = BLOG_CATEGORIES.find((category) => category.slug === blogCategory[1])?.name
-    return name ? `Blog category: ${name}` : undefined
-  }
   return undefined
 }
 
@@ -95,6 +95,7 @@ export function fixedPageName(path: string): string | undefined {
 export async function loadPageDefaults(path: string): Promise<SeoPageDefaults | undefined> {
   const fixed = fixedPageDefaults(path)
   if (fixed) return fixed
+  if (path.startsWith(`${BLOG_PATH}/`)) return blogPageDefaults(path)
   const match = /^\/(products|plugins|3d-models)\/([^/]+)$/.exec(path)
   if (!match) return undefined
   const slug = decodeURIComponent(match[2])

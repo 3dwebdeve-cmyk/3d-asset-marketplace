@@ -246,6 +246,8 @@ class PluginImage(models.Model):
     image_url = models.URLField()
     display_order = models.PositiveIntegerField(default=0)
     is_primary = models.BooleanField(default=False)
+    # Written by the SEO team (SEO console > Images); blank uses the built-in text.
+    alt_text = models.CharField(max_length=150, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

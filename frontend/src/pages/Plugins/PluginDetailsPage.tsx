@@ -12,6 +12,7 @@ import { isHttpNotFound } from '../../lib/apiError'
 import { formatMoney } from '../../lib/format'
 import { LICENSE_PATH } from '../../lib/legalDocuments'
 import { discountPercent } from '../../lib/pricing'
+import { shareImageAlt } from '../../lib/productPage'
 import { buildBreadcrumbJsonLd, buildPluginPageTitle, buildPluginMetaDescription, buildPluginJsonLd } from '../../lib/seo'
 import { useTrackProductView } from '../../lib/trackProductView'
 import { NotFoundPage } from '../NotFound/NotFoundPage'
@@ -281,7 +282,7 @@ export function PluginDetailsPage() {
         : 'Loading plugin details from the marketplace catalog.',
     canonicalPath: pluginQuery.data ? `/plugins/${pluginQuery.data.slug}` : undefined,
     type: 'product',
-    imageAlt: pluginQuery.data?.name,
+    imageAlt: pluginQuery.data ? shareImageAlt(pluginQuery.data.name, pluginQuery.data.images) : undefined,
     robots: isNotFound ? 'noindex' : undefined,
     image: pluginQuery.data?.thumbnail || undefined,
     jsonLd: pluginQuery.data

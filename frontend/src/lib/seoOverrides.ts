@@ -25,6 +25,8 @@ export type SeoOverrideMap = Readonly<Record<string, SeoOverrideValues>>
 
 /** Public list of every page's saved tags (backend seo.views.PublicPageSeoView). */
 export const PAGE_SEO_API_PATH = '/api/v1/page-seo/'
+/** Where the Worker reports a followed redirect (backend seo.views.RedirectHitView). */
+export const REDIRECT_HIT_API_PATH = '/api/v1/page-seo/redirect-hit/'
 /** The Worker puts the served page's own tags here, so the app has them before any request. */
 export const SEO_OVERRIDE_SCRIPT_ID = 'seo-override'
 
@@ -162,4 +164,22 @@ export function applySeoOverride<T extends OverridableSeo>(seo: T, override: Seo
   if (override.canonical_path) next.canonicalPath = override.canonical_path
   if (seo.structuredData) next.structuredData = patchStructuredData(seo.structuredData, override, origin)
   return next
+}
+
+/** 301 rules from the SEO console (phase 3): old address -> new address, both paths on this site. */
+export type RedirectMap = Readonly<Record<string, string>>
+
+const SITE_PATH = /^\/(?!\/)[^?#\s\\]*$/
+
+/** The public list's ``redirects``, keeping only rules from one site path to another. */
+export function parseRedirectMap(body: unknown): RedirectMap {
+  const rules = body && typeof body === 'object' ? (body as { redirects?: unknown }).redirects : undefined
+  if (!rules || typeof rules !== 'object' || Array.isArray(rules)) return {}
+  const map: Record<string, string> = {}
+  for (const [from, to] of Object.entries(rules as Record<string, unknown>)) {
+    if (typeof to === 'string' && from !== to && SITE_PATH.test(from) && SITE_PATH.test(to) && from.length <= 500 && to.length <= 500) {
+      map[from] = to
+    }
+  }
+  return map
 }

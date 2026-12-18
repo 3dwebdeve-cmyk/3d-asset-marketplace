@@ -374,6 +374,8 @@ class ProductImage(models.Model):
     edge_right_color = models.CharField(max_length=7, blank=True, default="")
     # Width divided by height of the render; null until sampled.
     aspect_ratio = models.FloatField(null=True, blank=True)
+    # Written by the SEO team (SEO console > Images); blank uses the built-in text.
+    alt_text = models.CharField(max_length=150, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

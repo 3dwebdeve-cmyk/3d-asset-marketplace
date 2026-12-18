@@ -81,6 +81,8 @@ export interface PluginImage {
   image_url: string
   display_order: number
   is_primary: boolean
+  /** Written in the SEO console; blank means the built-in text. */
+  alt_text?: string
   created_at: string
 }
 

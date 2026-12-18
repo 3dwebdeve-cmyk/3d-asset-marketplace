@@ -40,6 +40,7 @@ class ProductImageSerializer(serializers.ModelSerializer):
             "is_primary",
             "edge_colors",
             "aspect_ratio",
+            "alt_text",
             "created_at",
         )
         read_only_fields = fields
