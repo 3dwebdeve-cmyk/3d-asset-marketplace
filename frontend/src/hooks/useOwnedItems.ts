@@ -3,7 +3,7 @@ import { useCallback, useMemo } from 'react'
 
 import { listDownloadEntitlements } from '../api/downloadsApi'
 import type { PackageKind } from '../lib/packages'
-import { isAdministrator } from '../lib/roles'
+import { isConsoleStaff } from '../lib/roles'
 import { useAuthStore } from '../store/authStore'
 import type { CartProductType } from '../types/cart'
 import type { DownloadFile } from '../types/download'
@@ -26,7 +26,7 @@ export function useOwnedItems() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const accessToken = useAuthStore((state) => state.accessToken)
   const role = useAuthStore((state) => state.user?.role)
-  const isCustomer = isAuthenticated && Boolean(accessToken) && !isAdministrator(role)
+  const isCustomer = isAuthenticated && Boolean(accessToken) && !isConsoleStaff(role)
 
   const query = useQuery({ ...entitlementsQuery, enabled: isCustomer })
 

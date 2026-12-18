@@ -18,6 +18,29 @@ export function adminPath(subpath = ''): string {
   return `${ADMIN_BASE}${withSlash}`
 }
 
+/** The SEO team's console. SEO Editors land here; Administrators can open it too. */
+export const SEO_BASE = `${ADMIN_BASE}/seo`
+export const SEO_LOGIN = `${SEO_BASE}/login`
+
+/** Build an SEO console path, e.g. seoPath('pages') â†’ `/console/seo/pages`. */
+export function seoPath(subpath = ''): string {
+  const trimmed = subpath.trim()
+  if (!trimmed || trimmed === '/') {
+    return SEO_BASE
+  }
+  const withSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`
+  return `${SEO_BASE}${withSlash}`
+}
+
+export function isSeoConsolePath(pathname: string): boolean {
+  const lowered = pathname.toLowerCase()
+  return lowered === SEO_BASE || lowered.startsWith(`${SEO_BASE}/`)
+}
+
+export function isSeoLoginPath(pathname: string): boolean {
+  return pathname.toLowerCase().replace(/\/+$/, '') === SEO_LOGIN
+}
+
 export function isAdminSpaPath(pathname: string): boolean {
   return pathname === ADMIN_BASE || pathname.startsWith(`${ADMIN_BASE}/`)
 }

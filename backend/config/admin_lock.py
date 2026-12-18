@@ -1,7 +1,8 @@
-"""Optional network locks for Django /admin/ and SPA console admin APIs.
+"""Optional network locks for Django /admin/, the SPA admin console APIs and the SEO console.
 
 SPA UI is served at /console/ (frontend). Real protection is API-side:
-``/api/v1/auth/admin/`` and ``/api/v1/admin/``.
+``/api/v1/auth/admin/`` and ``/api/v1/admin/`` (``ADMIN_CONSOLE_ALLOWED_IPS``), and
+``/api/v1/auth/seo/`` and ``/api/v1/seo/`` (``SEO_CONSOLE_ALLOWED_IPS``).
 """
 
 from __future__ import annotations
@@ -26,6 +27,20 @@ def is_spa_admin_api_path(path: str) -> bool:
     ):
         return True
     return normalized == "/api/v1/admin" or normalized.startswith("/api/v1/admin/")
+
+
+def is_seo_console_api_path(path: str) -> bool:
+    """SEO console sign-in (/api/v1/auth/seo/*) and the SEO API (/api/v1/seo/*)."""
+    normalized = path or ""
+    for prefix in ("/api/v1/auth/seo", "/api/v1/seo"):
+        if normalized == prefix or normalized.startswith(f"{prefix}/"):
+            return True
+    return False
+
+
+def seo_console_closed_when_unset() -> bool:
+    """Staging and production keep the SEO console shut until SEO_CONSOLE_ALLOWED_IPS is set."""
+    return str(getattr(settings, "DEPLOYMENT_PROFILE", "") or "") in {"staging", "production"}
 
 
 def parse_allowed_networks(raw) -> tuple[ipaddress._BaseNetwork, ...]:
@@ -82,7 +97,10 @@ class DjangoAdminLockMiddleware:
     - ``DJANGO_ADMIN_*`` applies only to ``/admin/``.
     - ``ADMIN_CONSOLE_ALLOWED_IPS`` applies to SPA console APIs
       (``/api/v1/auth/admin/`` and ``/api/v1/admin/``).
-    Empty allowlists keep current open behaviour (local Compose, or
+    - ``SEO_CONSOLE_ALLOWED_IPS`` applies to the SEO console APIs
+      (``/api/v1/auth/seo/`` and ``/api/v1/seo/``). Empty means closed on staging and
+      production, open locally.
+    Other empty allowlists keep current open behaviour (local Compose, or
     ``ADMIN_CONSOLE_IP_LOCK_OFF`` on a deployment whose office IP keeps changing).
     """
 
@@ -107,6 +125,16 @@ class DjangoAdminLockMiddleware:
                 getattr(settings, "ADMIN_CONSOLE_ALLOWED_IPS", ())
             )
             if networks and not _client_allowed(request, networks):
+                return HttpResponseForbidden()
+
+        if is_seo_console_api_path(path):
+            networks = parse_allowed_networks(
+                getattr(settings, "SEO_CONSOLE_ALLOWED_IPS", ())
+            )
+            if not networks:
+                if seo_console_closed_when_unset():
+                    return HttpResponseForbidden()
+            elif not _client_allowed(request, networks):
                 return HttpResponseForbidden()
 
         return self.get_response(request)

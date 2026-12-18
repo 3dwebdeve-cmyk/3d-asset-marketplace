@@ -31,6 +31,10 @@ from accounts.views import (
     PasswordResetRequestView,
     ProfileView,
     RegisterView,
+    SeoLoginView,
+    SeoMfaConfirmView,
+    SeoMfaSetupView,
+    SeoMfaVerifyView,
 )
 
 app_name = "accounts"
@@ -51,6 +55,11 @@ urlpatterns = [
         name="admin-mfa-recovery-codes",
     ),
     path("admin/step-up/", AdminStepUpView.as_view(), name="admin-step-up"),
+    # SEO console sign-in. Under auth/seo/, so the SEO office-IP lock applies here.
+    path("seo/login/", SeoLoginView.as_view(), name="seo-login"),
+    path("seo/mfa/setup/", SeoMfaSetupView.as_view(), name="seo-mfa-setup"),
+    path("seo/mfa/confirm/", SeoMfaConfirmView.as_view(), name="seo-mfa-confirm"),
+    path("seo/mfa/verify/", SeoMfaVerifyView.as_view(), name="seo-mfa-verify"),
     path("admin/sessions/", AdminSessionListView.as_view(), name="admin-sessions"),
     path(
         "admin/sessions/sign-out-others/",

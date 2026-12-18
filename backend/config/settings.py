@@ -91,6 +91,7 @@ INSTALLED_APPS = [
     'search',
     'mail_log',
     'monitoring',
+    'seo',
 ]
 
 MIDDLEWARE = [
@@ -480,6 +481,15 @@ CATALOG_INGEST_ALLOWED_IPS = config(
     default="",
     cast=lambda value: [part.strip() for part in value.split(",") if part.strip()],
 )
+# SEO console lock: only these IPs/CIDRs may reach the SEO sign-in (/api/v1/auth/seo/*) and the
+# SEO API (/api/v1/seo/*). Separate from ADMIN_CONSOLE_ALLOWED_IPS, and ADMIN_CONSOLE_IP_LOCK_OFF
+# does not touch it. Empty = open locally; on staging and production an empty list keeps the
+# SEO console closed (403) until the office IP is set.
+SEO_CONSOLE_ALLOWED_IPS = config(
+    "SEO_CONSOLE_ALLOWED_IPS",
+    default="",
+    cast=lambda value: [part.strip() for part in value.split(",") if part.strip()],
+)
 # The Django admin has a password-only login, outside the /console 2FA sign-in.
 if DEPLOYMENT_PROFILE == "production" and DJANGO_ADMIN_ENABLED:
     raise ImproperlyConfigured(
@@ -492,6 +502,8 @@ if DEPLOYMENT_PROFILE in {"staging", "production"}:
         ("ADMIN_CONSOLE_ALLOWED_IPS", ADMIN_CONSOLE_ALLOWED_IPS, not ADMIN_CONSOLE_IP_LOCK_OFF),
         ("DJANGO_ADMIN_ALLOWED_IPS", DJANGO_ADMIN_ALLOWED_IPS, DJANGO_ADMIN_ENABLED),
         ("CATALOG_INGEST_ALLOWED_IPS", CATALOG_INGEST_ALLOWED_IPS, False),
+        # Not required to boot: while empty, the SEO console answers 403 (config.admin_lock).
+        ("SEO_CONSOLE_ALLOWED_IPS", SEO_CONSOLE_ALLOWED_IPS, False),
     ):
         if required and not values:
             raise ImproperlyConfigured(f"{label} must restrict administrator access.")
