@@ -9,4 +9,6 @@ coverage
 .gitignore
 **/*.test.ts
 **/*.test.tsx
+# Helpers only the tests use (src/test/blogFixture.ts reads the backend's seed file).
+src/test/
 vitest.setup.ts
