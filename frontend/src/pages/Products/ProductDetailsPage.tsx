@@ -14,7 +14,7 @@ import {
   useDocumentSeo,
 } from '../../hooks/useDocumentSeo'
 import { initialDataTime, initialProduct, initialRelated } from '../../lib/initialData'
-import { licenseLabel, productBreadcrumbs, productPriceSummary } from '../../lib/productPage'
+import { licenseLabel, productBreadcrumbs, productPriceSummary, shareImageAlt } from '../../lib/productPage'
 import { productFormats } from '../../lib/productSpecifications'
 import { isHttpNotFound } from '../../lib/apiError'
 import { formatMoney } from '../../lib/format'
@@ -449,7 +449,7 @@ export function ProductDetailsPage() {
     canonicalPath: seoPath,
     type: 'product',
     image: seoProduct?.thumbnail || seoProduct?.images[0]?.image_url || undefined,
-    imageAlt: seoProduct?.name,
+    imageAlt: seoProduct ? shareImageAlt(seoProduct.name, seoProduct.images) : undefined,
     // Placeholder (demo) products and missing products stay out of search results.
     robots: isNotFound || (seoProduct && NOINDEX_CATEGORY_SLUGS.has(seoProduct.category.slug)) ? 'noindex' : undefined,
     jsonLd: seoProduct && seoPath

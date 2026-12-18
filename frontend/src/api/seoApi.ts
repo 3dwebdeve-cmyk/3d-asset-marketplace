@@ -4,6 +4,12 @@ import type {
   SeoPageListParams,
   SeoPageSavePayload,
   SeoPageVersion,
+  SeoGallery,
+  SeoGalleryKind,
+  SeoGallerySummary,
+  SeoImageText,
+  SeoImageTextVersion,
+  SeoLibraryImage,
   SeoRedirect,
   SeoRedirectFilter,
   SeoRedirectList,
@@ -74,4 +80,59 @@ export async function restoreSeoRedirectVersion(versionId: string, confirmLivePa
     ...(confirmLivePage ? { confirm_live_page: true } : {}),
   })
   return response.data
+}
+
+/** SEO console: the image library and alt text for model and plugin pictures (phase 4). */
+
+export async function listSeoImages(params: { search?: string; page?: number; page_size?: number } = {}): Promise<{ count: number; results: SeoLibraryImage[] }> {
+  const response = await apiClient.get<{ count: number; results: SeoLibraryImage[] }>('/api/v1/seo/images/', { params })
+  return response.data
+}
+
+export async function uploadSeoImage(file: File, text: Partial<SeoImageText>): Promise<SeoLibraryImage> {
+  const form = new FormData()
+  form.append('image', file)
+  for (const [key, value] of Object.entries(text)) {
+    if (value) form.append(key, value)
+  }
+  const response = await apiClient.post<SeoLibraryImage>('/api/v1/seo/images/', form)
+  return response.data
+}
+
+export async function getSeoImage(id: string): Promise<SeoLibraryImage> {
+  const response = await apiClient.get<SeoLibraryImage>(`/api/v1/seo/images/${encodeURIComponent(id)}/`)
+  return response.data
+}
+
+export async function updateSeoImage(id: string, text: Partial<SeoImageText>): Promise<SeoLibraryImage> {
+  const response = await apiClient.put<SeoLibraryImage>(`/api/v1/seo/images/${encodeURIComponent(id)}/`, text)
+  return response.data
+}
+
+export async function deleteSeoImage(id: string): Promise<void> {
+  await apiClient.delete(`/api/v1/seo/images/${encodeURIComponent(id)}/`)
+}
+
+export async function listSeoGalleries(params: { kind: SeoGalleryKind; search?: string; filter?: 'missing'; page?: number; page_size?: number }): Promise<{ count: number; results: SeoGallerySummary[] }> {
+  const response = await apiClient.get<{ count: number; results: SeoGallerySummary[] }>('/api/v1/seo/galleries/', { params })
+  return response.data
+}
+
+export async function getSeoGallery(kind: SeoGalleryKind, slug: string): Promise<SeoGallery> {
+  const response = await apiClient.get<SeoGallery>('/api/v1/seo/gallery/', { params: { kind, slug } })
+  return response.data
+}
+
+export async function saveSeoGallery(kind: SeoGalleryKind, slug: string, pictures: { id: string; alt_text: string }[]): Promise<SeoGallery> {
+  const response = await apiClient.put<SeoGallery>('/api/v1/seo/gallery/', { kind, slug, pictures })
+  return response.data
+}
+
+export async function getSeoImageHistory(params: { image_id?: string; path?: string; page?: number }): Promise<{ count: number; results: SeoImageTextVersion[] }> {
+  const response = await apiClient.get<{ count: number; results: SeoImageTextVersion[] }>('/api/v1/seo/images/history/', { params })
+  return response.data
+}
+
+export async function restoreSeoImageText(versionId: string): Promise<void> {
+  await apiClient.post('/api/v1/seo/images/restore/', { version_id: versionId })
 }

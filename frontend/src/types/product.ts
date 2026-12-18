@@ -35,6 +35,8 @@ export interface ProductImage {
   is_primary: boolean
   edge_colors?: { left: string; right: string } | null
   aspect_ratio?: number | null
+  /** Written in the SEO console; blank means the built-in text. */
+  alt_text?: string
   created_at: string
 }
 

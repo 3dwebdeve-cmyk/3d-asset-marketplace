@@ -14,7 +14,7 @@ import {
 } from '../src/lib/seo'
 import { BLOG_SITEMAP_PATH } from '../src/lib/blog'
 import { STATIC_PAGE_SEO } from '../src/lib/seoPages'
-import { productBreadcrumbs, productPath, productPriceSummary, type BreadcrumbLink } from '../src/lib/productPage'
+import { productBreadcrumbs, productPath, productPriceSummary, shareImageAlt, type BreadcrumbLink } from '../src/lib/productPage'
 import { productFormats } from '../src/lib/productSpecifications'
 import { SESSION_HINT_SCRIPT } from '../src/lib/sessionHint'
 import type { PublicPlugin, PublicPluginDetail } from '../src/types/plugin'
@@ -188,7 +188,7 @@ export function getProductPageSeo(
     keywords: [product.name, product.category.name, '3D model', 'download 3D model'],
     ogType: 'product',
     image,
-    imageAlt: product.name,
+    imageAlt: shareImageAlt(product.name, product.images),
     productPrice: prices.isFree ? '0.00' : Number(prices.current).toFixed(2),
     productCurrency: product.currency,
     canonicalPath: path,
@@ -225,7 +225,7 @@ export function getPluginPageSeo(plugin: PublicPluginDetail, siteOrigin: string)
     keywords: [plugin.name, plugin.category.name, '3D plugin', 'download plugin'],
     ogType: 'product',
     image,
-    imageAlt: plugin.name,
+    imageAlt: shareImageAlt(plugin.name, plugin.images),
     canonicalPath: plugin.slug ? `/plugins/${plugin.slug}` : undefined,
     structuredData: buildPluginJsonLd({ ...plugin, thumbnail: image ?? '' }, siteOrigin),
     status: 200,

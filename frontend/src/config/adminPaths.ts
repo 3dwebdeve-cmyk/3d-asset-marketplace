@@ -37,6 +37,14 @@ export const SEO_PAGES = seoPath('pages')
 export const SEO_PAGE_EDIT = seoPath('pages/edit')
 /** 301 redirect rules (phase 3). */
 export const SEO_REDIRECTS = seoPath('redirects')
+/** Image library and picture alt text (phase 4). */
+export const SEO_IMAGES = seoPath('images')
+export const SEO_IMAGE_GALLERY = seoPath('images/gallery')
+
+/** The alt text editor for one model's or plugin's pictures. */
+export function seoGalleryPath(kind: 'model' | 'plugin', slug: string): string {
+  return `${SEO_IMAGE_GALLERY}?${new URLSearchParams({ kind, slug }).toString()}`
+}
 
 export function seoPageEditPath(pagePath: string): string {
   return `${SEO_PAGE_EDIT}?path=${encodeURIComponent(pagePath)}`

@@ -91,6 +91,8 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/console/seo/pages',
   '/console/seo/pages/edit',
   '/console/seo/redirects',
+  '/console/seo/images',
+  '/console/seo/images/gallery',
 ]
 
 function toRegExp(pattern: string): RegExp {

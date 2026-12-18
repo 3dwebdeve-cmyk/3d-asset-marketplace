@@ -303,3 +303,31 @@ describe('product page in the first HTML response', () => {
     },
   )
 })
+
+describe('alt text from the SEO console', () => {
+  const withAlt = {
+    ...chandelier,
+    images: [
+      { ...chandelier.images[0], alt_text: '' },
+      { ...chandelier.images[1], alt_text: 'Chrome bubble chandelier lit, seen from below' },
+    ],
+  }
+  const routes = (url: URL) =>
+    url.pathname === '/api/v1/products/' ? Response.json(related) : Response.json(withAlt)
+
+  it('uses the saved alt text in the gallery and for the share image, and the built-in text otherwise', async () => {
+    backend(routes)
+    const { doc } = await page()
+    const alts = Array.from(doc.querySelectorAll('main#page-summary img'), (img) => img.getAttribute('alt'))
+    // The primary picture (render_01) comes first and carries the saved text.
+    expect(alts).toContain('Chrome bubble chandelier lit, seen from below')
+    expect(alts).toContain('Chrome Glass Bubble Chandelier 3D model, image 2 thumbnail')
+    expect(doc.querySelector('meta[property="og:image:alt"]')?.getAttribute('content')).toBe('Chrome bubble chandelier lit, seen from below')
+  })
+
+  it('keeps the model name for the share image when the main picture has none', async () => {
+    backend(catalog)
+    const { doc } = await page()
+    expect(doc.querySelector('meta[property="og:image:alt"]')?.getAttribute('content')).toBe('Chrome Glass Bubble Chandelier')
+  })
+})

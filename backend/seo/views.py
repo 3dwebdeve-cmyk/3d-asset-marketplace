@@ -11,6 +11,7 @@ import uuid
 
 from django.db.models import Q
 from rest_framework import status
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -19,8 +20,17 @@ from rest_framework.views import APIView
 from accounts.permissions import IsSeoEditor
 from accounts.serializers import UserResponseSerializer
 from config.http_cache import PublicCatalogCacheMixin
-from seo import redirects, services
-from seo.models import OVERRIDE_FIELDS, REDIRECT_FIELDS, Redirect, RedirectVersion, SeoOverride
+from seo import images, redirects, services
+from seo.models import (
+    IMAGE_TEXT_FIELDS,
+    OVERRIDE_FIELDS,
+    REDIRECT_FIELDS,
+    ImageTextVersion,
+    Redirect,
+    RedirectVersion,
+    SeoImage,
+    SeoOverride,
+)
 from seo.pages import GROUPS, KEY_PAGES, Page, all_pages, find_page
 
 PAGE_SIZE_DEFAULT = 25
@@ -352,3 +362,192 @@ class SeoRedirectRestoreView(APIView):
             return _error(exc)
         rule = Redirect.objects.select_related("created_by", "updated_by").get(pk=rule.pk)
         return Response({**_rule_json(rule), "changed": changed})
+
+
+# --- Images (phase 4) ----------------------------------------------------------------------------
+
+
+def _name(user) -> str:
+    return (user.full_name or user.email).strip() if user else ""
+
+
+def _library_json(image: SeoImage) -> dict:
+    return {
+        "id": str(image.id),
+        "file_url": image.file_url,
+        "original_name": image.original_name,
+        "width": image.width,
+        "height": image.height,
+        "size_bytes": image.size_bytes,
+        **image.values(),
+        "uploaded_by_name": _name(image.uploaded_by),
+        "updated_by_name": _name(image.updated_by),
+        "created_at": image.created_at.isoformat(),
+        "updated_at": image.updated_at.isoformat(),
+    }
+
+
+def _text_version_json(version: ImageTextVersion) -> dict:
+    return {
+        "id": str(version.id),
+        "kind": version.kind,
+        "object_id": str(version.object_id),
+        "label": version.label,
+        "values": version.values,
+        "action": version.action,
+        "saved_by_name": version.saved_by_name,
+        "created_at": version.created_at.isoformat(),
+    }
+
+
+def _gallery_json(gallery: images.Gallery) -> dict:
+    return {
+        "kind": gallery.kind,
+        "slug": gallery.item.slug,
+        "name": gallery.item.name,
+        "path": gallery.path,
+        "pictures": [
+            {
+                "id": str(picture.id),
+                "image_url": picture.image_url,
+                "is_primary": picture.is_primary,
+                "alt_text": picture.alt_text,
+                "default_alt": images.default_alt(gallery.item.name, index),
+            }
+            for index, picture in enumerate(gallery.pictures)
+        ],
+    }
+
+
+class SeoImageLibraryView(APIView):
+    """The image library: search and pages of 24, and uploading a picture with its text."""
+
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get(self, request: Request) -> Response:
+        search = (request.query_params.get("search") or "").strip()[:200]
+        page_number = _positive_int(request.query_params.get("page"), 1, 100_000)
+        page_size = _positive_int(request.query_params.get("page_size"), 24, PAGE_SIZE_MAX)
+        count, rows = images.library_list(search, page_number, page_size)
+        return Response({"count": count, "results": [_library_json(image) for image in rows]})
+
+    def post(self, request: Request) -> Response:
+        data = {field: request.data.get(field) for field in IMAGE_TEXT_FIELDS if field in request.data}
+        try:
+            image = images.upload(request.user, request.FILES.get("image"), data)
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response(_library_json(image), status=status.HTTP_201_CREATED)
+
+
+class SeoImageDetailView(APIView):
+    """One library picture: its text, saving it, the pages using it, and deleting it."""
+
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def get(self, request: Request, pk) -> Response:
+        image = SeoImage.objects.select_related("uploaded_by", "updated_by").filter(pk=pk).first()
+        if image is None:
+            return Response({"detail": "This picture is no longer in the library."}, status=status.HTTP_404_NOT_FOUND)
+        return Response({**_library_json(image), "used_by": images.pages_using(image)})
+
+    def put(self, request: Request, pk) -> Response:
+        data = request.data if isinstance(request.data, dict) else {}
+        try:
+            image, changed = images.update_library(request.user, pk, data)
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response({**_library_json(image), "changed": changed})
+
+    def delete(self, request: Request, pk) -> Response:
+        try:
+            images.delete_library(request.user, pk)
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SeoGalleryListView(APIView):
+    """Models or plugins with pictures, with how many still use the built-in alt text."""
+
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def get(self, request: Request) -> Response:
+        kind = request.query_params.get("kind") or "model"
+        search = (request.query_params.get("search") or "").strip()[:200]
+        missing = request.query_params.get("filter") == "missing"
+        page_number = _positive_int(request.query_params.get("page"), 1, 100_000)
+        page_size = _positive_int(request.query_params.get("page_size"), PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX)
+        try:
+            count, items = images.gallery_list(kind, search, missing, page_number, page_size)
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response(
+            {
+                "count": count,
+                "results": [
+                    {
+                        "slug": item.slug,
+                        "name": item.name,
+                        "path": images._path(kind, item.slug),
+                        "picture_count": item.picture_count,
+                        "missing_count": item.missing_count,
+                    }
+                    for item in items
+                ],
+            }
+        )
+
+
+class SeoGalleryView(APIView):
+    """One model's or plugin's pictures (``?kind=&slug=``) and saving their alt text."""
+
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def get(self, request: Request) -> Response:
+        try:
+            gallery = images.get_gallery(request.query_params.get("kind") or "model", request.query_params.get("slug"))
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response(_gallery_json(gallery))
+
+    def put(self, request: Request) -> Response:
+        data = request.data if isinstance(request.data, dict) else {}
+        try:
+            gallery, changed = images.save_gallery(request.user, data.get("kind") or "model", data.get("slug"), data.get("pictures"))
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response({**_gallery_json(gallery), "changed": changed})
+
+
+class SeoImageHistoryView(APIView):
+    """Text saves for one library picture (``?image_id=``) or one gallery (``?path=``)."""
+
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def get(self, request: Request) -> Response:
+        image_id = request.query_params.get("image_id") or None
+        if image_id:
+            try:
+                image_id = uuid.UUID(image_id)
+            except ValueError:
+                return Response({"count": 0, "results": []})
+        path = (request.query_params.get("path") or "").strip()[:500]
+        page_number = _positive_int(request.query_params.get("page"), 1, 100_000)
+        count, versions = images.history(image_id=image_id, path=path, page=page_number)
+        return Response({"count": count, "results": [_text_version_json(version) for version in versions]})
+
+
+class SeoImageRestoreView(APIView):
+    """Put a picture's text back as it was in one history entry."""
+
+    permission_classes = [IsAuthenticated, IsSeoEditor]
+
+    def post(self, request: Request) -> Response:
+        data = request.data if isinstance(request.data, dict) else {}
+        try:
+            version = images.restore(request.user, data.get("version_id"))
+        except services.SeoValidationError as exc:
+            return _error(exc)
+        return Response({"restored": str(version.id)})

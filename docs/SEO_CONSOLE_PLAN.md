@@ -5,7 +5,9 @@ Phase 1 (Foundation) built 2026-12-18 on `feature/seo-editor-role`, pushed as `2
 Phase 2 (page tags, indexing, canonical, JSON-LD) built 2026-12-18 on `feature/seo-page-tags`
 (branched from `feature/seo-editor-role`), pushed as `dcb4dc13`.
 Phase 3 (redirect manager) built 2026-12-18 on `feature/seo-redirects` (branched from
-`feature/seo-page-tags`), not committed yet. Phases 4-5 not started.
+`feature/seo-page-tags`), pushed as `ffcb6bf1` plus the secret-scan fix `07989f25` (PR 916).
+Phase 4 (images) built 2026-12-18 on `feature/seo-images` (branched from
+`feature/seo-redirects`), not committed yet. Phase 5 not started.
 Feature list for the SEO team (shareable doc): https://claude.ai/artifact/LysucHTqp5aXK1MUm8yxvJ
 
 ## Goal
@@ -337,6 +339,51 @@ Not done in phase 3:
 - Model and plugin address changes keep their existing automatic 301 (`ProductSlugRedirect`),
   and `/free-3d-models` keeps its built-in redirect.
 
+## Phase 4 as built (2026-12-18)
+
+Backend:
+- `ProductImage.alt_text` and `PluginImage.alt_text` (150 characters, blank by default;
+  migrations `products/0028` and `plugins/0010`). The public model and plugin APIs return them.
+- Tables `SeoImage` (the library: address, storage path, file name, width, height, size, alt
+  text, title, caption, description, who uploaded it, who changed it last, when) and
+  `ImageTextVersion` (every save of a picture's text, with the page address for gallery
+  pictures). Migration `seo/0003_images`.
+- `seo/images.py`:
+  - Uploads use the model-picture checks (JPG, PNG or WebP, 5 MB, 20 megapixels, content must
+    match the type; no SVG) and are stored as WebP in the public bucket under `seo/images/`
+    (added to `config.media.PUBLIC_MEDIA_PREFIXES`).
+  - Text limits: alt text 150, title 200, caption 500, description 1000. Alt text and title are
+    one line (extra spaces and line breaks are folded).
+  - A library picture used as a page's share image cannot be deleted; the pages are named.
+    Deleting removes the file after the commit and cannot be undone.
+  - Gallery alt text: only published models and plugins with pictures; pictures in the page's
+    order (main picture first); only changed pictures are written. A save clears the Worker's
+    edge copy and tells IndexNow about the page.
+  - Activity log: `seo_image_uploaded`, `seo_image_saved`, `seo_image_restored`,
+    `seo_image_deleted`, `seo_picture_alt_saved`, `seo_picture_alt_restored`.
+- Console API (behind the office-IP lock): `GET|POST /api/v1/seo/images/`,
+  `GET|PUT|DELETE /api/v1/seo/images/<id>/`, `GET /api/v1/seo/images/history/?image_id=|path=`,
+  `POST /api/v1/seo/images/restore/`, `GET /api/v1/seo/galleries/?kind=model|plugin` (search,
+  "missing alt text" filter), `GET|PUT /api/v1/seo/gallery/?kind=&slug=`.
+
+Site and Worker:
+- `productGalleryImages` (shared by the app and the Worker) uses a picture's saved alt text, else
+  the built-in "Oak Chair 3D model, image 2". The share image's alt text (`og:image:alt`,
+  `twitter:image:alt`) is the main picture's saved alt text, else the model or plugin name, as
+  before.
+- Console: `/console/seo/images` with three tabs: Image library (upload with text, grid, editor
+  with copy address, pages using it, two-click delete, history with restore), 3D model pictures
+  and Plugin pictures (list with "to write" counts). `/console/seo/images/gallery?kind=&slug=`
+  edits one page's pictures (built-in text as placeholder, counter, "image of" warning, "Use the
+  built-in text", history with restore). The page editor's share image has "Choose from the image
+  library"; the picture's alt text comes along when the page has none. "Images" in the SEO
+  sidebar is switched on.
+
+Not done in phase 4:
+- Structured data lists picture addresses only (no per-picture captions).
+- Category, blog and site pictures keep their built-in alt text (the blog moves in phase 5).
+- A deleted library picture cannot be brought back; its text history stays.
+
 ## Checks after each phase
 
 Phase 1:
@@ -362,12 +409,20 @@ Phase 3:
 10. Add `/test-a` -> `/faq`, then try `/faq` -> `/test-a`: the second is refused as a loop. Delete
     `/test-a`.
 
+Phase 4:
+11. Upload a test picture to the image library with alt text. Copy its address and open it: it
+    loads (WebP). Choose it as a test page's share image: `og:image` shows it.
+12. Write alt text for one picture of a live model. Within about 10 seconds
+    `curl -s https://assethive3d.com/products/<slug>` shows it in the gallery `<img alt="...">`
+    (and in `og:image:alt` for the main picture). Put it back from History.
+13. Clear the test page's share image, then delete the test picture.
+
 Phase 5:
-11. Schedule a test post 5 minutes ahead with an author, a category and two tags. Before the time
+14. Schedule a test post 5 minutes ahead with an author, a category and two tags. Before the time
     it is not on `/blog`; the preview link shows it. After the time it is on `/blog`, in the blog
     sitemap, in the RSS feed, and its JSON-LD has the author and dates.
-12. Change its web address and accept the prompt: the old address answers 301 to the new one.
-13. Delete the test post and its redirect.
+15. Change its web address and accept the prompt: the old address answers 301 to the new one.
+16. Delete the test post and its redirect.
 
 ## Message for the SEO team
 
