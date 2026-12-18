@@ -108,14 +108,17 @@ function latestUpdate(): string {
 
 /** /blog-sitemap.xml: the blog's front page, the categories with enough posts to be indexed,
  * and every post. */
-export function blogSitemapXml(origin: string): string {
+/** /blog-sitemap.xml. ``hidden``: pages the SEO console set to noindex or gave another page as
+ * their canonical (worker/index.ts), which stay out of it. */
+export function blogSitemapXml(origin: string, hidden: ReadonlySet<string> = new Set()): string {
   const entry = (path: string, lastmod: string) =>
     `<url><loc>${escapeHtml(new URL(path, `${origin}/`).toString())}</loc>${lastmod ? `<lastmod>${escapeHtml(lastmod)}</lastmod>` : ''}</url>`
-  const urls = [
-    entry(BLOG_PATH, latestUpdate()),
-    ...BLOG_CATEGORIES.filter((category) => isBlogCategoryIndexable(category.slug)).map((category) => entry(blogCategoryPath(category.slug), newestUpdate(postsInCategory(category.slug)))),
-    ...sortedBlogPosts().map((post) => entry(blogPostPath(post.slug), post.updated)),
+  const pages: [string, string][] = [
+    [BLOG_PATH, latestUpdate()],
+    ...BLOG_CATEGORIES.filter((category) => isBlogCategoryIndexable(category.slug)).map((category): [string, string] => [blogCategoryPath(category.slug), newestUpdate(postsInCategory(category.slug))]),
+    ...sortedBlogPosts().map((post): [string, string] => [blogPostPath(post.slug), post.updated]),
   ]
+  const urls = pages.filter(([path]) => !hidden.has(path)).map(([path, lastmod]) => entry(path, lastmod))
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>\n`
 }
 

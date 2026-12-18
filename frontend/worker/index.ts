@@ -44,6 +44,7 @@ import { isAdminSpaPath } from '../src/config/adminPaths'
 import { watchBackend, type UptimeEnv } from './uptimeWatch'
 import { withTextPage } from './textPages'
 import { SALES_PATH, resolveSalesSeo } from './salesPage'
+import { PAGE_SEO_API_PATH, applySeoOverride, overrideAppliesTo, parseOverrideMap, type SeoOverrideMap } from '../src/lib/seoOverrides'
 
 interface AssetsBinding {
   fetch(request: Request): Promise<Response>
@@ -161,13 +162,13 @@ async function robotsTxt(request: Request, env: WorkerEnv, url: URL): Promise<Re
 }
 
 /** The blog's sitemap and RSS feed, built from src/lib/blog.ts (worker/blogPages.ts). */
-function blogXml(request: Request, env: WorkerEnv, url: URL): Response {
+async function blogXml(request: Request, env: WorkerEnv, url: URL): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return errorResponse(405, 'Method not allowed.')
   }
   const origin = resolveSiteOrigin(env, url)
   const feed = url.pathname === BLOG_FEED_PATH
-  const body = feed ? blogFeedXml(origin) : blogSitemapXml(origin)
+  const body = feed ? blogFeedXml(origin) : blogSitemapXml(origin, hiddenPaths(await fetchPageOverrides(env)))
   return new Response(request.method === 'HEAD' ? null : body, {
     headers: {
       'Content-Type': feed ? 'application/rss+xml; charset=utf-8' : 'application/xml; charset=utf-8',
@@ -233,6 +234,22 @@ type CatalogFetchResult =
   | { kind: 'missing' }
   | { kind: 'moved'; slug: string }
   | { kind: 'unavailable' }
+
+/** The SEO console's saved tags for every page (backend PublicPageSeoView), kept with the catalog
+ * data and cleared with it on every save. undefined: the backend did not answer. */
+async function fetchPageOverrides(env: WorkerEnv): Promise<SeoOverrideMap | undefined> {
+  const backend = optionalBackendOrigin(env.BACKEND_ORIGIN)
+  if (!backend) return undefined
+  const result = await fetchCatalogJson(new URL(PAGE_SEO_API_PATH, backend), env)
+  return result.kind === 'ok' ? parseOverrideMap(result.body) : undefined
+}
+
+/** Pages set to noindex, or pointing their canonical elsewhere: not for a sitemap. */
+function hiddenPaths(overrides: SeoOverrideMap | undefined): Set<string> {
+  return new Set(Object.entries(overrides ?? {})
+    .filter(([, values]) => values.noindex || values.canonical_path)
+    .map(([path]) => path))
+}
 
 /** Reads a public catalog endpoint. Failures are reported, never thrown, so pages still render. */
 async function fetchCatalogJson(url: URL, env: WorkerEnv): Promise<CatalogFetchResult> {
@@ -593,6 +610,16 @@ async function handleSitePath(request: Request, env: WorkerEnv, url: URL): Promi
   let seo = missingFile ? getNotFoundPageSeo('Page') : await resolvePageSeo(path, env, siteOrigin, url.searchParams)
   // Policy, help, contact and company pages: their whole text goes into the first HTML.
   if (seo && !isHead) seo = await withTextPage(seo, path, env.ASSETS, url.origin)
+  // The SEO console's saved tags for this page, laid over its built-in ones. A later catalog page
+  // or a filtered view keeps its own (src/lib/seoOverrides.ts). The list is kept at the edge with
+  // the catalog data, so reading it is quick.
+  if (seo && seo.status === 200 && !seo.redirectTo && overrideAppliesTo(url.searchParams)) {
+    const saved = await fetchPageOverrides(env)
+    if (saved) {
+      const values = saved[path]
+      seo = { ...applySeoOverride(seo, values, siteOrigin), seoOverride: { path, values: values ?? null } }
+    }
+  }
   if (seo?.redirectTo) {
     // An old address: send browsers and crawlers to the current one, keeping the query.
     const target = new URL(seo.redirectTo, url)
@@ -646,7 +673,7 @@ export async function handleRequest(
     return withSecurityHeaders(await robotsTxt(request, env, incomingUrl))
   }
   if (incomingUrl.pathname === BLOG_SITEMAP_PATH || incomingUrl.pathname === BLOG_FEED_PATH) {
-    return withSecurityHeaders(blogXml(request, env, incomingUrl))
+    return withSecurityHeaders(await blogXml(request, env, incomingUrl))
   }
   if (!isApiPath(incomingUrl.pathname) && incomingUrl.pathname !== SITEMAP_PATH) {
     const page = await handleSitePath(request, env, incomingUrl)

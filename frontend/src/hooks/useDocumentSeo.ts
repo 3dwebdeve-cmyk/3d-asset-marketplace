@@ -1,6 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
 import { DEFAULT_OG_IMAGE_PATH, DEFAULT_SOCIAL_IMAGE_ALT, SITE_NAME, getSiteUrl } from '../lib/seo'
+import { applySeoOverride, overrideAppliesTo, overridePath } from '../lib/seoOverrides'
+import { loadSeoOverrides, seoOverrideFor, seoOverrideSnapshot, subscribeSeoOverrides } from '../lib/seoOverrideStore'
 
 export interface UseDocumentSeoOptions {
   /** Page title. Omit to keep the title a parent route already set. */
@@ -113,22 +115,37 @@ function setStructuredData(json: string | null, cleanups: Cleanup[]): void {
   cleanups.push(() => script.remove())
 }
 
-export function useDocumentSeo({
-  title,
-  description,
-  robots,
-  keywords,
-  image,
-  imageAlt,
-  ogTitle,
-  ogDescription,
-  canonicalPath,
-  type,
-  jsonLd,
-  ogType = type ?? 'website',
-  article,
-  structuredData,
-}: UseDocumentSeoOptions): void {
+/** The tags saved in the SEO console for the page being shown (src/lib/seoOverrides.ts). */
+function useSavedPageTags() {
+  const snapshot = useSyncExternalStore(subscribeSeoOverrides, seoOverrideSnapshot, seoOverrideSnapshot)
+  const location = typeof window === 'undefined' ? undefined : window.location
+  const applies = location ? overrideAppliesTo(new URLSearchParams(location.search)) : false
+  const override = applies && location ? seoOverrideFor(snapshot, overridePath(location.pathname)) : null
+  useEffect(() => {
+    // Another page than the one served: its tags are in the public list.
+    if (override === undefined) loadSeoOverrides()
+  }, [override])
+  return override ?? undefined
+}
+
+export function useDocumentSeo(options: UseDocumentSeoOptions): void {
+  const override = useSavedPageTags()
+  const {
+    title,
+    description,
+    robots,
+    keywords,
+    image,
+    imageAlt,
+    ogTitle,
+    ogDescription,
+    canonicalPath,
+    type,
+    jsonLd,
+    ogType = type ?? 'website',
+    article,
+    structuredData,
+  } = applySeoOverride(options, override, getSiteOrigin())
   const articlePublished = article?.published
   const articleModified = article?.modified
   const articleSection = article?.section
