@@ -1,0 +1,5 @@
+# Findings gitleaks may skip, one per line: <commit>:<file>:<rule>:<line>.
+# Add a line only for a value that is not a real secret, and say why.
+
+# A made-up test value (EDGE_SECRET in the SEO redirect tests), replaced in the next commit.
+ffcb6bf1bda79de168bf77b20f1ba27bc534609e:backend/seo/test_redirects.py:generic-api-key:24

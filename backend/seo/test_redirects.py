@@ -21,7 +21,8 @@ from seo import redirects
 from seo.models import Redirect, RedirectVersion, SeoOverride
 
 PASSWORD = "Seo-Strong-Pass-2026!"
-EDGE_SECRET = "edge-secret-for-tests-0123456789"
+# A plain repeated letter, as in config/test_edge.py, so the secret scanner does not take it for a key.
+EDGE_SECRET = "e" * 48
 
 
 def _user(email: str, role: str = "SEO Editor", name: str = "Rae Redirect") -> User:
