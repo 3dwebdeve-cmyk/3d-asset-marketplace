@@ -31,6 +31,7 @@ import {
   type GalleryImage,
 } from '../src/lib/productPage'
 import { productSpecifications } from '../src/lib/productSpecifications'
+import { ratingSummaryText } from '../src/lib/ratings'
 import { hasSpin } from '../src/lib/spin'
 import { isFreeProduct, type PublicProduct, type PublicProductDetail } from '../src/types/product'
 import { productCardHtml, safeImageSrc } from './homeRails'
@@ -197,7 +198,12 @@ function galleryHtml(product: PublicProductDetail): string {
 function reviewsHtml(product: PublicProductDetail): string {
   const count = product.review_count ?? 0
   const list = count > 0 ? '' : '<p class="product-detail-reviews__empty">No reviews or comments yet.</p>'
-  return '<div class="product-hub-detail__media-reviews"><section class="product-detail-reviews product-detail-reviews--hub" aria-labelledby="product-reviews-heading">' +
+  // ModelRating.tsx as a signed-out visitor sees it.
+  const rating = '<section class="model-rating" aria-labelledby="model-rating-heading"><div class="model-rating__text">' +
+    '<h2 id="model-rating-heading" class="model-rating__title">Rate this model</h2>' +
+    `<p class="model-rating__summary">${escapeHtml(ratingSummaryText(product))}</p></div>` +
+    '<a class="model-rating__sign-in" href="/login">Sign in to rate</a></section>'
+  return `<div class="product-hub-detail__media-reviews">${rating}<section class="product-detail-reviews product-detail-reviews--hub" aria-labelledby="product-reviews-heading">` +
     '<div class="product-detail-reviews__header"><h2 id="product-reviews-heading" class="product-detail-section-title">' +
     `<span class="product-detail-reviews__title-icon" aria-hidden="true">★</span>Reviews &amp; Comments (${count})</h2>` +
     '<div class="product-detail-reviews__sort"><span>Sort by:</span>' +

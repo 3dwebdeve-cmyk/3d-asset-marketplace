@@ -483,6 +483,85 @@
   padding-right: 0;
 }
 
+/* "Rate this model" (ModelRating.tsx): one star rating per user, above the comment thread. */
+.model-rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--hub-border);
+}
+
+.model-rating__title {
+  margin: 0;
+  color: var(--hub-text);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.model-rating__summary,
+.model-rating__note {
+  margin: 0.2rem 0 0;
+  color: var(--hub-muted);
+  font-size: 0.875rem;
+}
+
+.model-rating__control {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.model-rating__stars {
+  display: flex;
+  gap: 0.15rem;
+}
+
+.model-rating__star {
+  border: none;
+  background: transparent;
+  color: var(--hub-border);
+  font-size: 1.6rem;
+  line-height: 1;
+  padding: 0.1rem;
+  cursor: pointer;
+}
+
+.model-rating__star--active {
+  color: var(--hub-gold);
+}
+
+.model-rating__star:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.model-rating__star:focus-visible {
+  outline: 2px solid var(--hub-blue);
+  outline-offset: 1px;
+  border-radius: 0.2rem;
+}
+
+.model-rating__sign-in {
+  border: 1px solid var(--hub-border);
+  border-radius: 999px;
+  background: var(--hub-card);
+  color: var(--hub-blue);
+  font: inherit;
+  font-weight: 600;
+  padding: 0.45rem 1rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .model-rating__control {
+    align-items: flex-start;
+  }
+}
+
 .product-hub-detail__lower-grid .product-detail-related {
   padding: 0;
   border: 0;

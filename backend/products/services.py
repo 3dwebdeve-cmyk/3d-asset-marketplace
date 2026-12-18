@@ -232,6 +232,9 @@ class ProductService(ProductMediaService):
                 )
             )
             order = order.replace("price", "list_price")
+        if order.lstrip("-") == "average_rating":
+            # Top rated: among equal averages, the one more people rated comes first.
+            return queryset.order_by(order, "-review_count", "-created_at")
         return queryset.order_by(order)
 
     @classmethod
@@ -991,6 +994,8 @@ class ProductService(ProductMediaService):
             "-total_downloads",
             "review_count",
             "-review_count",
+            "average_rating",
+            "-average_rating",
         }
         if ordering and ordering in allowed:
             return ordering

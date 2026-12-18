@@ -56,7 +56,7 @@ async function loadPluginCatalog(params: {
 }
 
 const PLUGIN_SORT_OPTIONS = CATALOG_SORT_OPTIONS.filter(
-  (option) => option.value !== '-total_downloads' && option.value !== '-review_count',
+  (option) => option.value !== '-total_downloads' && option.value !== '-review_count' && option.value !== '-average_rating',
 )
 
 // How many plugins the page's structured data lists; the Worker lists the same number (worker/index.ts).

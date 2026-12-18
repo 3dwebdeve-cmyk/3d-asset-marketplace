@@ -407,7 +407,7 @@ describe('ProductDetailsPage', () => {
         price: '39.99',
         availability: 'https://schema.org/InStock',
       })
-      expect(product.aggregateRating).toMatchObject({ ratingValue: 4.8, reviewCount: 12 })
+      expect(product.aggregateRating).toMatchObject({ ratingValue: 4.8, ratingCount: 12 })
       expect(product.image).toEqual(expect.arrayContaining(['https://cdn.example.com/thumb.jpg']))
     })
 
@@ -935,7 +935,7 @@ describe('ProductDetailsPage and the Worker\'s model page', () => {
 
   // Signed-out actions are sign-in links on the server page where the app has buttons; the app's
   // picture shape, element ids and loading hints are set apart; all else must be equal.
-  const authEntries = ['product-card__wishlist', 'product-detail-reviews__composer-trigger', 'package-options__sign-in']
+  const authEntries = ['product-card__wishlist', 'product-detail-reviews__composer-trigger', 'package-options__sign-in', 'model-rating__sign-in']
   function shape(root: Element | null) {
     return Array.from(root?.querySelectorAll('*') ?? [], (el) => {
       const auth = authEntries.some((name) => el.classList.contains(name))

@@ -13,6 +13,7 @@ from accounts.throttles import AdminReviewWriteRateThrottle, ReviewWriteRateThro
 from config.api_helpers import domain_error_response, parse_uuid
 from reviews.pagination import ReviewPagination
 from reviews.serializers import (
+    RatingSetSerializer,
     ReviewAdminSerializer,
     ReviewAdminUpdateSerializer,
     ReviewCreateSerializer,
@@ -23,7 +24,6 @@ from reviews.serializers import (
 )
 from reviews.models import Review, ReviewReaction, ReviewReply, ReviewReplyReaction
 from reviews.services import ReviewError, ReviewService
-from orders.entitlements import user_owns_catalog_item
 
 
 def _error_response(exc: ReviewError) -> Response:
@@ -123,6 +123,34 @@ class ReviewListCreateView(APIView):
         return Response(
             ReviewPublicSerializer(review, context={"request": request}).data,
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+
+class RatingView(APIView):
+    """Give or change the signed-in user's star rating, apart from the comment thread. Returns
+    the user's stars and the item's new average and count of visible ratings."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ReviewWriteRateThrottle]
+
+    def put(self, request: Request) -> Response:
+        serializer = RatingSetSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            review = ReviewService.set_rating(
+                request.user,
+                product_type=data["product_type"],
+                product_id=data["product_id"],
+                rating=data["rating"],
+            )
+        except ReviewError as exc:
+            return _error_response(exc)
+        return Response(
+            {
+                "my_rating": review.rating,
+                **ReviewService.rating_summary(review.product_type, review.product_id),
+            }
         )
 
 
@@ -273,7 +301,8 @@ class ReviewEligibilityView(APIView):
         return Response(
             {
                 "can_review": True,
-                "can_rate": user_owns_catalog_item(request.user, normalized, product_id),
+                "can_rate": ReviewService.can_rate(request.user, normalized, product_id),
+                "my_rating": ReviewService.get_my_rating(request.user, normalized, product_id),
                 "has_reviewed": existing is not None,
                 "review": (
                     ReviewPublicSerializer(existing, context={"request": request}).data

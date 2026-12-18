@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 
 import { getPublicProduct, listPublicProducts } from '../../api/productsApi'
 import { RatingDisplay } from '../../components/reviews/RatingDisplay'
+import { ModelRating } from '../../components/reviews/ModelRating'
 import { ReviewsSection } from '../../components/reviews/ReviewsSection'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { WishlistToggle } from '../../components/wishlist/WishlistToggle'
@@ -362,6 +363,12 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
           />
 
           <div className="product-hub-detail__media-reviews">
+            <ModelRating
+              productId={product.id}
+              catalogSlug={product.slug}
+              averageRating={product.average_rating}
+              reviewCount={product.review_count}
+            />
             <ReviewsSection
               productType="product"
               productId={product.id}

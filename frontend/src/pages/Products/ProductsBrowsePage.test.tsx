@@ -547,13 +547,14 @@ describe('ProductsBrowsePage', () => {
       { ...base, id: 'p-2', slug: 'free-one', name: 'Free One', price: '0.00', discount_price: null },
       { ...base, id: 'p-3', slug: 'packages', name: 'Packages', discount_price: null, price_from: '3.00' },
       { ...base, id: 'p-4', slug: 'plain', name: 'Plain', discount_price: '60.00' },
+      { ...base, id: 'p-5', slug: 'rated', name: 'Rated', average_rating: '4.50', review_count: 8 },
     ]
     const pluginBase = samplePublicPlugins.results[0]
     const plugins = [
       { ...pluginBase, id: 'g-1', slug: 'g-one', name: 'Tool One', thumbnail: 'https://media.example/g.webp', discount_price: '9.99' },
       { ...pluginBase, id: 'g-2', slug: 'g-two', name: 'Tool Two', category: null },
     ]
-    vi.mocked(productsApi.listPublicProducts).mockResolvedValue({ ...samplePublicProducts, count: 4, results: products } as never)
+    vi.mocked(productsApi.listPublicProducts).mockResolvedValue({ ...samplePublicProducts, count: 5, results: products } as never)
     vi.mocked(pluginsApi.listPublicPlugins).mockResolvedValue({ ...samplePublicPlugins, count: 2, results: plugins } as never)
     const { container } = renderProductsBrowsePage()
     await waitFor(() => expect(container.querySelectorAll('.browse-rail-section--plugins .product-card')).toHaveLength(8))

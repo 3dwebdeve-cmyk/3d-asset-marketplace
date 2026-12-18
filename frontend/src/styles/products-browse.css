@@ -1891,6 +1891,21 @@
   }
 }
 
+/* The model's star rating on a card ("★ 4.5 (8)"), only once people have rated it. */
+.product-card__stars {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0 0 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.product-card__stars-icon {
+  color: #d99a00;
+}
+
 /* The running sale's name ("Christmas Sale"). */
 .product-card__sale-name {
   margin: 0;
