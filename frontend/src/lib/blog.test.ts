@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest'
 
-import { BLOG_SEED, SEED_POSTS, blogIndexFixture, taggedPosts } from '../test/blogFixture'
+import { BLOG_SEED, SEED_POSTS, blogIndexFixture, manyPosts, taggedPosts } from '../test/blogFixture'
 import {
   BLOG_SEO,
   BLOG_SLUG,
+  blogFrontPage,
+  blogPageCount,
+  blogPageLinks,
+  blogPagePath,
   categoriesWithPosts,
   formatBlogDate,
   isBlogListIndexable,
   newestBlogUpdate,
   readBlogIndex,
+  readBlogPage,
   readBlogPost,
   wasUpdatedLater,
 } from './blog'
@@ -189,6 +194,49 @@ describe('blog helpers', () => {
     expect(blogTagMeta(tagged.tags[0], tagged)).not.toHaveProperty('robots')
     const thin = blogIndexFixture(taggedPosts({ slug: 'blender', name: 'Blender' }, 1))
     expect(blogTagMeta(thin.tags[0], thin).robots).toBe('noindex, follow')
+  })
+
+  it('splits the front page: the newest post large and 12 more on page one, 12 a page after it', () => {
+    expect([0, 1, 13, 14, 25, 26, 37].map(blogPageCount)).toEqual([1, 1, 1, 2, 2, 3, 3])
+    const posts = blogIndexFixture(manyPosts(30)).posts
+    const first = blogFrontPage(posts, 1)!
+    expect(first.featured).toBe(posts[0])
+    expect(first.posts).toEqual(posts.slice(1, 13))
+    expect(first.pageCount).toBe(3)
+    const second = blogFrontPage(posts, 2)!
+    expect(second.featured).toBeUndefined()
+    expect(second.posts).toEqual(posts.slice(13, 25))
+    expect(second.offset).toBe(13)
+    expect(blogFrontPage(posts, 3)!.posts).toEqual(posts.slice(25))
+    expect(blogFrontPage(posts, 4)).toBeUndefined()
+    expect(blogFrontPage([], 1)).toMatchObject({ pageCount: 1, posts: [] })
+  })
+
+  it('reads the page number and gives page one the clean address', () => {
+    expect(readBlogPage(new URLSearchParams(''))).toBe(1)
+    expect(readBlogPage(new URLSearchParams('page=3'))).toBe(3)
+    for (const bad of ['page=0', 'page=-2', 'page=2.5', 'page=abc', 'page=']) expect(readBlogPage(new URLSearchParams(bad))).toBe(1)
+    expect(blogPagePath(1)).toBe('/blog')
+    expect(blogPagePath(2)).toBe('/blog?page=2')
+  })
+
+  it('links every page up to 7, then the first, the last and the ones next to the current page', () => {
+    expect(blogPageLinks(1, 1)).toEqual([1])
+    expect(blogPageLinks(3, 7)).toEqual([1, 2, 3, 4, 5, 6, 7])
+    expect(blogPageLinks(1, 10)).toEqual([1, 2, 'gap', 10])
+    expect(blogPageLinks(5, 10)).toEqual([1, 'gap', 4, 5, 6, 'gap', 10])
+    // One page left out is shown itself, not as a gap.
+    expect(blogPageLinks(3, 10)).toEqual([1, 2, 3, 4, 'gap', 10])
+    expect(blogPageLinks(10, 10)).toEqual([1, 'gap', 9, 10])
+  })
+
+  it('gives each later page its own title, description and canonical address', () => {
+    const second = blogIndexMeta(2)
+    expect(second.title).toBe('AssetHive3D Blog - Page 2 | AssetHive3D')
+    expect(second.canonicalPath).toBe('/blog?page=2')
+    expect(second.description).not.toBe(blogIndexMeta().description)
+    expect(second.description.length).toBeLessThanOrEqual(160)
+    expect(blogIndexMeta(1)).toEqual(blogIndexMeta())
   })
 
   it('reads the API answers, and drops what is not a post', () => {

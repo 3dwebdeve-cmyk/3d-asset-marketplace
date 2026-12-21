@@ -469,7 +469,7 @@ async function resolvePageSeo(
   }
   const guide = resolveGuideSeo(path, siteOrigin)
   if (guide) return guide
-  if (path === '/blog' || path.startsWith('/blog/')) return resolveBlogSeo(path, siteOrigin, blogFetch(env))
+  if (path === '/blog' || path.startsWith('/blog/')) return resolveBlogSeo(path, siteOrigin, blogFetch(env), params)
   const staticSeo = getStaticPageSeo(path, siteOrigin)
   if (staticSeo) {
     if (path === '/3d-models') {

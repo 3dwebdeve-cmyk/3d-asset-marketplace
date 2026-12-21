@@ -7,6 +7,7 @@
  * (/blog-sitemap.xml) and the RSS feed (/blog/feed.xml) all read these answers.
  * The post text format is in src/lib/blogBody.ts.
  */
+import { catalogPagePath, readCatalogPage } from './modelCatalogSeo'
 
 export interface BlogAuthor {
   name: string
@@ -143,6 +144,63 @@ export function categoriesWithPosts(index: BlogIndex): BlogCategory[] {
 
 export function isBlogListIndexable(postCount: number, index?: BlogIndex): boolean {
   return postCount >= (index?.list_index_min ?? BLOG_LIST_INDEX_MIN)
+}
+
+// --- The front page's pages ---------------------------------------------------------------------
+
+/**
+ * The front page shows its newest post large and this many below it (four rows of three on a
+ * wide screen); each later page shows this many. Later pages are /blog?page=2, /blog?page=3, ...,
+ * as the model catalog's are: each is indexable with its own canonical address and title.
+ */
+export const BLOG_PAGE_SIZE = 12
+
+export interface BlogFrontPage {
+  page: number
+  pageCount: number
+  /** The newest post, drawn large: on page one only. */
+  featured?: BlogPostSummary
+  /** The posts in the grid. */
+  posts: BlogPostSummary[]
+  /** How many posts come before this page's first one. */
+  offset: number
+}
+
+export function blogPageCount(postCount: number): number {
+  return Math.max(1, 1 + Math.ceil((postCount - 1 - BLOG_PAGE_SIZE) / BLOG_PAGE_SIZE))
+}
+
+/** The page number in the address: 1 when it is missing or not a whole number above 0. */
+export function readBlogPage(params: URLSearchParams): number {
+  return readCatalogPage(params)
+}
+
+/** /blog for page one, /blog?page=N after it. */
+export function blogPagePath(page: number): string {
+  return catalogPagePath(BLOG_PATH, page)
+}
+
+/** One page of the front page (posts newest first), or undefined past the last page. */
+export function blogFrontPage(posts: readonly BlogPostSummary[], page: number): BlogFrontPage | undefined {
+  const pageCount = blogPageCount(posts.length)
+  if (page < 1 || page > pageCount) return undefined
+  if (page === 1) return { page, pageCount, featured: posts[0], posts: posts.slice(1, 1 + BLOG_PAGE_SIZE), offset: 0 }
+  const offset = 1 + BLOG_PAGE_SIZE * (page - 1)
+  return { page, pageCount, posts: posts.slice(offset, offset + BLOG_PAGE_SIZE), offset }
+}
+
+/** The page numbers to link, with 'gap' where some are left out: all of them up to 7 pages,
+ * else the first, the last, and the ones next to the current page. */
+export function blogPageLinks(current: number, pageCount: number): Array<number | 'gap'> {
+  if (pageCount <= 7) return Array.from({ length: pageCount }, (_, index) => index + 1)
+  const shown = [...new Set([1, current - 1, current, current + 1, pageCount])]
+    .filter((page) => page >= 1 && page <= pageCount)
+    .sort((a, b) => a - b)
+  return shown.flatMap((page, index): Array<number | 'gap'> => {
+    const left = index > 0 ? page - shown[index - 1] - 1 : 0
+    // One page left out is shown itself: a "…" in its place would take the same room.
+    return left === 0 ? [page] : left === 1 ? [page - 1, page] : ['gap', page]
+  })
 }
 
 /** The newest change on the blog, or '' with no posts. */
