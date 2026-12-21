@@ -119,6 +119,17 @@ export function blogIndexFixture(posts: readonly BlogPostDetail[] = SEED_POSTS):
   }
 }
 
+/** A blog with this many posts (copies of the real ones, each with its own address, title and
+ * day, newest first: "... (1)" is the newest), for the front page's page numbers. */
+export function manyPosts(count: number): BlogPostDetail[] {
+  const newest = Date.parse('2026-12-20T00:00:00+05:30')
+  return Array.from({ length: count }, (_, index) => {
+    const seed = SEED_POSTS[index % SEED_POSTS.length]
+    const day = new Date(newest - index * 86_400_000).toISOString()
+    return { ...seed, slug: `${seed.slug}-${index + 1}`, title: `${seed.title} (${index + 1})`, published_at: day, updated_at: day, related: [] }
+  })
+}
+
 /** The same posts with a tag on some of them. */
 export function taggedPosts(tag: BlogTerm, count: number, posts: readonly BlogPostDetail[] = SEED_POSTS): BlogPostDetail[] {
   return posts.map((post, index) => (index < count ? { ...post, tags: [...post.tags, tag] } : post))

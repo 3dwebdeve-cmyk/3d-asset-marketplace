@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { isBlogListIndexable, type BlogIndex, type BlogPostDetail } from '../src/lib/blog'
 import { blogSections, parseBlogBody } from '../src/lib/blogBody'
-import { SEED_POSTS, blogIndexFixture, taggedPosts } from '../src/test/blogFixture'
+import { SEED_POSTS, blogIndexFixture, manyPosts, taggedPosts } from '../src/test/blogFixture'
 import { blogFeedXml, blogSitemapXml, resolveBlogSeo, type BlogFetch } from './blogPages'
 import { renderSeoHead } from './seo'
 
@@ -58,6 +58,51 @@ describe('blog pages from the Worker', () => {
     for (const post of SEED_POSTS) expect(page.appPage?.html).toContain(`href="/blog/${post.slug}"`)
     expect(JSON.stringify(page.structuredData)).toContain('"Blog"')
     expect(page.initialData).toHaveProperty('blog')
+  })
+
+  it('split a long front page into pages with their own address, title, trail and post list', async () => {
+    const posts = manyPosts(30)
+    const fetchJson = api(posts)
+    const first = (await resolveBlogSeo('/blog', origin, fetchJson))!
+    expect(first.canonicalPath).toBe('/blog')
+    expect(first.title).toBe('AssetHive3D Blog: 3D Model Tips, Guides & News | AssetHive3D')
+    // Page one: the newest post large and the next 12, then links to pages 2 and 3.
+    for (const post of posts.slice(0, 13)) expect(first.appPage?.html).toContain(`href="/blog/${post.slug}"`)
+    expect(first.appPage?.html).not.toContain(`href="/blog/${posts[13].slug}"`)
+    expect(first.appPage?.html).toContain('<nav class="blog-pages" aria-label="Blog pages">')
+    expect(first.appPage?.html).toContain('href="/blog?page=2" rel="next"')
+    expect(first.appPage?.html).toContain('href="/blog" aria-label="Page 1" aria-current="page"')
+    expect(first.appPage?.html).not.toContain('rel="prev"')
+
+    const second = (await resolveBlogSeo('/blog', origin, fetchJson, new URLSearchParams('page=2')))!
+    expect(second.status).toBe(200)
+    expect(second.robots).toBeUndefined()
+    expect(second.canonicalPath).toBe('/blog?page=2')
+    expect(second.title).toBe('AssetHive3D Blog - Page 2 | AssetHive3D')
+    expect(second.breadcrumbs?.map((crumb) => crumb.path)).toEqual(['/', '/blog', '/blog?page=2'])
+    for (const post of posts.slice(13, 25)) expect(second.appPage?.html).toContain(`href="/blog/${post.slug}"`)
+    expect(second.appPage?.html).not.toContain(`href="/blog/${posts[0].slug}"`)
+    expect(second.appPage?.html).not.toContain('blog-card--featured')
+    expect(second.appPage?.html).toContain('href="/blog" rel="prev"')
+    expect(second.appPage?.html).toContain('href="/blog?page=3" rel="next"')
+    const graph = JSON.stringify(second.structuredData)
+    expect(graph).toContain('"CollectionPage"')
+    expect(graph).toContain('"url":"https://assethive3d.com/blog?page=2"')
+    expect(graph).toContain('"position":14')
+
+    const head = renderSeoHead('<html><head></head><body></body></html>', second, { origin, path: '/blog' })
+    expect(head).toContain('<link rel="canonical" href="https://assethive3d.com/blog?page=2" />')
+
+    const last = (await resolveBlogSeo('/blog', origin, fetchJson, new URLSearchParams('page=3')))!
+    expect(last.appPage?.html).not.toContain('rel="next"')
+    expect((await resolveBlogSeo('/blog', origin, fetchJson, new URLSearchParams('page=4')))?.status).toBe(404)
+    // A page number that is not one reads as page one.
+    expect((await resolveBlogSeo('/blog', origin, fetchJson, new URLSearchParams('page=abc')))?.canonicalPath).toBe('/blog')
+  })
+
+  it('show no page numbers while every post fits on one page', async () => {
+    const page = (await resolveBlogSeo('/blog', origin, api(manyPosts(13))))!
+    expect(page.appPage?.html).not.toContain('blog-pages')
   })
 
   it('give a category its posts, and keep one with too few posts out of search', async () => {

@@ -456,11 +456,25 @@ Not done in phase 5:
   style editor: it keeps posts free of pasted HTML.
 - A post's share picture, keywords, noindex and canonical are set in Pages once it is live (the
   cover is the share picture until then).
-- The blog front page lists every live post on one page; past about 12 posts it needs page
-  numbers.
+- Category and tag pages list all their posts on one page (no page numbers).
 - A library picture used as a blog cover or in a post's text can still be deleted (only share
   pictures are protected).
 - The preview shows the last saved version, not unsaved changes.
+
+## Blog page numbers (added 2026-12-21)
+
+- The front page shows the newest post large and the next 12 below it. Each later page,
+  `/blog?page=2`, `/blog?page=3`, ..., shows 12 more (`BLOG_PAGE_SIZE` in `src/lib/blog.ts`).
+  Page links at the bottom: "Newer posts", the page numbers, "Older posts". They are real links,
+  drawn by the app (`BlogPageLinks.tsx`) and by the Worker (`worker/blogPages.ts`), so crawlers
+  reach every post. The links only show when there are more than 13 posts.
+- Each later page can be indexed and has its own canonical address, a title like
+  "AssetHive3D Blog - Page 2 | AssetHive3D", its own description, "Page 2" in the breadcrumb
+  trail, and a CollectionPage in its JSON-LD with its posts at their real positions (14, 15, ...).
+  Tags saved in the SEO console for `/blog` apply to page one only, as for the catalog's pages.
+- A page past the last one answers 404. A page number that isn't a whole number above 0 shows
+  page one, whose canonical address is `/blog`.
+- Later pages are not in the blog sitemap: crawlers find them through the page links.
 
 ## Checks after each phase
 

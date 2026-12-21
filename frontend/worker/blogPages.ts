@@ -13,6 +13,9 @@ import {
   BLOG_SLUG,
   blogAuthorName,
   blogCategoryPath,
+  blogFrontPage,
+  blogPageLinks,
+  blogPagePath,
   blogPostApiPath,
   blogPostPath,
   blogTagPath,
@@ -25,9 +28,11 @@ import {
   postsInCategory,
   postsWithTag,
   readBlogIndex,
+  readBlogPage,
   readBlogPost,
   wasUpdatedLater,
   type BlogCategory,
+  type BlogFrontPage,
   type BlogIndex,
   type BlogPostDetail,
   type BlogPostSummary,
@@ -37,6 +42,7 @@ import { blogSections, parseBlogBody, parseInline, plainInline, type BlogBlock }
 import {
   blogCategoryMeta,
   blogCrumbs,
+  blogIndexCrumbs,
   blogIndexMeta,
   blogPostMeta,
   blogTagIntro,
@@ -117,25 +123,44 @@ function cardHtml(post: BlogPostSummary, options: { featured?: boolean; eager?: 
     '</div></article>'
 }
 
-type ListPage = { category: BlogCategory } | { tag: BlogTag } | undefined
+/** The front page's page numbers, as BlogPageLinks.tsx draws them. */
+function pageLinksHtml(front: BlogFrontPage): string {
+  if (front.pageCount <= 1) return ''
+  const { page, pageCount } = front
+  const numbers = blogPageLinks(page, pageCount).map((item) => (item === 'gap'
+    ? '<li class="blog-pages__gap" aria-hidden="true">…</li>'
+    : `<li><a class="blog-pages__page" href="${escapeHtml(blogPagePath(item))}" aria-label="Page ${item}"${item === page ? ' aria-current="page"' : ''}>${item}</a></li>`)).join('')
+  return '<nav class="blog-pages" aria-label="Blog pages">' +
+    (page > 1 ? `<a class="blog-pages__step" href="${escapeHtml(blogPagePath(page - 1))}" rel="prev"><span aria-hidden="true">‹</span>Newer posts</a>` : '') +
+    `<ol class="blog-pages__list">${numbers}</ol>` +
+    (page < pageCount ? `<a class="blog-pages__step" href="${escapeHtml(blogPagePath(page + 1))}" rel="next">Older posts<span aria-hidden="true">›</span></a>` : '') +
+    '</nav>'
+}
+
+/** A category, a tag, or one page of the front page. */
+type ListPage = { category: BlogCategory } | { tag: BlogTag } | { front: BlogFrontPage }
 
 function listHtml(index: BlogIndex, page: ListPage): string {
-  const category = page && 'category' in page ? page.category : undefined
-  const tag = page && 'tag' in page ? page.tag : undefined
+  const category = 'category' in page ? page.category : undefined
+  const tag = 'tag' in page ? page.tag : undefined
+  const front = 'front' in page ? page.front : undefined
   const heading = category ? category.name : tag ? `Posts tagged ${tag.name}` : BLOG_SEO.h1
   const intro = category ? category.description : tag ? blogTagIntro(tag) : BLOG_SEO.intro
-  const crumbs = category ? blogCrumbs({ category }) : tag ? blogCrumbs({ tag }) : blogCrumbs()
+  const crumbs = category ? blogCrumbs({ category }) : tag ? blogCrumbs({ tag }) : blogIndexCrumbs(front?.page)
   const posts = category ? postsInCategory(index, category.slug) : tag ? postsWithTag(index, tag.slug) : index.posts
-  const links = `<nav class="blog-page__categories" aria-label="Blog categories"><a href="${BLOG_PATH}"${page ? '' : ' aria-current="page"'}>All posts</a>${categoriesWithPosts(index).map((item) =>
+  const links = `<nav class="blog-page__categories" aria-label="Blog categories"><a href="${BLOG_PATH}"${front ? ' aria-current="page"' : ''}>All posts</a>${categoriesWithPosts(index).map((item) =>
     `<a href="${escapeHtml(blogCategoryPath(item.slug))}"${item.slug === category?.slug ? ' aria-current="page"' : ''}>${escapeHtml(item.name)}</a>`).join('')}</nav>`
   let list: string
   if (!posts.length) {
-    list = `<div class="blog-page__empty"><p>${category ? 'There are no posts in this category yet.' : 'There are no posts yet.'}</p>${page ? `<p><a href="${BLOG_PATH}">See all blog posts</a></p>` : ''}</div>`
+    list = `<div class="blog-page__empty"><p>${category ? 'There are no posts in this category yet.' : 'There are no posts yet.'}</p>${front ? '' : `<p><a href="${BLOG_PATH}">See all blog posts</a></p>`}</div>`
   } else {
-    const featured = page ? undefined : posts[0]
-    const rest = page ? posts : posts.slice(1)
+    // Page one of the front page shows its newest post large; later pages, a category or a tag
+    // list their posts alike.
+    const featured = front?.featured
+    const rest = front ? front.posts : posts
     list = (featured ? cardHtml(featured, { featured: true }) : '') +
-      (rest.length ? `<div class="blog-page__grid">${rest.map((post, position) => cardHtml(post, { eager: !featured && position === 0 })).join('')}</div>` : '')
+      (rest.length ? `<div class="blog-page__grid">${rest.map((post, position) => cardHtml(post, { eager: !featured && position === 0 })).join('')}</div>` : '') +
+      (front ? pageLinksHtml(front) : '')
   }
   return `<div class="blog-page"><header class="blog-page__hero"><div class="blog-page__hero-inner">${crumbsHtml(crumbs)}` +
     `<h1 id="${TITLE_ID}">${escapeHtml(heading)}</h1><p>${escapeHtml(intro)}</p>${links}</div></header>` +
@@ -185,14 +210,14 @@ export function postHtml(post: BlogPostDetail): string {
 function listPage(index: BlogIndex, page: ListPage, origin: string): PageSeo {
   const base = { ogType: 'website' as const, status: 200, serverRendered: true, initialData: { blog: index } }
   const appPage = { html: listHtml(index, page), styles: 'blog' as const, titleId: TITLE_ID }
-  if (page && 'category' in page) {
+  if ('category' in page) {
     return {
       ...blogCategoryMeta(page.category, index), ...base, appPage,
       heading: page.category.name, intro: page.category.description, breadcrumbs: blogCrumbs(page),
       structuredData: buildBlogListGraph(page, postsInCategory(index, page.category.slug), origin),
     }
   }
-  if (page) {
+  if ('tag' in page) {
     return {
       ...blogTagMeta(page.tag, index), ...base, appPage,
       heading: `Posts tagged ${page.tag.name}`, intro: blogTagIntro(page.tag), breadcrumbs: blogCrumbs(page),
@@ -200,21 +225,26 @@ function listPage(index: BlogIndex, page: ListPage, origin: string): PageSeo {
     }
   }
   return {
-    ...blogIndexMeta(), ...base, appPage,
-    heading: BLOG_SEO.h1, intro: BLOG_SEO.intro, breadcrumbs: blogCrumbs(),
-    structuredData: buildBlogIndexGraph(index, origin),
+    ...blogIndexMeta(page.front.page), ...base, appPage,
+    heading: BLOG_SEO.h1, intro: BLOG_SEO.intro, breadcrumbs: blogIndexCrumbs(page.front.page),
+    structuredData: buildBlogIndexGraph(page.front, origin),
   }
 }
 
 /** Head and page for a blog address, or undefined for any other path (and when the blog API cannot
- * answer: the app then draws the page itself). */
-export async function resolveBlogSeo(path: string, origin: string, fetchJson: BlogFetch): Promise<PageSeo | undefined> {
+ * answer: the app then draws the page itself). ``params``: the address's query, for the front
+ * page's ?page=N. */
+export async function resolveBlogSeo(path: string, origin: string, fetchJson: BlogFetch, params = new URLSearchParams()): Promise<PageSeo | undefined> {
   if (path !== BLOG_PATH && !path.startsWith(`${BLOG_PATH}/`)) return undefined
   const list = /^\/blog\/(category|tag)\/([^/]+)$/i.exec(path)
   if (path === BLOG_PATH || list) {
     const index = await fetchBlogIndex(fetchJson)
     if (!index) return undefined
-    if (!list) return listPage(index, undefined, origin)
+    if (!list) {
+      // Past the last page: not found, so an old page number does not stay in search as an empty list.
+      const front = blogFrontPage(index.posts, readBlogPage(params))
+      return front ? listPage(index, { front }, origin) : getNotFoundPageSeo('Page')
+    }
     // The address is lower case only; another spelling is not a second copy of the page.
     if (list[1] === 'category') {
       const category = getBlogCategory(index, list[2])

@@ -7,10 +7,12 @@ import {
   BLOG_SEO,
   blogAuthorName,
   blogCategoryPath,
+  blogPagePath,
   blogPostPath,
   blogTagPath,
   isBlogListIndexable,
   type BlogCategory,
+  type BlogFrontPage,
   type BlogIndex,
   type BlogPostDetail,
   type BlogPostSummary,
@@ -51,8 +53,20 @@ export function blogCoverImage(post: Pick<BlogPostSummary, 'cover_url'>): string
   return post.cover_url ? pictureCopy(post.cover_url, BLOG_SOCIAL_IMAGE_WIDTH) : ''
 }
 
-export function blogIndexMeta() {
-  return { title: buildPageTitle(BLOG_SEO.title), description: BLOG_SEO.description, canonicalPath: BLOG_PATH }
+/** The front page's trail; a later page adds itself ("Page 2"). */
+export function blogIndexCrumbs(page = 1): Crumb[] {
+  return page > 1 ? [...blogCrumbs(), { name: `Page ${page}`, path: blogPagePath(page) }] : blogCrumbs()
+}
+
+/** The front page's head. Each later page has its own title, description and canonical address,
+ * so search engines see it as a page of its own, not a copy of /blog. */
+export function blogIndexMeta(page = 1) {
+  if (page <= 1) return { title: buildPageTitle(BLOG_SEO.title), description: BLOG_SEO.description, canonicalPath: BLOG_PATH }
+  return {
+    title: buildPageTitle(`${BLOG_SEO.h1} - Page ${page}`),
+    description: `Page ${page} of the AssetHive3D Blog: earlier news, tutorials and tips for buying and using 3D models, plugins and custom 3D work.`,
+    canonicalPath: blogPagePath(page),
+  }
 }
 
 export function blogCategoryMeta(category: BlogCategory, index?: BlogIndex) {
@@ -134,30 +148,49 @@ export function buildBlogPostGraph(post: BlogPostDetail | BlogPostSummary, origi
   }
 }
 
-function postList(posts: readonly BlogPostSummary[], origin: string) {
+function postList(posts: readonly BlogPostSummary[], origin: string, offset = 0) {
   return {
     '@type': 'ItemList',
     itemListElement: posts.map((post, index) => ({
-      '@type': 'ListItem', position: index + 1, name: post.title, url: absoluteUrl(blogPostPath(post.slug), origin),
+      '@type': 'ListItem', position: offset + index + 1, name: post.title, url: absoluteUrl(blogPostPath(post.slug), origin),
     })),
   }
 }
 
-/** The blog's front page: a Blog that lists every post. */
-export function buildBlogIndexGraph(index: BlogIndex, origin = getSiteUrl()): Record<string, unknown> {
-  const url = absoluteUrl(BLOG_PATH, origin)
+/** The blog's front page: a Blog that lists the posts on page one. A later page is a
+ * CollectionPage of its posts, part of that Blog. */
+export function buildBlogIndexGraph(front: BlogFrontPage, origin = getSiteUrl()): Record<string, unknown> {
+  const blogUrl = absoluteUrl(BLOG_PATH, origin)
+  const url = absoluteUrl(blogPagePath(front.page), origin)
+  const posts = front.featured ? [front.featured, ...front.posts] : front.posts
+  const breadcrumbs = { ...entity(buildBreadcrumbJsonLd(blogIndexCrumbs(front.page), origin)), '@id': `${url}#breadcrumbs` }
+  const blog = {
+    '@type': 'Blog', '@id': `${blogUrl}#blog`, url: blogUrl,
+    name: BLOG_SEO.h1, description: BLOG_SEO.description, inLanguage: 'en',
+    publisher: { '@id': organizationId(origin) },
+    isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: origin },
+  }
+  if (front.page <= 1) {
+    return {
+      '@graph': [
+        entity(buildOrganizationJsonLd(origin)),
+        { ...blog, breadcrumb: { '@id': `${url}#breadcrumbs` }, mainEntity: postList(posts, origin) },
+        breadcrumbs,
+      ],
+    }
+  }
+  const meta = blogIndexMeta(front.page)
   return {
     '@graph': [
       entity(buildOrganizationJsonLd(origin)),
       {
-        '@type': 'Blog', '@id': `${url}#blog`, url,
-        name: BLOG_SEO.h1, description: BLOG_SEO.description, inLanguage: 'en',
-        publisher: { '@id': organizationId(origin) },
-        isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: origin },
+        '@type': 'CollectionPage', '@id': `${url}#webpage`, url,
+        name: `${BLOG_SEO.h1} - Page ${front.page}`, description: meta.description, inLanguage: 'en',
+        isPartOf: blog,
         breadcrumb: { '@id': `${url}#breadcrumbs` },
-        mainEntity: postList(index.posts, origin),
+        mainEntity: postList(posts, origin, front.offset),
       },
-      { ...entity(buildBreadcrumbJsonLd(blogCrumbs(), origin)), '@id': `${url}#breadcrumbs` },
+      breadcrumbs,
     ],
   }
 }
