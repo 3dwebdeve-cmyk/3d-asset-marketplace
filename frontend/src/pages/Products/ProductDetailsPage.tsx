@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { getPublicProduct, listPublicProducts } from '../../api/productsApi'
@@ -14,6 +14,8 @@ import {
   buildProductPageTitle,
   useDocumentSeo,
 } from '../../hooks/useDocumentSeo'
+import { useCart } from '../../hooks/useCart'
+import { useOwnedItems } from '../../hooks/useOwnedItems'
 import { initialDataTime, initialProduct, initialRelated } from '../../lib/initialData'
 import { licenseLabel, productBreadcrumbs, productPriceSummary, shareImageAlt } from '../../lib/productPage'
 import { productFormats } from '../../lib/productSpecifications'
@@ -24,7 +26,7 @@ import { discountPercent, formatSaleEnd } from '../../lib/pricing'
 import { NOINDEX_CATEGORY_SLUGS } from '../../lib/categorySeo'
 import { buildBreadcrumbJsonLd, buildProductJsonLd } from '../../lib/seo'
 import { useTrackProductView } from '../../lib/trackProductView'
-import { useAuthStore } from '../../store/authStore'
+import { useCartUiStore } from '../../store/cartUiStore'
 import { useAuthUiStore } from '../../store/authUiStore'
 import { NotFoundPage } from '../NotFound/NotFoundPage'
 import { isFreeProduct } from '../../types/product'
@@ -142,13 +144,28 @@ function ProductDetailSkeleton() {
   )
 }
 
-function PurchaseDialog({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false)
+type PurchaseIntent = 'buy' | 'cart'
+
+/**
+ * A paid model's Buy now and Add to cart buttons, and the popup they open. Buy now always shows
+ * the popup (what is inside, or the variations to pick) before payment. Add to cart needs it only
+ * when there is something to pick; a model with one package goes straight into the cart.
+ */
+function PurchaseActions({ product }: { product: PublicProductDetail }) {
+  const [intent, setIntent] = useState<PurchaseIntent | null>(null)
   const authOpen = useAuthUiStore((state) => state.isOpen)
-  const signedIn = useAuthStore((state) => state.isAuthenticated && Boolean(state.accessToken))
+  const openCartDrawer = useCartUiStore((state) => state.openDrawer)
+  const { isSignedIn, isInCart, addPackages, isPending } = useCart()
+  const { ownedPackages } = useOwnedItems()
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const triggerRef = useRef<HTMLButtonElement>(null)
+  const triggerRef = useRef<HTMLElement | null>(null)
   const titleId = useId()
+  const open = intent !== null
+
+  const owned = isSignedIn ? ownedPackages(product.id) : null
+  const ownsEverything = owned !== null && product.packages.every((item) => owned.has(item.kind))
+  const only = product.packages.length === 1 ? product.packages[0].kind : null
+  const onlyInCart = isSignedIn && only !== null && isInCart('product', product.id, only)
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current
@@ -160,33 +177,53 @@ function PurchaseDialog({ children }: { children: ReactNode }) {
     }
   }, [open, authOpen])
 
+  const show = (next: PurchaseIntent, trigger: HTMLElement) => {
+    triggerRef.current = trigger
+    setIntent(next)
+  }
+  const close = () => setIntent(null)
+
   return (
-    <>
+    <div className="product-hub-detail__actions">
       <button
-        ref={triggerRef}
         type="button"
         className="ui-button ui-button--primary"
         aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
+        onClick={(event) => show('buy', event.currentTarget)}
       >
-        {signedIn ? 'Choose packages' : 'See packages & prices'}
+        {ownsEverything ? 'Download' : 'Buy now'}
       </button>
+      {ownsEverything ? null : (
+        <button
+          type="button"
+          className="ui-button ui-button--secondary"
+          disabled={isPending}
+          onClick={(event) => {
+            if (onlyInCart) openCartDrawer()
+            else if (isSignedIn && only !== null) addPackages(product.id, [only], openCartDrawer)
+            else show('cart', event.currentTarget)
+          }}
+        >
+          {onlyInCart ? 'Go to cart' : 'Add to cart'}
+        </button>
+      )}
       <dialog
         ref={dialogRef}
         className="product-purchase-dialog"
         aria-labelledby={titleId}
         onCancel={(event) => {
           event.preventDefault()
-          setOpen(false)
+          close()
         }}
       >
         <div className="product-purchase-dialog__header">
           <h2 id={titleId}>Product packages</h2>
-          <button type="button" aria-label="Close product packages" onClick={() => setOpen(false)}>×</button>
+          <button type="button" aria-label="Close product packages" onClick={close}>×</button>
         </div>
-        {children}
+        {/* Kept in the page while closed, as the server page has it (worker/productDetail.ts). */}
+        <PackageOptions product={product} isFree={false} intent={intent ?? 'buy'} onLeave={close} />
       </dialog>
-    </>
+    </div>
   )
 }
 
@@ -279,9 +316,7 @@ function ProductDetailContent({ product }: { product: PublicProductDetail }) {
       {isFree || product.packages.length === 0 ? (
         <PackageOptions product={product} isFree={isFree} />
       ) : (
-        <PurchaseDialog key={product.id}>
-          <PackageOptions product={product} isFree={isFree} />
-        </PurchaseDialog>
+        <PurchaseActions key={product.id} product={product} />
       )}
     </div>
   )

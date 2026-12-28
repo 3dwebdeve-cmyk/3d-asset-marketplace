@@ -47,14 +47,21 @@ export function CartDrawer() {
                 </sup>
               ) : null}
             </h2>
-            <button
-              type="button"
-              className="cart-drawer__close"
-              aria-label="Close cart drawer"
-              onClick={closeDrawer}
-            >
-              ×
-            </button>
+            <div className="cart-drawer__header-actions">
+              <Link to="/cart" className="cart-drawer__expand" aria-label="Expand cart" title="Expand cart" onClick={closeDrawer}>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />
+                </svg>
+              </Link>
+              <button
+                type="button"
+                className="cart-drawer__close"
+                aria-label="Close cart drawer"
+                onClick={closeDrawer}
+              >
+                ×
+              </button>
+            </div>
           </div>
           <div className="cart-drawer__trust">
             <p className="cart-drawer__trust-title">Secure payment</p>
@@ -108,13 +115,13 @@ export function CartDrawer() {
               <strong>{formatMoney(cart.total, cart.currency)}</strong>
             </div>
             {new Set(cart.items.map((item) => `${item.product_type}:${item.product_id}`)).size > 1 ? (
-              // One model or plugin per checkout: pick which one on the cart page.
+              // One model or plugin per checkout: pick which one in the expanded cart.
               <Link
                 to="/cart"
                 className="ui-button ui-button--primary cart-checkout-button cart-checkout-button--secure"
                 onClick={closeDrawer}
               >
-                Choose one model to check out
+                Expand cart to choose one model
               </Link>
             ) : (
               <>
@@ -129,9 +136,6 @@ export function CartDrawer() {
                 </Button>
               </>
             )}
-            <Link to="/cart" className="cart-drawer__view-all" onClick={closeDrawer}>
-              View full cart details
-            </Link>
           </footer>
         ) : null}
       </aside>

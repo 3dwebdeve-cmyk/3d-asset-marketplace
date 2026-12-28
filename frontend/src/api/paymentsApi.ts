@@ -11,18 +11,20 @@ import type {
 } from '../types/payment'
 
 /**
- * Without `items` the whole cart is bought; with it, only those cart lines. Call it only from a
+ * Without `items` the whole cart is bought; with it, only those cart lines. With `direct` (Buy now)
+ * the `items` are bought at once and need not be in the cart. Call it only from a
  * button that shows the immediate-access notice (WithdrawalWaiverNotice) naming it: clicking
  * that button is the consent this request sends.
  */
 export async function createCheckoutSession(
   acceptedLegal: Record<string, string> = currentAcceptedLegalPayload(),
   items?: CheckoutItem[],
+  { direct = false }: { direct?: boolean } = {},
 ): Promise<CheckoutSessionResponse> {
   const body = { accepted_legal: acceptedLegal, withdrawal_waiver: true }
   const { data } = await apiClient.post<CheckoutSessionResponse>(
     '/api/v1/payments/checkout/',
-    items ? { ...body, items } : body,
+    items ? { ...body, items, ...(direct ? { direct } : {}) } : body,
     { headers: { 'Idempotency-Key': newId() } },
   )
   return data

@@ -233,6 +233,9 @@ function packageOptionsHtml(product: PublicProductDetail, isFree: boolean): stri
   if (packages.length === 0) return '<p class="package-options__empty">This model is not for sale yet.</p>'
   const money = (amount: string) => escapeHtml(formatMoney(amount, product.currency))
   const titleId = `package-options-${escapeHtml(product.id)}`
+  // Several packages to buy are ticked; a single one has no tick and only shows what is inside.
+  const single = packages.length === 1
+  const tickable = !isFree && !single
   const rows = packages.map((item) => {
     const id = `package-${escapeHtml(product.id)}-${escapeHtml(item.kind)}`
     const contents = packageContentsText(item.contents)
@@ -242,11 +245,11 @@ function packageOptionsHtml(product: PublicProductDetail, isFree: boolean): stri
         `${item.sale_ends_at ? `<span class="package-options__sale-ends">Until ${escapeHtml(formatSaleEnd(item.sale_ends_at))}</span>` : ''}</span>`
       : `<span class="package-options__price-current">${money(item.price)}</span>`
     return '<li class="package-options__row"><div class="package-options__main">' +
-      (isFree ? '' : `<input id="${id}" type="checkbox" class="package-options__check"${packages.length === 1 ? ' checked' : ''} />`) +
+      (tickable ? `<input id="${id}" type="checkbox" class="package-options__check" />` : '') +
       '<div class="package-options__text">' +
-      (isFree
-        ? `<span class="package-options__label">${escapeHtml(item.label)}</span>`
-        : `<label for="${id}" class="package-options__label">${escapeHtml(item.label)}</label>`) +
+      (tickable
+        ? `<label for="${id}" class="package-options__label">${escapeHtml(item.label)}</label>`
+        : `<span class="package-options__label">${escapeHtml(item.label)}</span>`) +
       `<p class="package-options__description">${escapeHtml(item.description)}</p>` +
       (contents ? `<p class="package-options__contents"><span class="package-options__contents-label">In the zip:</span> ${escapeHtml(contents)}</p>` : '') +
       `</div></div><div class="package-options__side"><span class="package-options__size">${escapeHtml(formatFileSize(item.file_size))}</span>` +
@@ -262,14 +265,14 @@ function packageOptionsHtml(product: PublicProductDetail, isFree: boolean): stri
       `<p class="package-options__bundle-price"><s class="package-options__price-original">${money(offer.subtotal)}</s> ` +
       `<span class="package-options__price-current">${money(offer.price)}</span></p></div>`
     : ''
-  // A model's only package starts ticked, so its price is the total.
-  const total = packages.length === 1 ? `1 package: ${money(packages[0].effective_price)}` : 'Tick the packages you want.'
+  // A model's only package is already chosen, so its price is the total.
+  const total = single ? `1 package: ${money(packages[0].effective_price)}` : 'Tick the packages you want.'
   const footer = isFree
     ? ''
     : `<div class="package-options__footer"><p class="package-options__total" aria-live="polite">${total}</p>` +
       '<a class="ui-button ui-button--primary package-options__sign-in" href="/login">Sign in to buy</a></div>'
   return `<section class="package-options" aria-labelledby="${titleId}"><h2 id="${titleId}" class="package-options__title">` +
-    `${isFree ? 'Free downloads' : 'Choose your packages'}</h2><ul class="package-options__list">${rows}</ul>${bundle}${footer}</section>`
+    `${isFree ? 'Free downloads' : single ? 'What you get' : 'Choose your packages'}</h2><ul class="package-options__list">${rows}</ul>${bundle}${footer}</section>`
 }
 
 function purchaseHtml(product: PublicProductDetail): string {
@@ -295,14 +298,13 @@ function purchaseHtml(product: PublicProductDetail): string {
     `<a href="${LICENSE_PATH}#${escapeHtml(license)}">${escapeHtml(licenseLabel(product.license_type))} License</a></p></div></div>`
   const options = packageOptionsHtml(product, isFree)
   // A paid model's packages wait in a closed box, as in the app (and a crawler reads them there).
-  // The button's words follow the saved session hint, as the header does (src/lib/sessionHint.ts).
   const action = isFree || packages.length === 0
     ? options
-    : '<button type="button" class="ui-button ui-button--primary" aria-haspopup="dialog">' +
-      '<span data-session="guest">See packages &amp; prices</span><span data-session="signed-in">Choose packages</span></button>' +
+    : '<div class="product-hub-detail__actions"><button type="button" class="ui-button ui-button--primary" aria-haspopup="dialog">Buy now</button>' +
+      '<button type="button" class="ui-button ui-button--secondary">Add to cart</button>' +
       '<dialog class="product-purchase-dialog" aria-labelledby="product-packages-heading"><div class="product-purchase-dialog__header">' +
       '<h2 id="product-packages-heading">Product packages</h2><button type="button" aria-label="Close product packages">×</button></div>' +
-      `${options}</dialog>`
+      `${options}</dialog></div>`
   return `<div class="product-hub-detail__purchase">${info}${action}</div>`
 }
 

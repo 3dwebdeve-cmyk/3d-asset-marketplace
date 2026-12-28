@@ -50,6 +50,23 @@ class CheckoutService:
         return ""
 
     @classmethod
+    def _log_stripe_failure(cls, exc: stripe.error.StripeError, order: Order) -> None:
+        """Say in the server log why Stripe refused: the buyer only sees a general message."""
+        # Stripe's text for a refused request names the bad setting. Other errors' text can
+        # quote part of the secret key, so only their type and codes are logged.
+        message = str(exc.user_message or "") if isinstance(exc, stripe.error.InvalidRequestError) else ""
+        logger.error(
+            "stripe_checkout_refused order_id=%s type=%s code=%s param=%s http_status=%s request_id=%s message=%s",
+            order.pk,
+            type(exc).__name__,
+            cls._stripe_error_code(exc),
+            getattr(exc, "param", "") or "",
+            exc.http_status,
+            exc.request_id,
+            message,
+        )
+
+    @classmethod
     def _expire_local_pending_checkout(cls, payment: Payment) -> None:
         """Close a verified-stale local checkout without touching paid rows."""
         with transaction.atomic():
@@ -79,6 +96,9 @@ class CheckoutService:
             })
         return {
             "mode": "payment",
+            # We are the seller. Managed Payments (Stripe's Link as seller) is on by default for
+            # the account and refuses items without a tax code: switch it off for every session.
+            "managed_payments": {"enabled": False},
             "line_items": line_items,
             "customer_email": user.email,
             "client_reference_id": str(user.id),
@@ -87,6 +107,12 @@ class CheckoutService:
             "metadata": {"order_id": str(order.id)},
             "payment_intent_data": {"metadata": {"order_id": str(order.id)}},
         }
+
+    @classmethod
+    def _item_page_url(cls, order: Order) -> str:
+        item = order.items.all()[0]
+        section = "products" if item.product_type == "product" else "plugins"
+        return f"{settings.FRONTEND_BASE_URL.rstrip('/')}/{section}/{item.slug}"
 
     @classmethod
     def _require_legal_acceptance(cls, user: User, *, accepted_legal=None) -> None:
@@ -109,15 +135,19 @@ class CheckoutService:
         *,
         accepted_legal=None,
         selected=None,
+        direct=False,
         withdrawal_waiver_at=None,
     ) -> dict[str, str]:
-        """``withdrawal_waiver_at``: when the buyer ticked the immediate-access box. The checkout
+        """``direct`` (Buy now) pays for ``selected`` without them being in the cart.
+
+        ``withdrawal_waiver_at``: when the buyer ticked the immediate-access box. The checkout
         API requires it; it is recorded on the order with the current Refund Policy version."""
         with session_advisory_lock(f"checkout-user:{user.pk}"):
             result = cls._create_checkout_session_locked(
                 user,
                 accepted_legal=accepted_legal,
                 selected=selected,
+                direct=direct,
                 withdrawal_waiver_at=withdrawal_waiver_at,
             )
         from analytics.funnel import Event, record_funnel_event
@@ -128,7 +158,7 @@ class CheckoutService:
 
     @classmethod
     def _create_checkout_session_locked(
-        cls, user, *, accepted_legal=None, selected=None, withdrawal_waiver_at=None
+        cls, user, *, accepted_legal=None, selected=None, direct=False, withdrawal_waiver_at=None
     ):
         cls._require_legal_acceptance(user, accepted_legal=accepted_legal)
 
@@ -148,7 +178,10 @@ class CheckoutService:
         # crash after remote creation can then retry the exact same operation.
         with transaction.atomic():
             try:
-                order = OrderService.create_from_cart(user, reuse_pending=True, selected=selected)
+                if direct:
+                    order = OrderService.create_direct(user, selected)
+                else:
+                    order = OrderService.create_from_cart(user, reuse_pending=True, selected=selected)
             except OrderError as exc:
                 raise CheckoutError(exc.message, field=exc.field) from exc
 
@@ -168,6 +201,9 @@ class CheckoutService:
             attempt, _ = CheckoutAttempt.objects.get_or_create(order=order)
             if not attempt.request_payload:
                 attempt.request_payload = cls._request_payload(order, user)
+                if direct:
+                    # Cancelling on Stripe returns to the page the buyer pressed Buy now on.
+                    attempt.request_payload["cancel_url"] = cls._item_page_url(order)
                 attempt.save(update_fields=["request_payload", "updated_at"])
             existing = Payment.objects.filter(order=order, status=Payment.Status.PENDING).first()
             key_is_recent = attempt.created_at > timezone.now() - timedelta(hours=23)
@@ -214,10 +250,18 @@ class CheckoutService:
                 idempotency_key=f"checkout-attempt-{attempt.idempotency_key}",
             )
         except stripe.error.StripeError as exc:
+            cls._log_stripe_failure(exc, order)
             with transaction.atomic():
                 attempt = CheckoutAttempt.objects.select_for_update().get(pk=attempt.pk)
-                if attempt.status == CheckoutAttempt.Status.PREPARED:
-                    attempt.status = CheckoutAttempt.Status.REVIEW
+                # A refused request made no session, and Stripe replays that answer to the same
+                # key for a day: close the attempt so the next try is a new one. After any other
+                # error a session may exist, so the attempt is kept for the same key.
+                refused = isinstance(exc, stripe.error.InvalidRequestError)
+                unresolved = (CheckoutAttempt.Status.PREPARED, CheckoutAttempt.Status.REVIEW)
+                if attempt.status in unresolved and not attempt.stripe_checkout_session_id:
+                    attempt.status = (
+                        CheckoutAttempt.Status.EXPIRED if refused else CheckoutAttempt.Status.REVIEW
+                    )
                     attempt.save(update_fields=["status", "updated_at"])
             raise CheckoutError(
                 "Unable to start checkout. Please try again.",

@@ -184,7 +184,7 @@ export function CommerceCtaGroup({
 
       {showCheckoutNote ? (
         <p className="product-detail-cta__note">
-          Buy now adds this item to your cart and opens Stripe checkout. Package downloads unlock
+          Buy now opens Stripe checkout for this item. Package downloads unlock
           after payment. No package files are exposed on this page.
         </p>
       ) : null}

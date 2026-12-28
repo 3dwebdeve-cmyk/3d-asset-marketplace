@@ -1,6 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 
-import { addCartItem, getCart } from '../api/cartApi'
 import { createCheckoutSession } from '../api/paymentsApi'
 import { getApiErrorMessage } from '../lib/apiError'
 import { rememberCheckoutOrderId } from '../lib/checkoutReturn'
@@ -9,6 +8,9 @@ import type { LineKind } from '../lib/packages'
 import { toast } from '../lib/toast'
 import type { CartProductType } from '../types/cart'
 import type { CheckoutItem } from '../types/payment'
+import { useResetOnPageRestore } from './useResetOnPageRestore'
+
+const BUY_NOW_FAILED = 'Could not start checkout. Please try again.'
 
 interface BuyNowPayload {
   productType: CartProductType
@@ -17,41 +19,25 @@ interface BuyNowPayload {
   packageKinds: LineKind[]
 }
 
+/** Buy now goes straight to Stripe: nothing is put in the cart, and the cart is left as it is. */
 export function useBuyNow() {
-  const queryClient = useQueryClient()
-
   const buyNowMutation = useMutation({
-    mutationFn: async ({ productType, productId, packageKinds }: BuyNowPayload) => {
+    mutationFn: ({ productType, productId, packageKinds }: BuyNowPayload) => {
       const lines: CheckoutItem[] =
         productType === 'product'
           ? packageKinds.map((kind) => ({ product_type: productType, product_id: productId, package_kind: kind }))
           : [{ product_type: productType, product_id: productId }]
-      const cart = await getCart()
-      for (const line of lines) {
-        const alreadyInCart = cart.items.some(
-          (item) =>
-            item.product_type === line.product_type &&
-            item.product_id === line.product_id &&
-            item.package_kind === (line.package_kind ?? ''),
-        )
-        if (!alreadyInCart) {
-          await addCartItem({ ...line, quantity: 1 })
-        }
-      }
-      await queryClient.invalidateQueries({ queryKey: ['cart'] })
-      // Buy Now pays for these lines only; the rest of the cart stays for later.
-      return createCheckoutSession(currentAcceptedLegalPayload(), lines)
+      return createCheckoutSession(currentAcceptedLegalPayload(), lines, { direct: true })
     },
     onSuccess: (data) => {
       rememberCheckoutOrderId(data.order_id)
       window.location.href = data.checkout_url
     },
     onError: (error) => {
-      toast.error(
-        getApiErrorMessage(error, 'Could not start checkout. Please try again.'),
-      )
+      toast.error(getApiErrorMessage(error, BUY_NOW_FAILED))
     },
   })
+  useResetOnPageRestore(buyNowMutation.reset)
 
   return {
     /** Buy a plugin, or the given packages of a model, at once. */
@@ -59,5 +45,6 @@ export function useBuyNow() {
       buyNowMutation.mutate({ productType, productId, packageKinds })
     },
     isRedirecting: buyNowMutation.isPending || buyNowMutation.isSuccess,
+    errorMessage: buyNowMutation.error ? getApiErrorMessage(buyNowMutation.error, BUY_NOW_FAILED) : null,
   }
 }
