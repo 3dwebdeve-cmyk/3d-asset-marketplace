@@ -324,7 +324,6 @@ class CreateCheckoutSessionTests(PaymentsTestMixin, APITestCase):
         mock_session_create.assert_called_once()
 
 
-@override_settings(STRIPE_WEBHOOK_SECRET="whsec_test")
 class DirectCheckoutTests(PaymentsTestMixin, APITestCase):
     """Buy now: pay for the chosen item without putting it in the cart."""
 
@@ -446,6 +445,7 @@ class DirectCheckoutTests(PaymentsTestMixin, APITestCase):
         self.assertEqual(first.kwargs["idempotency_key"], second.kwargs["idempotency_key"])
 
 
+@override_settings(STRIPE_WEBHOOK_SECRET="whsec_test")
 class StripeWebhookTests(PaymentsTestMixin, APITestCase):
     def setUp(self) -> None:
         super().setUp()

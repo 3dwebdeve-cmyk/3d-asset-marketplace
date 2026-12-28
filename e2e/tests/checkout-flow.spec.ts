@@ -19,18 +19,12 @@ test.describe('marketplace checkout commerce', () => {
     await expect(viewer.or(viewerLoading)).toBeVisible({ timeout: 45_000 })
     await expect(viewer).toBeVisible({ timeout: 60_000 })
 
-    // Open the purchase dialog before selecting a package.
-    await page.getByRole('button', { name: 'Choose packages', exact: true }).click()
-    const purchaseDialog = page.getByRole('dialog', { name: 'Product packages' })
-    await expect(purchaseDialog).toBeVisible()
-    const packages = purchaseDialog.getByRole('region', { name: 'Choose your packages' })
-    await packages.getByRole('checkbox', { name: 'GLB Only' }).check()
-    await packages.getByRole('button', { name: 'Add selected to cart' }).click()
-    await expect(packages.getByRole('link', { name: 'In cart' })).toBeVisible({
-      timeout: 15_000,
-    })
+    // This model has one package, so Add to cart puts it in at once and opens the cart panel.
+    await page.getByRole('button', { name: 'Add to cart', exact: true }).click()
 
-    await page.goto('/cart')
+    // The full cart page is reached from the panel's expand button.
+    await page.getByRole('link', { name: 'Expand cart' }).click({ timeout: 15_000 })
+    await expect(page).toHaveURL(/\/cart$/)
     await expect(page.getByRole('heading', { name: 'Your cart' })).toBeVisible()
     await expect(page.getByText('E2E Checkout Chair')).toBeVisible()
 
