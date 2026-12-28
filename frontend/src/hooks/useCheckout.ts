@@ -6,6 +6,7 @@ import { rememberCheckoutOrderId } from '../lib/checkoutReturn'
 import { currentAcceptedLegalPayload } from '../lib/legalDocuments'
 import { toast } from '../lib/toast'
 import type { CheckoutItem } from '../types/payment'
+import { useResetOnPageRestore } from './useResetOnPageRestore'
 
 export function useCheckout() {
   const checkoutMutation = useMutation({
@@ -19,6 +20,7 @@ export function useCheckout() {
       toast.error(getApiErrorMessage(error, 'Could not start checkout. Please try again.'))
     },
   })
+  useResetOnPageRestore(checkoutMutation.reset)
 
   return {
     /** Buy the given cart lines, or the whole cart. */

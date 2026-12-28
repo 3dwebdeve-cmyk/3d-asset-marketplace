@@ -124,11 +124,11 @@ export function useCart() {
   )
 
   const addPackages = useCallback(
-    (productId: string, packageKinds: LineKind[]) => {
+    (productId: string, packageKinds: LineKind[], onAdded?: () => void) => {
       if (!isSignedIn || packageKinds.length === 0) {
         return
       }
-      addPackagesMutation.mutate({ productId, packageKinds })
+      addPackagesMutation.mutate({ productId, packageKinds }, { onSuccess: onAdded })
     },
     [addPackagesMutation, isSignedIn],
   )
@@ -173,6 +173,9 @@ export function useCart() {
     isInCart,
     add,
     addPackages,
+    addPackagesErrorMessage: addPackagesMutation.error
+      ? getApiErrorMessage(addPackagesMutation.error, 'Could not add to cart.')
+      : null,
     updateQuantity,
     remove,
     clear,

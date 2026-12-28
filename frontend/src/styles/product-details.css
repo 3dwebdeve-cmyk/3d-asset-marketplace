@@ -1116,6 +1116,15 @@ button.product-detail-cta__link {
   gap: 0.5rem;
 }
 
+button.package-options__in-cart {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .package-options__actions > * {
   flex: 1 1 10rem;
 }

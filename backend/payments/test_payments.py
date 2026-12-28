@@ -325,6 +325,127 @@ class CreateCheckoutSessionTests(PaymentsTestMixin, APITestCase):
 
 
 @override_settings(STRIPE_WEBHOOK_SECRET="whsec_test")
+class DirectCheckoutTests(PaymentsTestMixin, APITestCase):
+    """Buy now: pay for the chosen item without putting it in the cart."""
+
+    def _buy(self, *lines, **extra):
+        items = [
+            {"product_type": kind, "product_id": str(pk), "package_kind": package}
+            for kind, pk, package in lines
+        ]
+        return self.client.post(
+            self.checkout_url,
+            {**CHECKOUT_WAIVER, "direct": True, "items": items},
+            format="json",
+            **extra,
+        )
+
+    def _model_line(self):
+        return ("product", self.product.pk, SOLD_PACKAGE_KIND)
+
+    @override_settings(STRIPE_SECRET_KEY="sk_test_x", FRONTEND_BASE_URL="https://shop.example")
+    @patch("payments.checkout_service.stripe.checkout.Session.create")
+    def test_buys_without_touching_the_cart_and_cancels_back_to_the_model(self, create) -> None:
+        create.return_value = _FakeStripeObject({"id": "cs_direct", "url": "https://stripe.example/pay"})
+        self._add_to_cart("plugin", self.plugin.pk)
+        self._authenticate()
+
+        response = self._buy(self._model_line())
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        order = Order.objects.get(pk=response.data["order_id"])
+        item = order.items.get()
+        self.assertEqual((item.product_id, item.quantity), (self.product.pk, 1))
+        self.assertEqual(
+            list(CartItem.objects.values_list("product_id", flat=True)), [self.plugin.pk]
+        )
+        self.assertEqual(create.call_args.kwargs["managed_payments"], {"enabled": False})
+        self.assertEqual(create.call_args.kwargs["cancel_url"], "https://shop.example/products/hero-sword")
+
+    @override_settings(STRIPE_SECRET_KEY="sk_test_x")
+    @patch("payments.checkout_service.stripe.checkout.Session.create")
+    def test_charges_one_even_when_the_cart_holds_more(self, create) -> None:
+        create.return_value = _FakeStripeObject({"id": "cs_direct", "url": "https://stripe.example/pay"})
+        self._add_to_cart("plugin", self.plugin.pk, quantity=3)
+        self._authenticate()
+
+        response = self._buy(("plugin", self.plugin.pk, ""))
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(Order.objects.get().total_amount, Decimal("24.50"))
+
+    def test_refuses_a_draft_model_and_an_unsold_package(self) -> None:
+        self._authenticate()
+        unsold = self._buy(("product", self.product.pk, "environment"))
+        self.product.status = Product.Status.DRAFT
+        self.product.save(update_fields=["status"])
+        draft = self._buy(self._model_line())
+
+        self.assertEqual(unsold.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(draft.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Order.objects.exists())
+
+    def test_refuses_two_items_and_no_items(self) -> None:
+        self._authenticate()
+        two = self._buy(self._model_line(), ("plugin", self.plugin.pk, ""))
+        none = self.client.post(
+            self.checkout_url, {**CHECKOUT_WAIVER, "direct": True}, format="json"
+        )
+
+        self.assertEqual(two.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(none.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Order.objects.exists())
+
+    @override_settings(STRIPE_SECRET_KEY="sk_test_x")
+    @patch("payments.checkout_service.stripe.checkout.Session.create")
+    def test_logs_why_stripe_refused(self, create) -> None:
+        create.side_effect = stripe.error.InvalidRequestError("Amount too small", "line_items")
+        self._authenticate()
+
+        with self.assertLogs("payments.checkout_service", level="ERROR") as logs:
+            response = self._buy(self._model_line())
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("stripe_checkout_refused", logs.output[0])
+        self.assertIn("Amount too small", logs.output[0])
+
+
+    @override_settings(STRIPE_SECRET_KEY="sk_test_x")
+    @patch("payments.checkout_service.stripe.checkout.Session.create")
+    def test_a_refused_payment_is_not_replayed_on_the_next_try(self, create) -> None:
+        create.side_effect = [
+            stripe.error.InvalidRequestError("the product tax code is missing", "line_items[0]"),
+            _FakeStripeObject({"id": "cs_after_fix", "url": "https://stripe.example/pay"}),
+        ]
+        self._authenticate()
+
+        with self.assertLogs("payments.checkout_service", level="ERROR"):
+            refused = self._buy(self._model_line())
+        retried = self._buy(self._model_line())
+
+        self.assertEqual(refused.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(retried.status_code, status.HTTP_201_CREATED, retried.data)
+        first, second = create.call_args_list
+        self.assertNotEqual(first.kwargs["idempotency_key"], second.kwargs["idempotency_key"])
+
+    @override_settings(STRIPE_SECRET_KEY="sk_test_x")
+    @patch("payments.checkout_service.stripe.checkout.Session.create")
+    def test_a_lost_connection_is_retried_with_the_same_key(self, create) -> None:
+        create.side_effect = [
+            stripe.error.APIConnectionError("timed out"),
+            _FakeStripeObject({"id": "cs_same", "url": "https://stripe.example/pay"}),
+        ]
+        self._authenticate()
+
+        with self.assertLogs("payments.checkout_service", level="ERROR"):
+            self._buy(self._model_line())
+        retried = self._buy(self._model_line())
+
+        self.assertEqual(retried.status_code, status.HTTP_201_CREATED, retried.data)
+        first, second = create.call_args_list
+        self.assertEqual(first.kwargs["idempotency_key"], second.kwargs["idempotency_key"])
+
+
 class StripeWebhookTests(PaymentsTestMixin, APITestCase):
     def setUp(self) -> None:
         super().setUp()

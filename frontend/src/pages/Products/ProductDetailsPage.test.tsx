@@ -582,23 +582,24 @@ describe('ProductDetailsPage', () => {
     })
 
     expect(screen.queryByRole('button', { name: 'Sign in to buy' })).not.toBeInTheDocument()
-    const trigger = screen.getByRole('button', { name: 'See packages & prices' })
+    const trigger = screen.getByRole('button', { name: 'Buy now' })
     expect(screen.queryByRole('checkbox', { name: 'Whole File' })).not.toBeInTheDocument()
     await user.click(trigger)
     const dialog = screen.getByRole('dialog', { name: 'Product packages' })
-    expect(within(dialog).getByRole('checkbox', { name: 'Whole File' })).toBeChecked()
+    // One package: nothing to tick, only what is inside.
+    expect(within(dialog).getByText('Whole File')).toBeInTheDocument()
+    expect(within(dialog).queryByRole('checkbox')).not.toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Sign in to buy' }))
     expect(useAuthUiStore.getState().mode).toBe('login')
     expect(dialog).not.toHaveAttribute('open')
     act(() => useAuthUiStore.getState().close())
-    expect(within(dialog).getByRole('checkbox', { name: 'Whole File' })).toBeChecked()
+    expect(dialog).toHaveAttribute('open')
     fireEvent(dialog, new Event('cancel', { cancelable: true }))
     expect(dialog).not.toHaveAttribute('open')
     expect(trigger).toHaveFocus()
     expect(
       screen.getByRole('button', { name: /sign in to add cyberpunk drone 3d to wishlist/i }),
     ).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^buy now$/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /share link for/i })).not.toBeInTheDocument()
     expect(screen.queryByText(/sign in to leave a review/i)).not.toBeInTheDocument()
 
@@ -643,10 +644,10 @@ describe('ProductDetailsPage', () => {
       ).toBeInTheDocument()
     })
 
-    await user.click(screen.getByRole('button', { name: 'Choose packages' }))
-    expect(screen.getByRole('checkbox', { name: 'Whole File' })).toBeChecked()
-    expect(screen.getByRole('button', { name: /^buy now$/i })).toBeEnabled()
-    await user.click(screen.getByRole('button', { name: 'Add selected to cart' }))
+    expect(screen.getByRole('button', { name: 'Buy now' })).toBeEnabled()
+    // One package: it goes straight into the cart, with no popup.
+    await user.click(screen.getByRole('button', { name: 'Add to cart' }))
+    expect(screen.queryByRole('dialog', { name: 'Product packages' })).not.toBeInTheDocument()
     await waitFor(() =>
       expect(vi.mocked(cartApi.addCartItem).mock.calls[0]?.[0]).toEqual({
         product_type: 'product',
@@ -721,17 +722,13 @@ describe('ProductDetailsPage', () => {
       ).toBeInTheDocument()
     })
 
-    await user.click(screen.getByRole('button', { name: 'Choose packages' }))
-    expect(screen.getByRole('checkbox', { name: 'Whole File' })).toBeChecked()
     await user.click(screen.getByRole('button', { name: /^buy now$/i }))
+    const dialog = screen.getByRole('dialog', { name: 'Product packages' })
+    expect(paymentsApi.createCheckoutSession).not.toHaveBeenCalled()
+    await user.click(within(dialog).getByRole('button', { name: /^buy now$/i }))
 
     await waitFor(() => {
-      expect(cartApi.addCartItem).toHaveBeenCalledWith({
-        product_type: 'product',
-        product_id: productId,
-        package_kind: 'whole',
-        quantity: 1,
-      })
+      expect(cartApi.addCartItem).not.toHaveBeenCalled()
       expect(paymentsApi.createCheckoutSession).toHaveBeenCalledTimes(1)
       expect(window.location.href).toBe('https://checkout.stripe.com/pay/cs_test_product')
     })

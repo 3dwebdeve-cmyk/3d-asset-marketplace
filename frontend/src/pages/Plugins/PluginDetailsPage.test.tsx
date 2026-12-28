@@ -479,11 +479,7 @@ describe('PluginDetailsPage', () => {
     await user.click(screen.getByRole('button', { name: /^buy now$/i }))
 
     await waitFor(() => {
-      expect(cartApi.addCartItem).toHaveBeenCalledWith({
-        product_type: 'plugin',
-        product_id: pluginId,
-        quantity: 1,
-      })
+      expect(cartApi.addCartItem).not.toHaveBeenCalled()
       expect(paymentsApi.createCheckoutSession).toHaveBeenCalledTimes(1)
       expect(window.location.href).toBe('https://checkout.stripe.com/pay/cs_test_plugin')
     })

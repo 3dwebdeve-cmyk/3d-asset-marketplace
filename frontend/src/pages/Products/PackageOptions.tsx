@@ -11,6 +11,7 @@ import { Button } from '../../components/ui/Button'
 import { useBuyNow } from '../../hooks/useBuyNow'
 import { useCart } from '../../hooks/useCart'
 import { useOwnedItems } from '../../hooks/useOwnedItems'
+import { useCartUiStore } from '../../store/cartUiStore'
 import { formatDateTime, formatFileSize, formatMoney } from '../../lib/format'
 import { packageContentsText } from '../../lib/modelDetails'
 import type { LineKind, PackageKind } from '../../lib/packages'
@@ -22,6 +23,10 @@ interface PackageOptionsProps {
   product: Pick<PublicProductDetail, 'id' | 'slug' | 'name' | 'currency' | 'packages' | 'bundle'>
   /** A free model: every package is a free download, with no cart or checkout. */
   isFree: boolean
+  /** What the buyer pressed to get here: Buy now (pay at once) or Add to cart. */
+  intent?: 'buy' | 'cart'
+  /** Close the popup around these options, before the cart panel opens. */
+  onLeave?: () => void
 }
 
 const ALL_VARIATIONS: LineKind = 'bundle'
@@ -79,25 +84,34 @@ function PackagePrice({ item, currency }: { item: PublicProductPackage; currency
 }
 
 /**
- * The model's packages on its page: one row each with its contents, size and price. A buyer
- * ticks the packages they want, then adds them to the cart or buys them at once. When every
- * variation is offered, All variations is one more choice: every package in one download at
- * the model's discount. Owned packages offer the download; packages in the cart say so.
+ * The model's packages: one row each with its contents, size and price. With several, the buyer
+ * ticks the ones they want; a single one needs no tick and just shows what is inside. Then Buy
+ * now goes straight to payment, or Add to cart puts them in the cart, as `intent` says. When
+ * every variation is offered, ticking all of them costs the All variations price. Owned
+ * packages offer the download.
  */
-export function PackageOptions({ product, isFree }: PackageOptionsProps) {
+export function PackageOptions({ product, isFree, intent = 'buy', onLeave }: PackageOptionsProps) {
   const location = useLocation()
-  const { isSignedIn, isInCart, addPackages, isPending } = useCart()
+  const { isSignedIn, isInCart, addPackages, isPending, addPackagesErrorMessage } = useCart()
   const { ownedPackages, ownedLoaded, libraryFile } = useOwnedItems()
-  const { buyNow, isRedirecting } = useBuyNow()
+  const { buyNow, isRedirecting, errorMessage: buyErrorMessage } = useBuyNow()
   const [ticked, setTicked] = useState<ReadonlySet<PackageKind>>(() => startTicked(product.packages))
 
   const owned = isSignedIn ? ownedPackages(product.id) : new Set<PackageKind>()
   const ownsEverything = product.packages.length > 0 && product.packages.every((item) => owned.has(item.kind))
   const inCart = (kind: LineKind) => isSignedIn && isInCart('product', product.id, kind)
-  const buyable = (kind: PackageKind) => !owned.has(kind) && !inCart(kind)
+  // In the cart is not bought: such a package stays tickable, so Buy now is always reachable.
+  const buyable = (kind: PackageKind) => !owned.has(kind)
   const selected = product.packages.filter((item) => ticked.has(item.kind) && buyable(item.kind))
   const total = selected.reduce((sum, item) => sum + Number(item.effective_price), 0)
   const busy = isPending || isRedirecting
+  const openCartDrawer = useCartUiStore((state) => state.openDrawer)
+  const openCart = () => {
+    onLeave?.()
+    openCartDrawer()
+  }
+  const single = product.packages.length === 1
+  const forCart = intent === 'cart'
 
   // A buyer who owns some packages is offered only the rest: ask the server for that price.
   const ownsSome = isSignedIn && owned.size > 0
@@ -141,22 +155,36 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
   const payAsBundle = allTicked && offer !== undefined
   const bundleAlreadyInCart = payAsBundle && allVariationsInCart
   const payKinds: LineKind[] = payAsBundle ? [ALL_VARIATIONS] : selectedKinds
+  // Adding a line that is already there would raise its quantity: add only the others.
+  const kindsToAdd = payKinds.filter((kind) => !inCart(kind))
   const hasSelection = selected.length > 0
+  const anyInCart = allVariationsInCart || product.packages.some((item) => inCart(item.kind))
+  const errorMessage = forCart ? addPackagesErrorMessage : buyErrorMessage
+  const error = errorMessage ? (
+    <p className="package-options__error" role="alert">{errorMessage}</p>
+  ) : null
+  const goToCart = (
+    <Button type="button" variant="secondary" onClick={openCart}>
+      <CartIcon />
+      Go to cart
+    </Button>
+  )
 
   return (
     <section className="package-options" aria-labelledby={`package-options-${product.id}`}>
       <h2 id={`package-options-${product.id}`} className="package-options__title">
-        {isFree ? 'Free downloads' : 'Choose your packages'}
+        {isFree ? 'Free downloads' : single ? 'What you get' : 'Choose your packages'}
       </h2>
       <ul className="package-options__list">
         {product.packages.map((item) => {
           const id = `package-${product.id}-${item.kind}`
           const isOwned = owned.has(item.kind)
-          const isInCartNow = !isOwned && inCart(item.kind)
+          const isInCartNow = forCart && !isOwned && inCart(item.kind)
+          const tickable = !isFree && !single && buyable(item.kind)
           return (
             <li key={item.kind} className={`package-options__row${isOwned && !isFree ? ' package-options__row--owned' : ''}`}>
               <div className="package-options__main">
-                {!isFree && buyable(item.kind) ? (
+                {tickable ? (
                   <input
                     id={id}
                     type="checkbox"
@@ -167,7 +195,7 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
                   />
                 ) : null}
                 <div className="package-options__text">
-                  {!isFree && buyable(item.kind) ? (
+                  {tickable ? (
                     <label htmlFor={id} className="package-options__label">{item.label}</label>
                   ) : (
                     <span className="package-options__label">{item.label}</span>
@@ -198,7 +226,7 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
                   <>
                     <PackagePrice item={item} currency={product.currency} />
                     {isInCartNow ? (
-                      <Link className="package-options__in-cart" to="/cart">In cart</Link>
+                      <button type="button" className="package-options__in-cart" onClick={openCart}>In cart</button>
                     ) : null}
                   </>
                 )}
@@ -242,39 +270,7 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
             )}
           </p>
           {/* A guest always sees the sign-in button, ticked or not: buying a paid model needs an account. */}
-          {isSignedIn && !hasSelection ? null : isSignedIn ? (
-            bundleAlreadyInCart ? (
-              <Link className="package-options__in-cart" to="/cart">All variations is in your cart</Link>
-            ) : (
-              <>
-                <WithdrawalWaiverNotice action="Buy now" />
-                <div className="package-options__actions">
-                  <Button
-                    type="button"
-                    isLoading={isRedirecting}
-                    disabled={busy}
-                    onClick={() => buyNow('product', product.id, payKinds)}
-                  >
-                    Buy now
-                    <ArrowIcon />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    isLoading={isPending}
-                    disabled={busy}
-                    onClick={() => {
-                      addPackages(product.id, payKinds)
-                      setTicked(startTicked(product.packages))
-                    }}
-                  >
-                    <CartIcon />
-                    Add selected to cart
-                  </Button>
-                </div>
-              </>
-            )
-          ) : (
+          {!isSignedIn ? (
             <AuthEntryButton
               mode="login"
               returnTo={location.pathname}
@@ -282,6 +278,43 @@ export function PackageOptions({ product, isFree }: PackageOptionsProps) {
             >
               Sign in to buy
             </AuthEntryButton>
+          ) : forCart ? (
+            <>
+              {bundleAlreadyInCart ? (
+                <p className="package-options__total">All variations is in your cart.</p>
+              ) : null}
+              {error}
+              <div className="package-options__actions">
+                {hasSelection && kindsToAdd.length === 0 ? null : (
+                  <Button
+                    type="button"
+                    isLoading={isPending}
+                    disabled={busy || !hasSelection}
+                    onClick={() => addPackages(product.id, kindsToAdd, openCart)}
+                  >
+                    <CartIcon />
+                    Add to cart
+                  </Button>
+                )}
+                {(hasSelection ? kindsToAdd.length === 0 : anyInCart) ? goToCart : null}
+              </div>
+            </>
+          ) : (
+            <>
+              <WithdrawalWaiverNotice action="Buy now" />
+              {error}
+              <div className="package-options__actions">
+                <Button
+                  type="button"
+                  isLoading={isRedirecting}
+                  disabled={busy || !hasSelection}
+                  onClick={() => buyNow('product', product.id, payKinds)}
+                >
+                  Buy now
+                  <ArrowIcon />
+                </Button>
+              </div>
+            </>
           )}
         </div>
       )}
