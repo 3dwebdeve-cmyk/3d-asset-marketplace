@@ -4,7 +4,7 @@
  * CatalogSort, SoftwareIcon and ProductCard (a test compares them element for element), so the
  * page's stylesheets (linked by worker/seo.ts) draw it exactly like the app.
  *
- * Drawn as the app first shows a clean address: newest first, no filters, the first 25 models.
+ * Drawn as the app first shows a clean address: newest first, no filters, the first 27 models.
  * Without the app every card is still a link; the filters, sort and "Load more" start working
  * once the app is ready.
  */
@@ -21,7 +21,7 @@ import { productCardHtml } from './homeRails'
 import { escapeHtml } from './html'
 
 // ModelsBrowsePage.tsx: the first batch of cards, and the category that shows the products banner.
-const LOAD_MORE_SIZE = 25
+const LOAD_MORE_SIZE = 27
 const PRODUCTS_BANNER_CATEGORY_ID = 'eecb0550-9eeb-41ed-b48d-9da43948650c'
 // Category pages whose banner has its own class (plugins-browse-hero--<name>).
 const BANNER_CLASSES: Readonly<Record<string, string>> = {

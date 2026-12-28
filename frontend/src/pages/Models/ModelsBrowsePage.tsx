@@ -28,7 +28,7 @@ import '../../styles/plugins-browse.css'
 import '../../styles/products-browse.css'
 import '../../styles/models-browse.css'
 
-const LOAD_MORE_SIZE = 25
+const LOAD_MORE_SIZE = 27
 const PRODUCTS_BANNER_CATEGORY_ID = 'eecb0550-9eeb-41ed-b48d-9da43948650c'
 
 const FORMAT_OPTIONS = MODEL_FORMAT_FILTERS
