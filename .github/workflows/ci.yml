@@ -63,7 +63,10 @@ jobs:
       - name: Python dependency security audit
         run: |
           pip install pip-audit
-          pip-audit -r requirements.txt
+          # CVE-2026-137940 (Pillow 13.0.0, ImageMath divide/modulo crash) had no fixed
+          # release on 2026-12-28, and this backend does not use ImageMath. Remove the
+          # exception as soon as a newer Pillow is out.
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
           # The uploader exe ships with these packages too.
           pip-audit -r ../uploader/requirements.txt
       - name: Static security scan (bandit)
