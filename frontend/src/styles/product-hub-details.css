@@ -1440,6 +1440,12 @@
 }
 
 /* The packages popup (PurchaseDialog in ProductDetailsPage.tsx, holding PackageOptions.tsx). */
+.product-hub-detail__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
 .product-purchase-dialog {
   --package-blue: #0a5ae6;
   --package-blue-dark: #0045dc;
@@ -1674,7 +1680,7 @@ body:has(.product-purchase-dialog[open]) {
   flex-basis: 12rem;
 }
 
-/* Buy now, Add selected to cart and a guest's Sign in to buy share one size. */
+/* Buy now, Add to cart, Go to cart and a guest's Sign in to buy share one size. */
 .product-purchase-dialog .package-options__actions .ui-button,
 .product-purchase-dialog .package-options__sign-in {
   display: flex;
@@ -1696,6 +1702,13 @@ body:has(.product-purchase-dialog[open]) {
 .product-purchase-dialog .package-options__sign-in {
   background: var(--package-blue);
   color: #fff;
+}
+
+.product-purchase-dialog .package-options__error {
+  margin: 0;
+  color: var(--error-text, #b42318);
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 .product-purchase-dialog .package-options__actions .ui-button--secondary {

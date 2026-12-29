@@ -55,6 +55,22 @@ def _withdrawal_waiver_from_request(request: Request) -> bool:
     return isinstance(data, dict) and data.get("withdrawal_waiver") is True
 
 
+def _direct_fingerprint(user, selected) -> str:
+    """As _cart_fingerprint, for Buy now: the chosen lines and their prices now."""
+    from cart.services import line_key
+    from orders.services import OrderService
+
+    items, snapshots = OrderService.direct_lines(user, selected)
+    parts = ["direct"]
+    for item in items:
+        snapshot = snapshots.get(line_key(item)) or {}
+        parts.append(
+            f"{item.product_type}:{item.product_id}:{item.package_kind}:"
+            f"{snapshot.get('effective_price')}:{snapshot.get('currency')}:{snapshot.get('is_available')}"
+        )
+    return hashlib.sha256("|".join(parts).encode()).hexdigest()[:16]
+
+
 def _cart_fingerprint(user, selected=None) -> str:
     """Hash of the cart's lines, prices and currency, so a replayed checkout key cannot
     return a session that was priced before the cart or the catalog changed."""
@@ -96,6 +112,10 @@ class CreateCheckoutSessionView(APIView):
 
     def post(self, request: Request) -> Response:
         selected = _selected_items_from_request(request)
+        # Buy now: pay for `items` straight away, whether or not they are in the cart.
+        direct = isinstance(request.data, dict) and request.data.get("direct") is True
+        if direct and selected is None:
+            raise ValidationError({"items": ["Select at least one item to buy."]})
         if not _withdrawal_waiver_from_request(request):
             # EU/UK buyers keep a 14-day right to cancel a digital purchase unless they agree,
             # before paying, to get the files at once and lose that right.
@@ -120,6 +140,7 @@ class CreateCheckoutSessionView(APIView):
                         request.user,
                         accepted_legal=accepted_legal,
                         selected=selected,
+                        direct=direct,
                         withdrawal_waiver_at=waiver_at,
                     )
                 except CheckoutError as exc:
@@ -132,7 +153,7 @@ class CreateCheckoutSessionView(APIView):
                     build_cache_key(
                         "checkout",
                         request.user.pk,
-                        f"{idem_key}:{_cart_fingerprint(request.user, selected)}",
+                        f"{idem_key}:{(_direct_fingerprint if direct else _cart_fingerprint)(request.user, selected)}",
                     ),
                     _produce,
                     ttl=30 * 60,

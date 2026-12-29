@@ -45,20 +45,6 @@ const emptyCart = {
   items: [] as CartItem[],
 }
 
-function cartLine(overrides: Partial<CartItem>): CartItem {
-  return {
-    id: 'item-id',
-    product_type: 'product',
-    product_id: 'prod-1',
-    package_kind: 'whole',
-    quantity: 1,
-    unit_price: '10.00',
-    line_total: '10.00',
-    catalog: null,
-    ...overrides,
-  }
-}
-
 function createWrapper() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -74,7 +60,6 @@ describe('useBuyNow', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(cartApi.getCart).mockResolvedValue(emptyCart)
-    vi.mocked(cartApi.addCartItem).mockResolvedValue(cartLine({}))
     vi.mocked(paymentsApi.createCheckoutSession).mockResolvedValue({
       checkout_url: 'https://checkout.stripe.com/pay/cs_test_buy_now',
       order_id: 'order-id',
@@ -89,58 +74,26 @@ describe('useBuyNow', () => {
     Object.defineProperty(window, 'location', { configurable: true, value: originalLocation })
   })
 
-  it('adds one line per package, then pays for those lines only', async () => {
+  it('pays for the chosen packages directly, without touching the cart', async () => {
     const { result } = renderHook(() => useBuyNow(), { wrapper: createWrapper() })
 
     act(() => {
-      result.current.buyNow('product', 'prod-1', ['with_light_rig', 'whole'])
+      result.current.buyNow('product', 'prod-1', ['with_light_rig', 'glb_only'])
     })
 
     await waitFor(() => {
       expect(window.location.href).toBe('https://checkout.stripe.com/pay/cs_test_buy_now')
     })
-    expect(cartApi.addCartItem).toHaveBeenCalledTimes(2)
-    expect(cartApi.addCartItem).toHaveBeenCalledWith({
-      product_type: 'product',
-      product_id: 'prod-1',
-      package_kind: 'with_light_rig',
-      quantity: 1,
-    })
-    expect(cartApi.addCartItem).toHaveBeenCalledWith({
-      product_type: 'product',
-      product_id: 'prod-1',
-      package_kind: 'whole',
-      quantity: 1,
-    })
-    expect(paymentsApi.createCheckoutSession).toHaveBeenCalledWith(expect.anything(), [
-      { product_type: 'product', product_id: 'prod-1', package_kind: 'with_light_rig' },
-      { product_type: 'product', product_id: 'prod-1', package_kind: 'whole' },
-    ])
-  })
-
-  it('skips a package already in the cart, but not another package of the model', async () => {
-    vi.mocked(cartApi.getCart).mockResolvedValue({
-      ...emptyCart,
-      item_count: 1,
-      total_quantity: 1,
-      items: [cartLine({ package_kind: 'whole' })],
-    })
-    const { result } = renderHook(() => useBuyNow(), { wrapper: createWrapper() })
-
-    act(() => {
-      result.current.buyNow('product', 'prod-1', ['glb_only', 'whole'])
-    })
-
-    await waitFor(() => {
-      expect(paymentsApi.createCheckoutSession).toHaveBeenCalledTimes(1)
-    })
-    expect(cartApi.addCartItem).toHaveBeenCalledTimes(1)
-    expect(cartApi.addCartItem).toHaveBeenCalledWith({
-      product_type: 'product',
-      product_id: 'prod-1',
-      package_kind: 'glb_only',
-      quantity: 1,
-    })
+    expect(paymentsApi.createCheckoutSession).toHaveBeenCalledWith(
+      expect.anything(),
+      [
+        { product_type: 'product', product_id: 'prod-1', package_kind: 'with_light_rig' },
+        { product_type: 'product', product_id: 'prod-1', package_kind: 'glb_only' },
+      ],
+      { direct: true },
+    )
+    expect(cartApi.getCart).not.toHaveBeenCalled()
+    expect(cartApi.addCartItem).not.toHaveBeenCalled()
   })
 
   it('buys a plugin as one line with no package', async () => {
@@ -151,14 +104,12 @@ describe('useBuyNow', () => {
     })
 
     await waitFor(() => {
-      expect(paymentsApi.createCheckoutSession).toHaveBeenCalledWith(expect.anything(), [
-        { product_type: 'plugin', product_id: 'plugin-1' },
-      ])
+      expect(paymentsApi.createCheckoutSession).toHaveBeenCalledWith(
+        expect.anything(),
+        [{ product_type: 'plugin', product_id: 'plugin-1' }],
+        { direct: true },
+      )
     })
-    expect(cartApi.addCartItem).toHaveBeenCalledWith({
-      product_type: 'plugin',
-      product_id: 'plugin-1',
-      quantity: 1,
-    })
+    expect(cartApi.addCartItem).not.toHaveBeenCalled()
   })
 })

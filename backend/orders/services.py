@@ -394,6 +394,74 @@ class OrderService:
             for item in available_items
         ]
 
+        return cls._order_for_lines(user, resolved_items, totals, reuse_pending=reuse_pending)
+
+    @classmethod
+    def direct_lines(cls, user: User, keys):
+        """The lines Buy now asks for, priced by the cart's own rules, without touching the cart.
+        Returns (items, snapshots); a line that cannot be bought has no available snapshot."""
+        from cart.models import CartItem
+        from cart.services import CartService
+
+        from orders.entitlements import owned_package_kinds
+
+        items = [
+            CartItem(product_type=product_type, product_id=product_id, package_kind=kind, quantity=1)
+            for product_type, product_id, kind in sorted(keys, key=str)
+        ]
+        owned = owned_package_kinds(
+            user, {item.product_id for item in items if item.product_type == CartItem.ProductType.PRODUCT}
+        )
+        return items, CartService.build_catalog_snapshots(items, owned=owned)
+
+    @classmethod
+    @transaction.atomic
+    def create_direct(cls, user: User, keys) -> Order:
+        """A PENDING order for one model's packages, or one plugin, bought at once (Buy now)."""
+        from cart.services import CartService, line_key
+
+        from orders.entitlements import owned_line_keys
+
+        if not keys:
+            raise OrderError("Select at least one item to buy.", field="items")
+        if len({(product_type, product_id) for product_type, product_id, _ in keys}) > 1:
+            raise OrderError("Check out one model or plugin at a time.", field="items")
+        kinds = {kind for _, _, kind in keys}
+        if len(kinds) > 1 and kinds & {BUNDLE_KIND, PackageKind.WHOLE}:
+            raise OrderError(
+                "All variations and Whole File already hold the other packages: buy one of them alone.",
+                field="items",
+            )
+        if owned_line_keys(user, list(keys)):
+            raise OrderError(
+                "You bought this recently and can still download it. "
+                "Download it from Dashboard \u2192 Downloads.",
+                field="items",
+            )
+        items, snapshots = cls.direct_lines(user, keys)
+        # Every line or none: never charge for part of what the buyer chose.
+        if any(not (snapshots.get(line_key(item)) or {}).get("is_available") for item in items):
+            raise OrderError("This is not available to buy. Reload the page and try again.", field="items")
+        totals = CartService._compute_totals(items, snapshots)
+        if any(snapshots[line_key(item)]["currency"] != totals.currency for item in items):
+            raise OrderError("These items cannot be bought together.", field="items")
+        resolved_items = [
+            (
+                item.product_type,
+                item.product_id,
+                item.package_kind,
+                item.quantity,
+                Decimal(snapshots[line_key(item)]["effective_price"]),
+                str(snapshots[line_key(item)].get("title") or ""),
+                str(snapshots[line_key(item)].get("slug") or ""),
+            )
+            for item in items
+        ]
+        return cls._order_for_lines(user, resolved_items, totals, reuse_pending=True)
+
+    @classmethod
+    def _order_for_lines(cls, user: User, resolved_items, totals, *, reuse_pending: bool) -> Order:
+        """The buyer's unpaid order with exactly these lines, else a new one."""
         if reuse_pending:
             from datetime import timedelta
             from django.utils import timezone
