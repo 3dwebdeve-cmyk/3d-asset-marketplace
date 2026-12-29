@@ -34,7 +34,7 @@ function link(href: string, label: string, className: string, active = false): s
   return `<a class="${className}${activeClass}" href="${escapeHtml(href)}"${current}>${escapeHtml(label)}</a>`
 }
 
-/** The cart, as Navbar.tsx draws it for a signed-in customer; a link to the cart page here. */
+/** The cart, as Navbar.tsx draws it for a signed-in customer; here a link to /cart, which opens the cart panel. */
 function cartLink(placement: 'desktop' | 'mobile'): string {
   return `<a class="navbar__icon-btn navbar__cart-button navbar__cart-button--${placement}" href="/cart" aria-label="Cart">${CART_ICON}</a>`
 }

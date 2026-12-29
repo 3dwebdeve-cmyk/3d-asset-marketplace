@@ -16,15 +16,14 @@ test.describe('plugin checkout commerce', () => {
       timeout: 15_000,
     })
 
-    await page.goto('/cart')
-    await expect(page.getByRole('heading', { name: 'Your cart' })).toBeVisible()
-    await expect(page.getByText('E2E Checkout Plugin')).toBeVisible()
+    // Add to cart leaves the buyer on the page; the header's cart button opens the cart panel.
+    await page.getByRole('button', { name: 'Cart', exact: true }).click()
+    const cart = page.getByRole('dialog', { name: /^Cart/ })
+    await expect(cart.getByText('E2E Checkout Plugin')).toBeVisible()
 
-    // Every cart line is ticked by default; checkout buys the ticked ones.
-    await expect(page.getByRole('checkbox', { name: 'Buy E2E Checkout Plugin' })).toBeChecked()
     // EU/UK law: clicking the checkout button is the buyer's agreement to immediate access.
-    await expect(page.getByText(/By clicking Checkout selected, you ask for instant access/)).toBeVisible()
-    await page.getByRole('button', { name: /^Checkout selected \(\d+\)$/ }).click()
+    await expect(page.getByText(/By clicking Checkout securely, you ask for instant access/)).toBeVisible()
+    await cart.getByRole('button', { name: /^Checkout securely/ }).click()
 
     await expect(page).toHaveURL(/\/checkout\/success\?order_id=/, { timeout: 60_000 })
     await expect(page.getByRole('heading', { name: 'Payment successful' })).toBeVisible({

@@ -9,6 +9,7 @@ import { SaleBanner } from './components/sales/SaleBanner'
 import { SiteBenefitsBanner } from './components/SiteBenefitsBanner'
 import { SiteFooter } from './components/SiteFooter'
 import { CartDrawer } from './components/cart/CartDrawer'
+import { CartRedirect } from './components/cart/CartRedirect'
 import { AuthModal } from './components/auth/AuthModal'
 import { CookieNotice } from './components/CookieNotice'
 import { Preloader } from './components/ui/Preloader'
@@ -194,12 +195,6 @@ const MyDownloadsPage = lazy(() =>
 const WishlistPage = lazy(() =>
   import('./pages/Dashboard/WishlistPage').then((module) => ({
     default: module.WishlistPage,
-  })),
-)
-
-const CartPage = lazy(() =>
-  import('./pages/Cart/CartPage').then((module) => ({
-    default: module.CartPage,
   })),
 )
 
@@ -536,7 +531,7 @@ function AppRoutes() {
                 />
                 <Route path="/profile" element={<ProfilePage />} />
               </Route>
-              <Route path="/cart" element={<CartPage />} />
+              <Route path="/cart" element={<CartRedirect />} />
               <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
               <Route path="/checkout/cancel" element={<CheckoutCancelPage />} />
             </Route>
