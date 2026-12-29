@@ -22,21 +22,17 @@ test.describe('marketplace checkout commerce', () => {
     // This model has one package, so Add to cart puts it in at once and opens the cart panel.
     await page.getByRole('button', { name: 'Add to cart', exact: true }).click()
 
-    // The full cart page is reached from the panel's expand button.
-    await page.getByRole('link', { name: 'Expand cart' }).click({ timeout: 15_000 })
-    await expect(page).toHaveURL(/\/cart$/)
-    await expect(page.getByRole('heading', { name: 'Your cart' })).toBeVisible()
-    await expect(page.getByText('E2E Checkout Chair')).toBeVisible()
+    const cart = page.getByRole('dialog', { name: /^Cart/ })
+    await expect(cart.getByText('E2E Checkout Chair')).toBeVisible()
+    // The line names the package.
+    await expect(cart.getByText('GLB Only')).toBeVisible()
 
-    // Every cart line is ticked by default; checkout buys the ticked ones. The line names
-    // the package.
-    await expect(page.getByRole('checkbox', { name: 'Buy E2E Checkout Chair - GLB Only' })).toBeChecked()
     // EU/UK law: clicking the checkout button is the buyer's agreement to immediate access.
-    await expect(page.getByText(/By clicking Checkout selected, you ask for instant access/)).toBeVisible()
+    await expect(page.getByText(/By clicking Checkout securely, you ask for instant access/)).toBeVisible()
     // Payment confirmation starts the download automatically.
     const [download] = await Promise.all([
       page.waitForEvent('download', { timeout: 60_000 }),
-      page.getByRole('button', { name: /^Checkout selected \(\d+\)$/ }).click(),
+      cart.getByRole('button', { name: /^Checkout securely/ }).click(),
     ])
     expect(download.suggestedFilename()).toMatch(/e2e-checkout-chair/i)
     expect(await download.failure()).toBeNull()

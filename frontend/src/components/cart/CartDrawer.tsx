@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useCart } from '../../hooks/useCart'
@@ -9,16 +10,48 @@ import { ListSkeleton } from '../ui/Skeleton'
 import { CartLineItem } from './CartLineItem'
 import { WithdrawalWaiverNotice } from '../commerce/WithdrawalWaiver'
 import { formatMoney } from '../../lib/format'
+import type { CartItem } from '../../types/cart'
+
+/** One model (any of its variations) or one plugin per checkout: lines are grouped by item. */
+function checkoutGroup(item: CartItem): string {
+  return `${item.product_type}:${item.product_id}`
+}
 
 export function CartDrawer() {
   const isDrawerOpen = useCartUiStore((state) => state.isDrawerOpen)
+  // The panel is mounted only while open, so the ticks start fresh each time.
+  return isDrawerOpen ? <CartDrawerPanel /> : null
+}
+
+function CartDrawerPanel() {
   const closeDrawer = useCartUiStore((state) => state.closeDrawer)
-  const { cart, isLoading, isError, error, isPending, updateQuantity, remove, refetch } = useCart()
+  const { cart, isLoading, isError, error, isPending, updateQuantity, remove, clear, refetch } =
+    useCart()
   const { startCheckout, isRedirecting } = useCheckout()
 
-  if (!isDrawerOpen) {
-    return null
+  // Until the customer ticks something, every available line of the first item is selected.
+  const [ticked, setTicked] = useState<ReadonlySet<string> | null>(null)
+  const available = (cart?.items ?? []).filter((item) => item.catalog?.is_available)
+  const firstGroup = available[0] ? checkoutGroup(available[0]) : null
+  const effectiveTicked =
+    ticked ??
+    new Set(available.filter((item) => checkoutGroup(item) === firstGroup).map((item) => item.id))
+  const selected = available.filter((item) => effectiveTicked.has(item.id))
+  const selectedGroup = selected[0] ? checkoutGroup(selected[0]) : null
+  const hasSeveralLines = (cart?.items.length ?? 0) > 1
+  const hasSeveralItems = new Set(available.map(checkoutGroup)).size > 1
+  const toggle = (item: CartItem) => {
+    if (selectedGroup && checkoutGroup(item) !== selectedGroup) {
+      // Another model: it replaces the selection (one model per checkout).
+      setTicked(new Set([item.id]))
+      return
+    }
+    const next = new Set(effectiveTicked)
+    if (!next.delete(item.id)) next.add(item.id)
+    setTicked(next)
   }
+  const isWholeCart = selected.length === (cart?.items.length ?? 0)
+  const selectedTotal = selected.reduce((sum, item) => sum + Number(item.line_total ?? 0), 0)
 
   const itemCount = cart?.total_quantity ?? cart?.item_count ?? 0
   const hasItems = Boolean(cart && cart.item_count > 0)
@@ -48,11 +81,6 @@ export function CartDrawer() {
               ) : null}
             </h2>
             <div className="cart-drawer__header-actions">
-              <Link to="/cart" className="cart-drawer__expand" aria-label="Expand cart" title="Expand cart" onClick={closeDrawer}>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />
-                </svg>
-              </Link>
               <button
                 type="button"
                 className="cart-drawer__close"
@@ -87,55 +115,89 @@ export function CartDrawer() {
           ) : (
             <div className="cart-drawer__items">
               {cart!.items.map((item) => (
-                <CartLineItem
-                  key={item.id}
-                  item={item}
-                  currency={cart!.currency}
-                  compact
-                  isUpdating={isPending}
-                  isRemoving={isPending}
-                  onUpdateQuantity={updateQuantity}
-                  onRemove={remove}
-                />
+                <div key={item.id} className="cart-drawer__line">
+                  {hasSeveralLines ? (
+                    <input
+                      type="checkbox"
+                      aria-label={`Buy ${item.catalog?.title ?? 'this item'}`}
+                      checked={Boolean(item.catalog?.is_available) && effectiveTicked.has(item.id)}
+                      disabled={!item.catalog?.is_available}
+                      onChange={() => toggle(item)}
+                    />
+                  ) : null}
+                  <CartLineItem
+                    item={item}
+                    currency={cart!.currency}
+                    compact
+                    isUpdating={isPending}
+                    isRemoving={isPending}
+                    onUpdateQuantity={updateQuantity}
+                    onRemove={remove}
+                  />
+                </div>
               ))}
+              <Button
+                type="button"
+                variant="secondary"
+                className="cart-drawer__clear"
+                isLoading={isPending}
+                onClick={() => clear()}
+              >
+                Clear cart
+              </Button>
             </div>
           )}
         </div>
 
         {hasItems && cart ? (
           <footer className="cart-drawer__footer">
-            {Number(cart.discount_amount) > 0 ? (
+            {isWholeCart && Number(cart.discount_amount) > 0 ? (
               <div className="cart-summary cart-summary--discount">
                 <span>Discount</span>
                 <strong>−{formatMoney(cart.discount_amount, cart.currency)}</strong>
               </div>
             ) : null}
             <div className="cart-summary cart-summary--total">
-              <span>Total</span>
-              <strong>{formatMoney(cart.total, cart.currency)}</strong>
+              <span>{isWholeCart ? 'Total' : 'Selected total'}</span>
+              <strong>
+                {formatMoney(isWholeCart ? cart.total : selectedTotal.toFixed(2), cart.currency)}
+              </strong>
             </div>
-            {new Set(cart.items.map((item) => `${item.product_type}:${item.product_id}`)).size > 1 ? (
-              // One model or plugin per checkout: pick which one in the expanded cart.
-              <Link
-                to="/cart"
-                className="ui-button ui-button--primary cart-checkout-button cart-checkout-button--secure"
-                onClick={closeDrawer}
-              >
-                Expand cart to choose one model
+            {hasSeveralItems ? (
+              <p className="cart-summary__note">
+                Check out one model (any of its variations) or one plugin at a time. The rest stay
+                in your cart.
+              </p>
+            ) : null}
+            <p className="cart-summary__note">
+              By checking out you agree to our{' '}
+              <Link className="auth-link" to="/terms" target="_blank" rel="noreferrer">
+                Terms of Service
+              </Link>{' '}
+              and{' '}
+              <Link className="auth-link" to="/privacy" target="_blank" rel="noreferrer">
+                Privacy Policy
               </Link>
-            ) : (
-              <>
-                <WithdrawalWaiverNotice action="Checkout securely" />
-                <Button
-                  type="button"
-                  className="cart-checkout-button cart-checkout-button--secure"
-                  isLoading={isRedirecting}
-                  onClick={() => startCheckout()}
-                >
-                  Checkout securely •
-                </Button>
-              </>
-            )}
+              .
+            </p>
+            <WithdrawalWaiverNotice action="Checkout securely" />
+            <Button
+              type="button"
+              className="cart-checkout-button cart-checkout-button--secure"
+              isLoading={isRedirecting}
+              disabled={selected.length === 0}
+              onClick={() =>
+                startCheckout(
+                  selected.map((item) => ({
+                    product_type: item.product_type,
+                    product_id: item.product_id,
+                    ...(item.package_kind ? { package_kind: item.package_kind } : {}),
+                  })),
+                )
+              }
+            >
+              Checkout securely •
+            </Button>
           </footer>
         ) : null}
       </aside>
