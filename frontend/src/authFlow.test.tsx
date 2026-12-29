@@ -124,9 +124,9 @@ describe('signing in', () => {
   })
 
   it('a page that needs an account is kept', slow, async () => {
-    const user = open('/cart')
+    const user = open('/dashboard/orders')
     await signIn(user)
-    await landsOn('/cart')
+    await landsOn('/dashboard/orders')
   })
 
   it('signing in to buy keeps the model page', slow, async () => {
