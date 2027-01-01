@@ -9,8 +9,8 @@
     "install:browsers": "playwright install chromium"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
-    "@types/node": "^24.19.4",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
     "typescript": "~5.9.2"
   }
 }
